@@ -49,6 +49,7 @@ _start:
     svc #0
 """
 _AARCH64_INSTRUCTION_SIZE = 4
+_LSL_X2_BOUNDARY_CASE_COUNT = 3
 
 
 def _build_arm64_elf(
@@ -1604,7 +1605,11 @@ def _force_arm64_lsl_x2_expansion_to_add(monkeypatch: pytest.MonkeyPatch) -> Non
     )
 
 
-def _isolate_arm64_lsl_x2_candidate(mutation_pass: InstructionExpansionPass, monkeypatch: pytest.MonkeyPatch) -> None:
+def _isolate_arm64_lsl_x2_candidate(
+    mutation_pass: InstructionExpansionPass,
+    monkeypatch: pytest.MonkeyPatch,
+    target_address: int,
+) -> None:
     choose_expansion = mutation_pass._choose_expansion
 
     def choose_only_lsl_x2(
@@ -1614,7 +1619,10 @@ def _isolate_arm64_lsl_x2_candidate(mutation_pass: InstructionExpansionPass, mon
         *,
         flags_live_after: bool = True,
     ) -> list[tuple[str, ...]] | None:
-        if instruction.get("disasm", "").lower() != "lsl x2, x2, 1":
+        if (
+            instruction.get("disasm", "").lower() != "lsl x2, x2, 1"
+            or int(instruction.get("addr", 0)) != target_address
+        ):
             return None
         return choose_expansion(
             instruction,
@@ -1694,7 +1702,6 @@ def test_elf_arm64_instruction_expansion_lsl_x2_partial_write_restores_full_imag
     binary_path = _build_arm64_expansion_elf(tmp_path, arithmetic_fixture="lsl_x2")
     original_image = binary_path.read_bytes()
     mutation_pass = InstructionExpansionPass(config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 1})
-    _isolate_arm64_lsl_x2_candidate(mutation_pass, monkeypatch)
     failed = False
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
@@ -1704,12 +1711,17 @@ def test_elf_arm64_instruction_expansion_lsl_x2_partial_write_restores_full_imag
             for i in binary.get_function_disasm(f["addr"])
             if i.get("disasm", "").lower() == "lsl x2, x2, 1"
         ]
-        expect(candidates, "LSL fixture has no exact expansion candidate")
+        expect(
+            len(candidates) == _LSL_X2_BOUNDARY_CASE_COUNT,
+            f"expected {_LSL_X2_BOUNDARY_CASE_COUNT} exact LSL candidates, found {candidates!r}",
+        )
+        target_address = candidates[0]
+        _isolate_arm64_lsl_x2_candidate(mutation_pass, monkeypatch, target_address)
         real_write = binary.write_bytes
 
         def partial_write(address: int, data: bytes) -> bool:
             nonlocal failed
-            if address in candidates and not failed:
+            if address == target_address and not failed:
                 failed = True
                 expect(real_write(address, data[:2]), "failed injecting partial LSL write")
                 return False
@@ -1733,7 +1745,6 @@ def test_elf_arm64_instruction_expansion_lsl_x2_validation_rejection_restores_fu
     working_path = session.start(original_path)
     calls: list[dict[str, object]] = []
     mutation_pass = InstructionExpansionPass(config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 1})
-    _isolate_arm64_lsl_x2_candidate(mutation_pass, monkeypatch)
     mutation_pass.bind_runtime(
         validation_manager=SimpleNamespace(
             capture_structural_baseline=lambda *_args: {},
@@ -1744,9 +1755,41 @@ def test_elf_arm64_instruction_expansion_lsl_x2_validation_rejection_restores_fu
     )
     with Binary(working_path, writable=True) as binary:
         binary.analyze()
+        candidate_addresses = [
+            int(instruction["addr"])
+            for function in binary.get_functions()
+            for instruction in binary.get_function_disasm(function["addr"])
+            if instruction.get("disasm", "").lower() == "lsl x2, x2, 1"
+        ]
+        expect(
+            len(candidate_addresses) == _LSL_X2_BOUNDARY_CASE_COUNT,
+            f"working copy has {len(candidate_addresses)} exact LSL candidates, expected "
+            f"{_LSL_X2_BOUNDARY_CASE_COUNT}: {candidate_addresses!r}",
+        )
+        expect(
+            working_path.read_bytes() == original_image,
+            "working copy differs from original image before validator-rejection apply",
+        )
+        target_address = candidate_addresses[0]
+        target_bytes = binary.read_bytes(target_address, _AARCH64_INSTRUCTION_SIZE)
+        expect(
+            target_bytes == bytes.fromhex("42f87fd3"),
+            f"working-copy candidate at 0x{target_address:x} has unexpected bytes: {target_bytes.hex()}",
+        )
+        _isolate_arm64_lsl_x2_candidate(mutation_pass, monkeypatch, target_address)
+        checkpoint_count_before = len(session.checkpoints)
         result = mutation_pass.apply(binary)
         binary.save()
-    expect(result["mutations_applied"] == 0 and len(calls) == 1, result)
+    expect(
+        len(session.checkpoints) == checkpoint_count_before + 1,
+        "isolated LSL candidate did not create a mutation checkpoint: "
+        f"candidates={candidate_addresses!r}, result={result!r}",
+    )
+    expect(
+        result["mutations_applied"] == 0 and len(calls) == 1,
+        "isolated LSL validator was not reached exactly once: "
+        f"candidates={candidate_addresses!r}, calls={calls!r}, result={result!r}",
+    )
     expect(calls[0]["original_disasm"] == "lsl x2, x2, 1" and calls[0]["mutated_disasm"] == "add x2, x2, x2", calls[0])
     expect(
         not mutation_pass.get_records() and working_path.read_bytes() == original_image,
