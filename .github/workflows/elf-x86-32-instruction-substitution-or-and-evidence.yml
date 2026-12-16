@@ -1,0 +1,92 @@
+name: ELF x86-32 InstructionSubstitution OR-to-AND Evidence
+
+"on":
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: elf-x86-32-instruction-substitution-or-and-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  native-or-and:
+    name: ELF x86-32 OR-to-AND native gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang lld pkg-config
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --editable . pytest pytest-cov defusedxml
+
+      - name: Verify native Linux x86-64 host and i386 executable support
+        run: |
+          python - <<'PY'
+          import platform
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+              raise SystemExit(f"Expected native Linux x86-64, got {platform.system()} {platform.machine()}")
+          with tempfile.TemporaryDirectory() as directory:
+              program = Path(directory) / "i386-exit"
+              source = Path(directory) / "i386-exit.S"
+              source.write_text(
+                  ".text\n.globl _start\n_start:\n"
+                  "movl $1, %eax\nmovl $42, %ebx\nint $0x80\n",
+                  encoding="ascii",
+              )
+              subprocess.run(
+                  ["clang", "-target", "i386-linux-gnu", "-nostdlib", "-static", "-Wl,-e,_start", "-x", "assembler", "-o", str(program), str(source)],
+                  check=True,
+              )
+              result = subprocess.run([str(program)], check=False)
+              if result.returncode != 42:
+                  raise SystemExit(f"Expected native i386 compatibility exit 42, got {result.returncode}")
+          PY
+
+      - name: Run exact ELF x86-32 OR-to-AND cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/elf-x86-32-instruction-substitution-or-and.xml"
+          tests/integration/test_instruction_substitution_elf_x86_32_or_and.py::test_elf_x86_32_or_self_to_and_self_preserves_native_values_and_flags
+          tests/integration/test_instruction_substitution_elf_x86_32_or_and.py::test_elf_x86_32_or_self_to_and_self_probability_zero_is_full_image_noop
+          tests/integration/test_instruction_substitution_elf_x86_32_or_and.py::test_elf_x86_32_or_self_to_and_self_partial_write_restores_full_image
+          tests/integration/test_instruction_substitution_elf_x86_32_or_and.py::test_elf_x86_32_or_self_to_and_self_validator_rejection_restores_full_image
+
+      - name: Require exact passing JUnit evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/elf-x86-32-instruction-substitution-or-and.xml"
+          --profile elf-x86-32-instruction-substitution-or-and
+
+      - name: Upload ELF x86-32 InstructionSubstitution evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-x86-32-instruction-substitution-or-and-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-x86-32-instruction-substitution-or-and.xml
+          if-no-files-found: error
+          retention-days: 7

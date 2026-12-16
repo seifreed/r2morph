@@ -101,6 +101,19 @@ def test_elf_arm32_a32_opaque_predicate_profile_requires_all_eight_cases(tmp_pat
     expect(capsys.readouterr().out == "Validated 8 ELF ARM32 A32 OpaquePredicates cases\n")
 
 
+def test_elf_x86_32_instruction_substitution_or_and_profile_requires_all_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["elf-x86-32-instruction-substitution-or-and"]
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / "elf-x86-32-or-and.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == "Validated 23 ELF x86-32 InstructionSubstitution OR-to-AND cases\n")
+
+
 def test_elf_aarch64_control_flow_flattening_profile_requires_all_five_cases(tmp_path, capsys) -> None:
     label, required_cases = _PROFILES["elf-aarch64-control-flow-flattening"]
     suite = ET.Element("testsuite")

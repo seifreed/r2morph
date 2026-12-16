@@ -9,6 +9,19 @@ from pathlib import Path
 from defusedxml import ElementTree
 
 _PROFILES = {
+    "elf-x86-32-instruction-substitution-or-and": (
+        "ELF x86-32 InstructionSubstitution OR-to-AND",
+        {
+            *(
+                "test_elf_x86_32_or_self_to_and_self_preserves_native_values_and_flags" f"[{flags}-{value}]"
+                for flags in (0x2, 0x3, 0x46, 0x892)
+                for value in (0, 1, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF)
+            ),
+            "test_elf_x86_32_or_self_to_and_self_probability_zero_is_full_image_noop",
+            "test_elf_x86_32_or_self_to_and_self_partial_write_restores_full_image",
+            "test_elf_x86_32_or_self_to_and_self_validator_rejection_restores_full_image",
+        },
+    ),
     "elf-x86-64-pattern-substitution-native": (
         "ELF x86-64 PatternSubstitution",
         {
