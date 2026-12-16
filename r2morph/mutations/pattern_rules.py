@@ -7,10 +7,24 @@ rewrite. Rules are pure leaf functions depending only on
 :mod:`r2morph.mutations.pattern_types` and core register metadata.
 """
 
-from r2morph.core.register_tracker import REG_32, REG_64, REG_SIZES_MAP
+from r2morph.core.register_tracker import REG_8H, REG_8L, REG_16, REG_32, REG_64, REG_SIZES_MAP
 from r2morph.mutations.pattern_types import Instruction, MatchResult
 
 _MAX_SMALL_IMMEDIATE = 8
+_REGISTER_IMMEDIATE_WIDTHS = ((REG_64, 64), (REG_32, 32), (REG_16, 16), (REG_8H | REG_8L, 8))
+
+
+def _parse_small_signed_immediate(register: str, operand: str) -> int | None:
+    try:
+        value = int(operand, 0) if operand.startswith("0x") else int(operand)
+    except ValueError:
+        return None
+
+    register_size = REG_SIZES_MAP.get(register.lower(), 0)
+    for size_flag, width in _REGISTER_IMMEDIATE_WIDTHS:
+        if register_size & size_flag and value >= 1 << (width - 1) and value < 1 << width:
+            return value - (1 << width)
+    return value
 
 
 def match_mov_reg_reg_reg64_reg16(instructions: list[Instruction]) -> list[MatchResult]:
@@ -206,17 +220,14 @@ def _match_binary_reg_imm_small(instructions: list[Instruction], mnemonic: str) 
         if not REG_SIZES_MAP.get(op1.lower() if op1 else "", 0):
             continue
 
-        try:
-            imm_val = int(op2, 0) if op2.startswith("0x") else int(op2)
-            if not (1 <= imm_val <= _MAX_SMALL_IMMEDIATE):
-                continue
-        except ValueError:
+        imm_val = _parse_small_signed_immediate(op1, op2)
+        if imm_val is None or not -_MAX_SMALL_IMMEDIATE <= imm_val <= _MAX_SMALL_IMMEDIATE or imm_val == 0:
             continue
 
         if hasattr(next_ins, "type") and next_ins.type == "cjmp":
             continue
 
-        matches.append(MatchResult(index=idx, length=1, operands=[op1, op2]))
+        matches.append(MatchResult(index=idx, length=1, operands=[op1, str(imm_val) if imm_val < 0 else op2]))
 
     return matches
 

@@ -108,6 +108,20 @@ class TestMatchRules:
         matches = match_add_reg_imm_small([ins1, ins2])
         expect(len(matches) == 1)
 
+    def test_match_add_reg_imm_small_accepts_signed_byte_values(self):
+        for immediate in ("-1", "-8", "0xffffffffffffffff", "0xfffffffffffffff8"):
+            candidate = Instruction(address=0x1000, mnemonic="add", operand_1="rcx", operand_2=immediate, type="add")
+            following = Instruction(address=0x1004, mnemonic="ret", type="ret")
+            matches = match_add_reg_imm_small([candidate, following])
+            expect(len(matches) == 1, f"signed ADD immediate did not match: {immediate}")
+            expect(matches[0].operands[1] in {"-1", "-8"}, matches[0])
+
+    def test_match_add_reg_imm_small_rejects_out_of_range_and_zero(self):
+        for immediate in ("0", "9", "-9", "0xfffffffffffffff7"):
+            candidate = Instruction(address=0x1000, mnemonic="add", operand_1="rcx", operand_2=immediate, type="add")
+            following = Instruction(address=0x1004, mnemonic="ret", type="ret")
+            expect(not match_add_reg_imm_small([candidate, following]), f"unsafe ADD immediate matched: {immediate}")
+
 
 class TestMutationPatternPool:
     def test_pool_creation(self):
