@@ -216,7 +216,7 @@ def test_elf_x86_32_instruction_substitution_has_bounded_native_support() -> Non
                     "partial_write_restores_full_image",
                     "validation_rejection_restores_full_image",
                 )
-                for register in ("eax", "ebx", "ecx", "edx")
+                for register in ("eax", "ebx", "ecx", "edx", "esi", "edi")
             ]
             + [
                 "tests/integration/test_instruction_substitution_elf_x86_32_or_and.py::"

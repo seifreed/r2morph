@@ -229,6 +229,10 @@ other PE layouts are not claimed.
 
 ### Additional stable cells
 
+The ELF x86-32 `mov reg, 1` → `xor reg, reg; inc reg` profile is being
+extended from EAX/EBX/ECX/EDX to all six 32-bit general-purpose registers.
+ESI/EDI are pending the required native Linux evidence run.
+
 Evidence note: the exact 45-case Mach-O ARM32/A32 profile steps passed in [Linux run 49448401857](https://github.com/seifreed/r2morph/actions/runs/49448401857). Other steps in that broader integration job failed, so this is cell-level evidence, not a fully green CI run.
 
 | Target | Stable pass | Evidence boundary |

@@ -60,7 +60,7 @@ equivalence_groups:
     instructions:
       - "mov {reg}, 1"
       - "xor {reg}, {reg}; inc {reg}"
-    registers: ["eax", "ebx", "ecx", "edx"]
+    registers: ["eax", "ebx", "ecx", "edx", "esi", "edi"]
 
   # Test/compare with self patterns - 32-bit
   - name: "test_self_32bit"

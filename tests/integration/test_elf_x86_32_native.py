@@ -61,7 +61,7 @@ _ELF32_EXPECTED_SUCCESS_EXIT = 42
 _REQUIRE_NATIVE_X86_32_ENV = "R2MORPH_REQUIRE_NATIVE_ELF_X86_32"
 _SELF_MODIFYING_FAILED_WRITE_CALL = 2
 _SELF_MODIFYING_MIN_ROLLBACK_WRITE_CALLS = 4
-_MOV_ONE_REGISTERS = ("eax", "ebx", "ecx", "edx")
+_MOV_ONE_REGISTERS = ("eax", "ebx", "ecx", "edx", "esi", "edi")
 _X86_32_GPRS = ("eax", "ebx", "ecx", "edx", "esi", "edi")
 
 
