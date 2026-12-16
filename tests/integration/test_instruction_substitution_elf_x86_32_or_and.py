@@ -19,18 +19,20 @@ from tests.utils.process import run_command
 _STATUS_FLAGS = (1 << 0) | (1 << 2) | (1 << 6) | (1 << 7) | (1 << 11)
 _BOUNDARY_VALUES = (0, 1, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF)
 _INITIAL_FLAGS = (0x2, 0x3, 0x46, 0x892)
+_REGISTERS = ("eax", "ebx", "ecx", "edx", "esi", "edi")
+_REGISTER_CODES = {"eax": 0, "ebx": 3, "ecx": 1, "edx": 2, "esi": 6, "edi": 7}
 _LINUX_X86_64 = platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}
 _INSTRUCTION_BYTES = 2
 _OBSERVABLE_BYTES = 12
 
 
-def _assembly(value: int, flags: int) -> str:
+def _assembly(value: int, flags: int, register: str) -> str:
     return f"""\
 .text
 .globl _start
 .type _start,@function
 _start:
-    movl ${value:#x}, %ecx
+    movl ${value:#x}, %{register}
     pushl ${flags:#x}
     popfl
     call compute
@@ -47,13 +49,11 @@ _start:
 .type compute,@function
 compute:
     pushfl
-    popl %esi
-    orl %ecx, %ecx
+    popl observed+4
+    orl %{register}, %{register}
     pushfl
-    popl %edi
-    movl %ecx, observed
-    movl %esi, observed+4
-    movl %edi, observed+8
+    popl observed+8
+    movl %{register}, observed
     .rept 4
     nop
     .endr
@@ -67,7 +67,7 @@ observed: .long 0, 0, 0
 """
 
 
-def _build_fixture(tmp_path: Path, name: str, value: int, flags: int) -> Path:
+def _build_fixture(tmp_path: Path, name: str, value: int, flags: int, register: str = "ecx") -> Path:
     compiler = shutil.which("clang") or shutil.which("gcc")
     if compiler is None:
         pytest.skip("clang or gcc is required for ELF x86-32 native fixtures")
@@ -75,7 +75,7 @@ def _build_fixture(tmp_path: Path, name: str, value: int, flags: int) -> Path:
     linker_flags = ["-fuse-ld=lld"] if platform.system() == "Darwin" else []
     source = tmp_path / f"{name}.S"
     binary_path = tmp_path / name
-    source.write_text(_assembly(value, flags), encoding="ascii")
+    source.write_text(_assembly(value, flags, register), encoding="ascii")
     run_command(
         [
             compiler,
@@ -109,30 +109,31 @@ def _new_pass(probability: float = 1.0) -> InstructionSubstitutionPass:
     )
 
 
-def _find_or_self(binary: Binary) -> tuple[int, bytes]:
+def _find_or_self(binary: Binary, register: str) -> tuple[int, bytes]:
     compute = next(function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute"))
     for instruction in binary.get_function_disasm(int(compute["addr"])):
         disasm = " ".join(str(instruction.get("disasm", "")).lower().split())
-        if disasm == "or ecx, ecx":
+        if disasm == f"or {register}, {register}":
             address, size = int(instruction["addr"]), int(instruction["size"])
             return address, binary.read_bytes(address, size)
-    raise AssertionError("fixture lacks the exact OR ECX, ECX candidate")
+    raise AssertionError(f"fixture lacks the exact OR {register.upper()}, {register.upper()} candidate")
 
 
-def _assert_rewrite(mutation_pass: InstructionSubstitutionPass) -> None:
+def _assert_rewrite(mutation_pass: InstructionSubstitutionPass, register: str) -> None:
     records = mutation_pass.get_records()
     expect(len(records) == 1, f"expected one OR-self rewrite, got {records!r}")
     record = records[0]
     expect(
-        " ".join(record.original_disasm.lower().replace("orl", "or").split()) == "or ecx, ecx"
-        and record.metadata["equivalence_replacement_pattern"] == "and ecx, ecx"
+        " ".join(record.original_disasm.lower().replace("orl", "or").split()) == f"or {register}, {register}"
+        and record.metadata["equivalence_replacement_pattern"] == f"and {register}, {register}"
         and len(bytes.fromhex(record.original_bytes)) == len(bytes.fromhex(record.mutated_bytes)) == _INSTRUCTION_BYTES,
-        f"rewrite escaped the exact OR ECX, ECX → AND ECX, ECX profile: {record.to_dict()!r}",
+        f"rewrite escaped the exact OR {register}, {register} → AND {register}, {register} profile: "
+        f"{record.to_dict()!r}",
     )
 
 
-def _force_or_to_and(monkeypatch: pytest.MonkeyPatch) -> None:
-    replacement = "and ecx, ecx"
+def _force_or_to_and(monkeypatch: pytest.MonkeyPatch, register: str) -> None:
+    replacement = f"and {register}, {register}"
     monkeypatch.setattr(
         "r2morph.mutations.instruction_substitution.random.choice",
         lambda equivalents: replacement if replacement in equivalents else equivalents[0],
@@ -149,31 +150,35 @@ def _native_observables(path: Path) -> tuple[int, int, int]:
 
 @pytest.mark.integration
 @pytest.mark.skipif(not _LINUX_X86_64, reason="native ELF x86-32 execution requires Linux x86-64")
-@pytest.mark.parametrize("value", _BOUNDARY_VALUES)
 @pytest.mark.parametrize("flags", _INITIAL_FLAGS)
+@pytest.mark.parametrize("value", _BOUNDARY_VALUES)
+@pytest.mark.parametrize("register", _REGISTERS)
 def test_elf_x86_32_or_self_to_and_self_preserves_native_values_and_flags(
-    tmp_path: Path, value: int, flags: int, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, value: int, flags: int, register: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    binary_path = _build_fixture(tmp_path, "or-and-native", value, flags)
+    binary_path = _build_fixture(tmp_path, "or-and-native", value, flags, register)
     before = _native_observables(binary_path)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
         mutation_pass = _new_pass()
-        _force_or_to_and(monkeypatch)
+        _force_or_to_and(monkeypatch, register)
         result = mutation_pass.apply(binary)
         binary.save()
     after = _native_observables(binary_path)
 
     expect(result["mutations_applied"] == 1, f"bounded OR→AND rule was not applied: {result!r}")
-    _assert_rewrite(mutation_pass)
+    _assert_rewrite(mutation_pass, register)
     expect(before[0] == value, f"fixture did not return its boundary input: {before!r}")
     expect(before == after, f"OR→AND changed result/defined flags: {before!r} -> {after!r}")
 
 
 @pytest.mark.integration
 @pytest.mark.skipif(not _LINUX_X86_64, reason="native ELF x86-32 execution requires Linux x86-64")
-def test_elf_x86_32_or_self_to_and_self_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
-    binary_path = _build_fixture(tmp_path, "or-and-noop", 0xFFFFFFFF, 0x892)
+@pytest.mark.parametrize("register", _REGISTERS)
+def test_elf_x86_32_or_self_to_and_self_probability_zero_is_full_image_noop(
+    tmp_path: Path, register: str
+) -> None:
+    binary_path = _build_fixture(tmp_path, "or-and-noop", 0xFFFFFFFF, 0x892, register)
     original_image = binary_path.read_bytes()
     before = _native_observables(binary_path)
 
@@ -190,30 +195,33 @@ def test_elf_x86_32_or_self_to_and_self_probability_zero_is_full_image_noop(tmp_
 
 @pytest.mark.integration
 @pytest.mark.skipif(not _LINUX_X86_64, reason="native ELF x86-32 execution requires Linux x86-64")
+@pytest.mark.parametrize("register", _REGISTERS)
 def test_elf_x86_32_or_self_to_and_self_partial_write_restores_full_image(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, register: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    binary_path = _build_fixture(tmp_path, "or-and-partial-write", 0x80000000, 0x46)
+    binary_path = _build_fixture(tmp_path, "or-and-partial-write", 0x80000000, 0x46, register)
     original_image = binary_path.read_bytes()
     before = _native_observables(binary_path)
     partial_writes: list[tuple[int, bytes]] = []
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        target_address, original_instruction = _find_or_self(binary)
+        target_address, original_instruction = _find_or_self(binary, register)
         real_write = binary.write_bytes
 
         def partial_write(address: int, data: bytes) -> bool:
             if not partial_writes and address == target_address and data != original_instruction:
                 partial_writes.append((address, bytes(data)))
-                expect(data == bytes.fromhex("21c9"), f"unexpected OR→AND bytes: {data.hex()}")
+                code = _REGISTER_CODES[register]
+                expected = bytes((0x21, 0xC0 | (code << 3) | code))
+                expect(data == expected, f"unexpected OR→AND bytes for {register}: {data.hex()}")
                 expect(real_write(address, data[:1]), "could not inject partial OR→AND write")
                 return False
             return real_write(address, data)
 
         monkeypatch.setattr(binary, "write_bytes", partial_write)
         mutation_pass = _new_pass()
-        _force_or_to_and(monkeypatch)
+        _force_or_to_and(monkeypatch, register)
         result = mutation_pass.apply(binary)
         binary.save()
 
@@ -227,10 +235,11 @@ def test_elf_x86_32_or_self_to_and_self_partial_write_restores_full_image(
 
 @pytest.mark.integration
 @pytest.mark.skipif(not _LINUX_X86_64, reason="native ELF x86-32 execution requires Linux x86-64")
+@pytest.mark.parametrize("register", _REGISTERS)
 def test_elf_x86_32_or_self_to_and_self_validator_rejection_restores_full_image(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, register: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    binary_path = _build_fixture(tmp_path, "or-and-validator-rejection", 1, 0x3)
+    binary_path = _build_fixture(tmp_path, "or-and-validator-rejection", 1, 0x3, register)
     original_image = binary_path.read_bytes()
     before = _native_observables(binary_path)
     validations: list[dict[str, Any]] = []
@@ -241,7 +250,7 @@ def test_elf_x86_32_or_self_to_and_self_validator_rejection_restores_full_image(
             validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False),
         )
     )
-    _force_or_to_and(monkeypatch)
+    _force_or_to_and(monkeypatch, register)
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
@@ -250,7 +259,7 @@ def test_elf_x86_32_or_self_to_and_self_validator_rejection_restores_full_image(
 
     expect(validations, "OR→AND rewrite did not reach validator rejection")
     expect(
-        validations[0]["metadata"]["equivalence_replacement_pattern"] == "and ecx, ecx",
+        validations[0]["metadata"]["equivalence_replacement_pattern"] == f"and {register}, {register}",
         f"validator saw an unrelated rewrite: {validations!r}",
     )
     expect(

@@ -111,7 +111,7 @@ def test_elf_x86_32_instruction_substitution_or_and_profile_requires_all_cases(t
 
     validate(report_path, required_cases, label)
 
-    expect(capsys.readouterr().out == "Validated 23 ELF x86-32 InstructionSubstitution OR-to-AND cases\n")
+    expect(capsys.readouterr().out == "Validated 138 ELF x86-32 InstructionSubstitution OR-to-AND cases\n")
 
 
 def test_elf_x86_64_instruction_substitution_self_move_profile_requires_all_cases(tmp_path, capsys) -> None:
