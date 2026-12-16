@@ -362,6 +362,13 @@ def test_elf_x86_64_instruction_expansion_has_exact_native_shl_to_add_evidence()
             "PE",
             "x86",
         ),
+        (
+            "pe-x86-api-hashing-custom-direct-export",
+            "tests/integration/test_api_hashing_pe_x86_custom_direct_export.py",
+            "api-hashing",
+            "PE",
+            "x86",
+        ),
     ],
 )
 def test_new_bounded_profiles_are_in_their_support_matrix_cell(
@@ -4709,6 +4716,7 @@ def test_support_matrix_records_bounded_pe_x86_64_api_hashing_as_supported() -> 
             f"tests/integration/{test_file}::{case}"
             for profile, test_file in (
                 ("pe-x86-api-hashing-forwarded-export", "test_api_hashing_pe_x86_forwarded_export.py"),
+                ("pe-x86-api-hashing-custom-direct-export", "test_api_hashing_pe_x86_custom_direct_export.py"),
             )
             for case in _PROFILES[profile][1]
         }
