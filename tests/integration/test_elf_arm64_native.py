@@ -49,6 +49,7 @@ _start:
     svc #0
 """
 _AARCH64_INSTRUCTION_SIZE = 4
+_AARCH64_ADD_SUB_ONE_REWRITE_COUNT = 2
 
 
 def _build_arm64_elf(
@@ -261,6 +262,7 @@ def _build_arm64_expansion_elf(
     complex_fixture: bool = False,
     zero_register_fixture: bool = False,
     zero_immediate_fixture: bool = False,
+    arithmetic_fixture: bool = False,
 ) -> Path:
     if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
         compiler = shutil.which("aarch64-linux-gnu-gcc")
@@ -334,10 +336,36 @@ def _build_arm64_expansion_elf(
         ".size compute, .-compute\n"
     )
     zero_immediate_source = zero_register_source.replace("mov x2, xzr", "mov x2, #0")
+    arithmetic_source = (
+        ".text\n"
+        ".global _start\n"
+        ".type _start,%function\n"
+        "_start:\n"
+        "    bl compute\n"
+        "    mov x8, #93\n"
+        "    svc #0\n"
+        ".type compute,%function\n"
+        "compute:\n"
+        "    mov x2, #20\n"
+        "    add x2, x2, #1\n"
+        "    sub x2, x2, #1\n"
+        "    cmp x2, #20\n"
+        "    b.ne fail\n"
+        "    mov x0, #42\n"
+        "    ret\n"
+        "fail:\n"
+        "    mov x0, #99\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
+    )
     fixture_source = (
         zero_register_source
         if zero_register_fixture
-        else zero_immediate_source if zero_immediate_fixture else complex_source if complex_fixture else basic_source
+        else (
+            zero_immediate_source
+            if zero_immediate_fixture
+            else arithmetic_source if arithmetic_fixture else complex_source if complex_fixture else basic_source
+        )
     )
     source.write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "arm64_expansion"
@@ -1380,6 +1408,154 @@ def test_elf_arm64_instruction_expansion_mov_zero_validation_rejection_restores_
         "AArch64 MOV-zero validator rejection changed native execution",
     )
     expect(session.cleanup(), "AArch64 MOV-zero validation session cleanup failed")
+
+
+def test_elf_arm64_instruction_expansion_add_sub_one_rewrites_preserve_native_exit_code(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_expansion_elf(tmp_path, arithmetic_fixture=True)
+    original = _run_arm64(binary_path)
+    mutation_pass = InstructionExpansionPass(
+        config={"max_expansions_per_function": 2, "probability": 1.0, "seed": 20261222}
+    )
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+
+    mutated = _run_arm64(binary_path)
+    expect(
+        result["mutations_applied"] == _AARCH64_ADD_SUB_ONE_REWRITE_COUNT
+        and len(records) == _AARCH64_ADD_SUB_ONE_REWRITE_COUNT,
+        f"AArch64 ADD/SUB-one did not expand: {result!r}",
+    )
+    expect(
+        [(record.original_disasm, record.mutated_disasm) for record in records]
+        == [
+            ("add x2, x2, 1", "sub x2, x2, #-1"),
+            ("sub x2, x2, 1", "add x2, x2, #-1"),
+        ],
+        f"unexpected AArch64 ADD/SUB-one expansions: {[record.to_dict() for record in records]!r}",
+    )
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (42, "", ""),
+        "AArch64 ADD/SUB-one rewrites changed native result",
+    )
+
+
+def test_elf_arm64_instruction_expansion_add_sub_one_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_expansion_elf(tmp_path, arithmetic_fixture=True)
+    original_image = binary_path.read_bytes()
+    mutation_pass = InstructionExpansionPass(
+        config={"max_expansions_per_function": 2, "probability": 0.0, "seed": 20261222}
+    )
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "probability-zero AArch64 ADD/SUB-one changed the full image")
+    executed = _run_arm64(binary_path)
+    expect((executed.returncode, executed.stdout, executed.stderr) == (42, "", ""))
+
+
+def test_elf_arm64_instruction_expansion_add_sub_one_partial_writes_restore_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_expansion_elf(tmp_path, arithmetic_fixture=True)
+    original_image = binary_path.read_bytes()
+    original = _run_arm64(binary_path)
+    mutation_pass = InstructionExpansionPass(
+        config={"max_expansions_per_function": 2, "probability": 1.0, "seed": 20261222}
+    )
+    failed_addresses: set[int] = set()
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        target_addresses = {
+            int(instruction["addr"])
+            for function in binary.get_functions()
+            for instruction in binary.get_function_disasm(function["addr"])
+            if instruction.get("disasm", "").lower() in {"add x2, x2, 1", "sub x2, x2, 1"}
+        }
+        expect(
+            len(target_addresses) == _AARCH64_ADD_SUB_ONE_REWRITE_COUNT,
+            "AArch64 ADD/SUB-one fixture does not have both exact candidates",
+        )
+        real_write = binary.write_bytes
+
+        def partial_write_each_candidate(address: int, data: bytes) -> bool:
+            if address in target_addresses and address not in failed_addresses:
+                expect(
+                    len(data) == _AARCH64_INSTRUCTION_SIZE, f"expected one AArch64 instruction, got {len(data)} bytes"
+                )
+                failed_addresses.add(address)
+                expect(real_write(address, data[:2]), "could not inject partial AArch64 ADD/SUB-one write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_each_candidate)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    restored = _run_arm64(binary_path)
+    expect(failed_addresses == target_addresses, "AArch64 ADD/SUB-one did not reach both partial-write paths")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "partial AArch64 ADD/SUB-one rollback changed the full image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (restored.returncode, restored.stdout, restored.stderr)
+        == (42, "", ""),
+        "partial AArch64 ADD/SUB-one rollback changed native execution",
+    )
+
+
+def test_elf_arm64_instruction_expansion_add_sub_one_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    original_path = _build_arm64_expansion_elf(tmp_path, arithmetic_fixture=True)
+    original_image = original_path.read_bytes()
+    original = _run_arm64(original_path)
+    session = MorphSession(tmp_path / "elf-arm64-add-sub-one-expansion-validation-rejection")
+    working_path = session.start(original_path)
+    validation_calls: list[object] = []
+    mutation_pass = InstructionExpansionPass(
+        config={"max_expansions_per_function": 2, "probability": 1.0, "seed": 20261222}
+    )
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    rejected = _run_arm64(working_path)
+    expect(
+        len(validation_calls) == _AARCH64_ADD_SUB_ONE_REWRITE_COUNT,
+        f"AArch64 ADD/SUB-one candidates did not both reach validation: {validation_calls!r}",
+    )
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(working_path.read_bytes() == original_image, "validator rejection changed the AArch64 ADD/SUB-one image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (rejected.returncode, rejected.stdout, rejected.stderr)
+        == (42, "", ""),
+        "AArch64 ADD/SUB-one validator rejection changed native execution",
+    )
+    expect(session.cleanup(), "AArch64 ADD/SUB-one validation session cleanup failed")
 
 
 def _build_arm64_dead_code_elf(tmp_path: Path) -> Path:
