@@ -273,7 +273,8 @@
             "tests/integration/test_instruction_substitution_elf_x86_64_test_self.py::test_elf_x86_64_test_self_partial_write_restores_full_image",
             "tests/integration/test_instruction_substitution_elf_x86_64_test_self.py::test_elf_x86_64_test_self_validation_rejection_restores_full_image",
             "tests/integration/test_instruction_substitution_elf_x86_64_inc.py",
-            "tests/integration/test_instruction_substitution_elf_x86_64_xor_sub_zero.py"
+            "tests/integration/test_instruction_substitution_elf_x86_64_xor_sub_zero.py",
+            "tests/integration/test_instruction_substitution_elf_x86_64_zero_reg.py"
           ]
         },
         {
@@ -7254,7 +7255,8 @@
           "tests/integration/test_instruction_substitution_elf_x86_64_test_self.py::test_elf_x86_64_test_self_partial_write_restores_full_image",
           "tests/integration/test_instruction_substitution_elf_x86_64_test_self.py::test_elf_x86_64_test_self_validation_rejection_restores_full_image",
           "tests/integration/test_instruction_substitution_elf_x86_64_inc.py",
-          "tests/integration/test_instruction_substitution_elf_x86_64_xor_sub_zero.py"
+          "tests/integration/test_instruction_substitution_elf_x86_64_xor_sub_zero.py",
+          "tests/integration/test_instruction_substitution_elf_x86_64_zero_reg.py"
         ]
       },
       {
