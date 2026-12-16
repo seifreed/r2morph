@@ -16,7 +16,7 @@ from tests.utils.assertions import expect
 from tests.utils.process import run_command
 
 _MOV_BYTES = bytes.fromhex("b8 00 00 00 00")
-_XOR_NOP_BYTES = bytes.fromhex("31 c0 0f 1f 00")
+_XOR_NOP_BYTES = bytes.fromhex("31 c0 90 90 90")
 
 
 def _require_native_x86_64_linux() -> str:
