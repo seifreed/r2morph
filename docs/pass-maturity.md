@@ -138,7 +138,10 @@ to the verified original IAT. Windows CI run
 [49736494336](https://github.com/seifreed/r2morph/actions/runs/49736494336)
 passed all 10 exact cases without skips, including native parity, ROR13 collision
 fallback, and transaction checks. The expanded gate now covers collisions across
-all five hash algorithms; its evidence is pending.
+all five hash algorithms. Windows CI run
+[49739215299](https://github.com/seifreed/r2morph/actions/runs/49739215299)
+passed all 14 exact cases without skips, including collision fallback for
+CRC32, DJB2, FNV-1a, ROR13, and ROR7.
 Other PE x86 resolver paths remain experimental. Each other APIHashing target
 retains its own matrix status.
 
