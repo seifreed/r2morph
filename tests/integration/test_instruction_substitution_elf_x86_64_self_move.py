@@ -28,6 +28,8 @@ _INSTRUCTION_SIZE = 3
 
 def _instruction_bytes(register: str) -> tuple[bytes, bytes]:
     code = _REGISTER_CODES[register]
+    if register == "rax":
+        return bytes((0x48, 0x89, 0xC0)), bytes((0x48, 0x90))
     return bytes((0x48, 0x89, 0xC0 | (code << 3) | code)), bytes((0x48, 0x87, 0xC0 | (code << 3) | code))
 
 
