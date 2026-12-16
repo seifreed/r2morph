@@ -73,6 +73,15 @@ _PROFILES = {
             "test_elf_x86_64_mov_to_lea_probability_zero_is_full_image_noop",
             "test_elf_x86_64_mov_to_lea_partial_write_rolls_back_full_image",
             "test_elf_x86_64_mov_to_lea_validator_rejection_rolls_back_full_image",
+            "test_elf_x86_64_mov_ebx_edx_profile_requires_exact_encoding_and_no_relocation",
+            *(
+                "test_elf_x86_64_mov_ebx_edx_to_lea_preserves_values_and_status_flags" f"[{flags}-{value}]"
+                for flags in (514, 515, 582, 2706)
+                for value in (0, 1, 4294967295, 4294967296, 18446744073709551615)
+            ),
+            "test_elf_x86_64_mov_ebx_edx_to_lea_probability_zero_is_full_image_noop",
+            "test_elf_x86_64_mov_ebx_edx_to_lea_partial_write_rolls_back_full_image",
+            "test_elf_x86_64_mov_ebx_edx_to_lea_validator_rejection_rolls_back_full_image",
             "test_partial_write_reporting_failure_is_restored_without_checkpoint",
             "test_partial_write_reporting_success_is_detected_and_restored",
             "test_failed_partial_write_with_unverifiable_rollback_raises",

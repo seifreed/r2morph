@@ -51,6 +51,8 @@ _THUMB2_ZERO_MOVE_OPERANDS = re.compile(r"^mov\.w\s+(r(?:[0-9]|1[0-2])),\s*#?0(?
 _MOV_OPERAND_COUNT = 2
 _ELF_X86_64_MOV32_LEA_PROFILE = "mov32_eax_ecx_lea"
 _X86_64_MOV32_LEA_ENCODING_BYTES = 2
+_ELF_X86_64_MOV32_EDX_EBX_PROFILE = "mov32_ebx_edx_lea"
+_ELF_X86_64_MOV32_EDX_EBX_BYTES = bytes.fromhex("89d3")
 
 
 @dataclass(frozen=True)
@@ -99,6 +101,7 @@ class PatternSubstitutionPass(MutationPass):
             notes=(
                 "pattern-pool equivalence substitution on evidenced x86 cells",
                 "size-preserving substitutions only",
+                "ELF x86-64 also rewrites only the exact two-byte MOV EBX, EDX encoding 89 D3 to LEA EBX, [RDX]",
                 "AArch64 support only rewrites mov GPR, matching-width zero-register to eor GPR, GPR, GPR",
                 "PE ARMNT Thumb support only rewrites non-flag-setting MOV.W zero immediates to EOR.W",
                 "Mach-O ARM32 A32 support only rewrites non-condition-setting MOV zero immediates to EOR",
@@ -426,7 +429,7 @@ class PatternSubstitutionPass(MutationPass):
 
     @staticmethod
     def _elf_x86_64_mov32_lea_edits(instructions: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Match only the two-byte EAX←ECX MOV with an equal-size LEA encoding."""
+        """Match only exact, two-byte ELF x86-64 MOV encodings with equal-size LEA forms."""
         edits: list[dict[str, Any]] = []
         for index, instruction in enumerate(instructions):
             if instruction.get("size") != _X86_64_MOV32_LEA_ENCODING_BYTES or instruction.get("reloc"):
@@ -435,17 +438,34 @@ class PatternSubstitutionPass(MutationPass):
             parts = disasm.split(maxsplit=1)
             if len(parts) != _MOV_OPERAND_COUNT or parts[0] != "mov":
                 continue
-            if parts[1].replace(" ", "") != "eax,ecx":
+            operands = parts[1].replace(" ", "")
+            raw_bytes = instruction.get("bytes")
+            instruction_bytes = raw_bytes.hex() if isinstance(raw_bytes, bytes) else str(raw_bytes).lower()
+            if operands == "eax,ecx":
+                replacement = Instruction(
+                    mnemonic="lea",
+                    operand_1="eax",
+                    operand_2="[rcx]",
+                    opcode="lea eax, [rcx]",
+                )
+                profile = _ELF_X86_64_MOV32_LEA_PROFILE
+            elif (
+                operands == "ebx,edx"
+                and instruction.get("reloc") is False
+                and instruction_bytes == _ELF_X86_64_MOV32_EDX_EBX_BYTES.hex()
+            ):
+                replacement = Instruction(
+                    mnemonic="lea",
+                    operand_1="ebx",
+                    operand_2="[rdx]",
+                    opcode="lea ebx, [rdx]",
+                )
+                profile = _ELF_X86_64_MOV32_EDX_EBX_PROFILE
+            else:
                 continue
-            replacement = Instruction(
-                mnemonic="lea",
-                operand_1="eax",
-                operand_2="[rcx]",
-                opcode="lea eax, [rcx]",
-            )
             edits.append(
                 {
-                    "pool": _ELF_X86_64_MOV32_LEA_PROFILE,
+                    "pool": profile,
                     "index": index,
                     "length": 1,
                     "replacement": [replacement],

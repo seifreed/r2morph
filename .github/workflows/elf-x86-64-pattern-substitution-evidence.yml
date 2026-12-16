@@ -80,6 +80,11 @@ jobs:
           tests/unit/test_pattern_substitution_transaction.py::test_validation_rejection_restores_bytes_without_checkpoint
           tests/unit/test_pattern_substitution_transaction.py::test_validator_exception_restores_bytes_and_removes_record
           tests/integration/test_pattern_substitution_elf_x86_64_mov_to_lea.py
+          tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_profile_requires_exact_encoding_and_no_relocation
+          tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_preserves_values_and_status_flags
+          tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_probability_zero_is_full_image_noop
+          tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_partial_write_rolls_back_full_image
+          tests/integration/test_pattern_substitution_elf_x86_64_mov_ebx_edx_to_lea.py::test_elf_x86_64_mov_ebx_edx_to_lea_validator_rejection_rolls_back_full_image
 
       - name: Require exact ELF x86-64 PatternSubstitution evidence
         if: always()
