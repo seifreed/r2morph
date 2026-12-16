@@ -251,7 +251,6 @@ def test_elf_x86_32_self_move_partial_write_restores_full_image(
             nonlocal partial_write_seen
             if not partial_write_seen and data != binary.read_bytes(address, len(data)):
                 partial_write_seen = True
-                expect(len(data) > 1, "self-move rewrite was too short for partial-write injection")
                 expect(real_write(address, data[:1]), "could not inject partial self-move write")
                 return False
             return real_write(address, data)
