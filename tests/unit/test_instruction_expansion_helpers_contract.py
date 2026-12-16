@@ -100,3 +100,11 @@ def test_x86_three_operand_imul_is_excluded_for_flag_safety() -> None:
 
 def test_x86_three_operand_imul_does_not_expand_different_source_register() -> None:
     expect(not match_expansion_pattern({"disasm": "imul eax, ebx, 2"}, "x86"))
+
+
+def test_x86_add_self_to_shift_requires_dead_flags() -> None:
+    instruction = {"disasm": "add eax, eax", "size": 2, "type": "add"}
+    expect(match_expansion_pattern(instruction, "x86") == [[("shl", "reg", "1")]])
+    mutation_pass = InstructionExpansionPass({"probability": 1.0, "seed": 7})
+    expect(mutation_pass._choose_expansion(instruction, "x86", 32, flags_live_after=True) is None)
+    expect(mutation_pass._choose_expansion(instruction, "x86", 32, flags_live_after=False) == [("shl", "reg", "1")])

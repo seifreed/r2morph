@@ -24,6 +24,7 @@ from r2morph.mutations.instruction_expansion_helpers import (
     is_safe_to_expand,
     match_expansion_pattern,
 )
+from r2morph.mutations.instruction_substitution_helpers import flags_live_after as _x86_flags_live_after
 
 logger = logging.getLogger(__name__)
 
@@ -88,6 +89,7 @@ class InstructionExpansionPass(MutationPass):
     #
     # FLAG SAFETY NOTE:
     # - inc/dec → add/sub: UNSAFE if CF is live (inc/dec preserve CF, add/sub modify it)
+    # - x86 add reg, reg → shl reg, 1: unsafe if any flag is live (AF differs)
     # - x86 mov reg, 0 → xor/sub: UNSAFE if flags are live (mov does not touch flags)
     # - A32 add/sub immediate → adds/subs: permitted only when NZCV is dead
     # These rules are excluded or gated to avoid semantic corruption.
@@ -204,6 +206,8 @@ class InstructionExpansionPass(MutationPass):
         if not self._is_safe_to_expand(instruction, function_size):
             return None
         expansions = self._match_expansion_pattern(instruction, arch_family)
+        if arch_family == "x86" and flags_live_after and str(instruction.get("disasm", "")).lower().startswith("add "):
+            return None
         if arch_family == "arm" and flags_live_after:
             expansions = [
                 expansion
@@ -333,6 +337,11 @@ class InstructionExpansionPass(MutationPass):
             func_size_increase = 0
 
             instructions = self._get_instructions(binary, func)
+            disasms = (
+                [str(item.get("disasm") or item.get("opcode") or "") for item in instructions]
+                if arch_family == "x86"
+                else []
+            )
             for instruction_index, insn in enumerate(instructions):
                 if func_expansions >= self.max_expansions:
                     break
@@ -342,7 +351,14 @@ class InstructionExpansionPass(MutationPass):
                     arch_family,
                     func.get("size", 0),
                     flags_live_after=(
-                        _arm_flags_live_after(instructions, instruction_index) if arch_family == "arm" else False
+                        _arm_flags_live_after(instructions, instruction_index)
+                        if arch_family == "arm"
+                        else (
+                            _x86_flags_live_after(disasms, instruction_index)
+                            if arch_family == "x86"
+                            and str(insn.get("disasm") or insn.get("opcode") or "").lower().startswith("add ")
+                            else False
+                        )
                     ),
                 )
                 if chosen_expansion is None:

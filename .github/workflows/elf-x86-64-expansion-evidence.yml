@@ -25,11 +25,12 @@ jobs:
           test "$(uname -s)" = Linux
           case "$(uname -m)" in x86_64|amd64) ;; *) exit 1 ;; esac
           case "$(cc -dumpmachine)" in x86_64*|amd64*) ;; *) exit 1 ;; esac
-      - name: Run exact native SHL-to-ADD profile
+      - name: Run exact native x86-64 ALU rewrite profiles
         run: |
           python -W error -m pytest -q --no-cov --tb=short \
             --junitxml="${RUNNER_TEMP}/elf-x86-64-expansion.xml" \
-            tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py
+            tests/integration/test_elf_x86_64_instruction_expansion_shl_add_profile.py \
+            tests/integration/test_elf_x86_64_instruction_expansion_add_shl_profile.py
       - name: Require complete profile evidence
         if: always()
         run: >-
