@@ -4612,6 +4612,12 @@ def test_support_matrix_records_bounded_pe_x86_64_api_hashing_as_supported() -> 
             "test_api_hashing_pe_x86_unconfigured_import_is_full_image_noop",
             "tests/integration/test_api_hashing_pe_x86_direct_iat.py::"
             "test_api_hashing_pe_x86_partial_stub_write_restores_full_image",
+            "tests/integration/test_api_hashing_pe_x86_direct_export.py::"
+            "test_api_hashing_pe_x86_resolves_direct_kernel32_export_despite_poisoned_iat",
+            "tests/integration/test_api_hashing_pe_x86_direct_export.py::"
+            "test_api_hashing_pe_x86_direct_export_empty_api_list_is_full_image_noop",
+            "tests/integration/test_api_hashing_pe_x86_direct_export.py::"
+            "test_api_hashing_pe_x86_direct_export_partial_stub_write_restores_full_image",
             "tests/unit/test_api_hashing_pe_relocations.py::test_partial_call_write_rolls_back_relocation_entry_and_call_bytes",
         ]
     )
