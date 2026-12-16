@@ -621,7 +621,7 @@ families remain experimental until they have equivalent native parity and
 rollback evidence. The exact `mov eax, ecx` → `lea eax, [rcx]` ELF x86-64 profile is bounded stable for its two-byte, relocation-free encoding. Native Linux run [49706258953, job 153115542461](https://github.com/seifreed/r2morph/actions/runs/49706258953/job/153115542461) passed 23 cases for value/flag parity, probability-zero identity, partial-write rollback, and validator rejection. `ADD rax, 7` → `LEA rax, [rax + 7]` is now bounded stable:
 Linux CI run [49696493346, job 153082939030](https://github.com/seifreed/r2morph/actions/runs/49696493346/job/153082939030)
 passed 30 exact native cases, including output parity and full-image rollback
-after partial write and validator rejection for this rewrite. The exact ELF x86-64 `mov ebx, edx` → `lea ebx, [rdx]` profile is registered in the native gate with a two-byte `89 d3` encoding guard, 20 value/flag cases, and no-op/rollback checks; it remains experimental until that Linux gate passes.
+after partial write and validator rejection for this rewrite. The exact ELF x86-64 `mov ebx, edx` → `lea ebx, [rdx]` profile is bounded stable for its pinned fixture: [Linux CI run 49711146164, job 153131723213](https://github.com/seifreed/r2morph/actions/runs/49711146164/job/153131723213) passed all 77 required native PatternSubstitution cases, including the two-byte `89 d3` encoding guard, 20 value/flag pairs, probability-zero identity, and write/validation rollback for this profile.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;
 when flags may be read, only modeled flag-compatible replacements are allowed.
 Junk generation stops after bounded retries when no encodable gadget fits, so
