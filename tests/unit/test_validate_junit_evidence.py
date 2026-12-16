@@ -124,7 +124,7 @@ def test_elf_x86_64_instruction_substitution_self_move_profile_requires_all_case
 
     validate(report_path, required_cases, label)
 
-    expect(capsys.readouterr().out == "Validated 7 ELF x86-64 InstructionSubstitution RBX self-move cases\n")
+    expect(capsys.readouterr().out == "Validated 21 ELF x86-64 InstructionSubstitution GPR self-move cases\n")
 
 
 def test_elf_aarch64_control_flow_flattening_profile_requires_all_five_cases(tmp_path, capsys) -> None:

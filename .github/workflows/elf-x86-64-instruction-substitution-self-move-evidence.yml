@@ -51,10 +51,10 @@ jobs:
         run: >-
           python -W error -m pytest -q --no-cov --tb=short
           --junitxml="${RUNNER_TEMP}/elf-x86-64-instruction-substitution-self-move.xml"
-          tests/integration/test_instruction_substitution_elf_x86_64_self_move.py::test_elf_x86_64_rbx_self_move_to_xchg_preserves_native_state_and_exact_bytes
-          tests/integration/test_instruction_substitution_elf_x86_64_self_move.py::test_elf_x86_64_rbx_self_move_probability_zero_is_full_image_noop
-          tests/integration/test_instruction_substitution_elf_x86_64_self_move.py::test_elf_x86_64_rbx_self_move_partial_write_restores_full_image
-          tests/integration/test_instruction_substitution_elf_x86_64_self_move.py::test_elf_x86_64_rbx_self_move_validation_rejection_restores_full_image
+          tests/integration/test_instruction_substitution_elf_x86_64_self_move.py::test_elf_x86_64_self_move_to_xchg_preserves_native_state_and_exact_bytes
+          tests/integration/test_instruction_substitution_elf_x86_64_self_move.py::test_elf_x86_64_self_move_probability_zero_is_full_image_noop
+          tests/integration/test_instruction_substitution_elf_x86_64_self_move.py::test_elf_x86_64_self_move_partial_write_restores_full_image
+          tests/integration/test_instruction_substitution_elf_x86_64_self_move.py::test_elf_x86_64_self_move_validation_rejection_restores_full_image
 
       - name: Require exact passing JUnit evidence
         if: always()

@@ -47,15 +47,25 @@ _PROFILES = {
         },
     ),
     "elf-x86-64-instruction-substitution-self-move": (
-        "ELF x86-64 InstructionSubstitution RBX self-move",
+        "ELF x86-64 InstructionSubstitution GPR self-move",
         {
             *(
-                f"test_elf_x86_64_rbx_self_move_to_xchg_preserves_native_state_and_exact_bytes[{flags}]"
+                f"test_elf_x86_64_self_move_to_xchg_preserves_native_state_and_exact_bytes[{register}-{flags}]"
+                for register in ("rbx", "rcx", "rdx")
                 for flags in (2, 3, 70, 2194)
             ),
-            "test_elf_x86_64_rbx_self_move_probability_zero_is_full_image_noop",
-            "test_elf_x86_64_rbx_self_move_partial_write_restores_full_image",
-            "test_elf_x86_64_rbx_self_move_validation_rejection_restores_full_image",
+            *(
+                f"test_elf_x86_64_self_move_probability_zero_is_full_image_noop[{register}]"
+                for register in ("rbx", "rcx", "rdx")
+            ),
+            *(
+                f"test_elf_x86_64_self_move_partial_write_restores_full_image[{register}]"
+                for register in ("rbx", "rcx", "rdx")
+            ),
+            *(
+                f"test_elf_x86_64_self_move_validation_rejection_restores_full_image[{register}]"
+                for register in ("rbx", "rcx", "rdx")
+            ),
         },
     ),
     "elf-x86-64-pattern-substitution-native": (
