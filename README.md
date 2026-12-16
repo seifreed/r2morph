@@ -627,8 +627,10 @@ Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;
 when flags may be read, only modeled flag-compatible replacements are allowed.
 Small signed ADD/SUB chain generators use INC/DEC in the direction of the
 immediate; flag-liveness checks still decide whether the resulting sequence is
-safe to apply. Native Linux parity checks for `add edi, -1` → `dec edi` and
-`sub edi, -1` → `inc edi` are included in CI.
+safe to apply. Linux CI run [49767485618](https://github.com/seifreed/r2morph/actions/runs/49767485618)
+passed all 169 exact PatternSubstitution cases, including native parity for
+`add edi, -1` → `dec edi` and `sub edi, -1` → `inc edi`. The JUnit evidence
+artifact SHA-256 is `738172b330101081e6c2725ce02640fbf428c3ee69d73b7ec3469f300be1f4fb`.
 Junk generation stops after bounded retries when no encodable gadget fits, so
 it can return a shorter block instead of hanging. See the contract for scope
 and limits. API hashing
