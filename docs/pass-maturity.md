@@ -147,8 +147,9 @@ all five hash algorithms. Windows CI run
 [49739215299](https://github.com/seifreed/r2morph/actions/runs/49739215299)
 passed all 14 exact cases without skips, including collision fallback for
 CRC32, DJB2, FNV-1a, ROR13, and ROR7.
-Other PE x86 resolver paths remain experimental. Each other APIHashing target
-retains its own matrix status.
+The verified PE x86 resolver paths above are bounded stable for their pinned
+fixtures; unrecognized call thunks and exports that fail verification are
+skipped. Each other APIHashing target retains its own matrix status.
 
 Native validation on 2026-12-12 used Debian 13.8 (trixie) amd64 image
 `python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7`
