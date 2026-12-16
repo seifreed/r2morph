@@ -535,6 +535,15 @@ _PROFILES = {
             "test_elf_arm32_a32_mov_zero_to_sub_validator_rejection_restores_full_image",
         },
     ),
+    "elf-arm32-a32-add-sub-nzcv-liveness": (
+        "ELF ARM32 A32 ADD/SUB NZCV liveness InstructionExpansion",
+        {
+            "test_elf_arm32_instruction_expansion_add_sub_flags_dead_preserves_state[add]",
+            "test_elf_arm32_instruction_expansion_add_sub_flags_dead_preserves_state[sub]",
+            "test_elf_arm32_instruction_expansion_rejects_add_sub_when_flags_live[add]",
+            "test_elf_arm32_instruction_expansion_rejects_add_sub_when_flags_live[sub]",
+        },
+    ),
     "elf-x86-64-pattern-substitution-ebx-zero-xor": (
         "ELF x86-64 PatternSubstitution EBX-zero to XOR",
         {
