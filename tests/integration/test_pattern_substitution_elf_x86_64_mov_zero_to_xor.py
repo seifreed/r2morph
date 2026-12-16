@@ -68,6 +68,9 @@ _start:
 target:
     mov $0, %eax
     nop
+    .rept 10
+    nop
+    .endr
 {live_branch}.size target, .-target
 .section .note.GNU-stack,"",@progbits
 """,
