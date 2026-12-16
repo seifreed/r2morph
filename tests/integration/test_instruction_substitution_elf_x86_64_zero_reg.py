@@ -39,15 +39,19 @@ _NOP_PADDING_SIZE = 4
 
 
 def _register_code(register: str) -> int:
-    return int(register[1:]) if register.startswith("r") and register[1:].isdigit() else {
-        "rax": 0,
-        "rbx": 3,
-        "rcx": 1,
-        "rdx": 2,
-        "rbp": 5,
-        "rsi": 6,
-        "rdi": 7,
-    }[register]
+    return (
+        int(register[1:])
+        if register.startswith("r") and register[1:].isdigit()
+        else {
+            "rax": 0,
+            "rbx": 3,
+            "rcx": 1,
+            "rdx": 2,
+            "rbp": 5,
+            "rsi": 6,
+            "rdi": 7,
+        }[register]
+    )
 
 
 def _mov_zero_bytes(register: str) -> bytes:

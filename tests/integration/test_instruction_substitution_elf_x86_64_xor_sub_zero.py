@@ -36,15 +36,19 @@ _OUTPUT_SIZE = 13
 
 
 def _xor_bytes(register: str, *, subtract: bool = False) -> bytes:
-    code = int(register[1:]) if register.startswith("r") and register[1:].isdigit() else {
-        "rax": 0,
-        "rbx": 3,
-        "rcx": 1,
-        "rdx": 2,
-        "rbp": 5,
-        "rsi": 6,
-        "rdi": 7,
-    }[register]
+    code = (
+        int(register[1:])
+        if register.startswith("r") and register[1:].isdigit()
+        else {
+            "rax": 0,
+            "rbx": 3,
+            "rcx": 1,
+            "rdx": 2,
+            "rbp": 5,
+            "rsi": 6,
+            "rdi": 7,
+        }[register]
+    )
     low = code & 7
     rex = 0x4D if code & 0x08 else 0x48
     modrm = 0xC0 | (low << 3) | low
