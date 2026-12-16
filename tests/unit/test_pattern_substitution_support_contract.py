@@ -88,7 +88,7 @@ def test_pattern_substitution_does_not_consume_referenced_nop_padding() -> None:
             return b"\x90"
 
         def get_xrefs_to(self, address: int) -> list[dict[str, int]]:
-            return [{"from": 0x1000, "to": address}]
+            return [{"from": 0x0FFC, "to": address}]
 
     instructions = [
         {"addr": 0x1000, "size": 2, "disasm": "inc eax"},
@@ -112,6 +112,24 @@ def test_pattern_substitution_accepts_exact_unreferenced_single_byte_nop_padding
     ]
 
     span = PatternSubstitutionPass._extend_over_nop_padding(UnreferencedNopBinary(), instructions, 0, 3)
+
+    expect(span == ({"addr": 0x1000, "size": 3, "disasm": "inc eax"}, [1]), span)
+
+
+def test_pattern_substitution_ignores_radare2_fallthrough_xref_to_nop_padding() -> None:
+    class FallthroughNopBinary:
+        def read_bytes(self, _address: int, _size: int) -> bytes:
+            return b"\x90"
+
+        def get_xrefs_to(self, address: int) -> list[dict[str, int]]:
+            return [{"from": 0x1000, "to": address}]
+
+    instructions = [
+        {"addr": 0x1000, "size": 2, "disasm": "inc eax"},
+        {"addr": 0x1002, "size": 1, "disasm": "nop"},
+    ]
+
+    span = PatternSubstitutionPass._extend_over_nop_padding(FallthroughNopBinary(), instructions, 0, 3)
 
     expect(span == ({"addr": 0x1000, "size": 3, "disasm": "inc eax"}, [1]), span)
 

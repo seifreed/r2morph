@@ -7,20 +7,20 @@ multi-form instruction patterns (zeroing idioms, inc/dec, small add/sub, …) an
 replaces a matched instruction with a semantically equivalent alternative.
 
 Replacements that fit within the original instruction's byte length are applied
-and NOP-padded back to the original size, so existing code layout and relocations
-are never disturbed. Replacements larger than the original are skipped (they need
-cave/relocation support). Identity replacements (same bytes) are skipped.
+and NOP-padded back to the original size. INC/DEC rewrites may consume verified
+single-byte NOP fallthrough padding; other larger replacements are skipped.
+Identity replacements (same bytes) are skipped.
 
-Pattern-pool equivalences may diverge in condition flags, so this pass is marked
-``experimental`` and relies on the pipeline's structural + runtime validation to
-reject and roll back any substitution that does not preserve behavior on the
-sampled inputs.
+Pattern-pool equivalences may diverge in condition flags. The pass checks flag
+liveness before applying a rewrite, and its stable claims are limited to the
+target profiles with verified parity and rollback evidence.
 """
 
 from __future__ import annotations
 
 import logging
 import re
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any
 
@@ -454,11 +454,13 @@ class PatternSubstitutionPass(MutationPass):
         if not isinstance(original_size, int) or original_size <= 0:
             return None
         consumed_indices: list[int] = []
-        if len(assembled) > original_size:
+        if len(assembled) > original_size and edit.get("pool") in {"inc_reg", "dec_reg"}:
             span = self._extend_over_nop_padding(binary, instructions, index, len(assembled))
             if span is None:
                 return None
             original, consumed_indices = span
+        elif len(assembled) > original_size:
+            return None
         selected_edit = {**edit, "_assembled_bytes": assembled}
         return original, selected_edit, consumed_indices
 
@@ -497,14 +499,30 @@ class PatternSubstitutionPass(MutationPass):
             except Exception:
                 logger.debug("Could not verify NOP padding at 0x%x", nop_address)
                 return None
-            if original_byte != b"\x90" or not isinstance(references, list) or references:
+            previous = instructions[index - 1]
+            previous_address = previous.get("addr", previous.get("offset"))
+            previous_size = previous.get("size")
+            falls_through = (
+                isinstance(previous_address, int)
+                and isinstance(previous_size, int)
+                and previous_address + previous_size == nop_address
+            )
+            if not isinstance(references, list) or original_byte != b"\x90":
+                return None
+            incoming = []
+            for reference in references:
+                source = reference.get("from") if isinstance(reference, dict) else None
+                if isinstance(source, str):
+                    with suppress(ValueError):
+                        source = int(source, 0)
+                if not (falls_through and source == previous_address):
+                    incoming.append(reference)
+            if incoming:
                 return None
             span_size += 1
             consumed.append(index)
 
-        if span_size < required_size:
-            return None
-        return {**original, "size": span_size}, consumed
+        return ({**original, "size": span_size}, consumed) if span_size >= required_size else None
 
     @staticmethod
     def _elf_x86_64_mov32_lea_edits(instructions: list[dict[str, Any]]) -> list[dict[str, Any]]:
