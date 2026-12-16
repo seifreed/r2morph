@@ -1,0 +1,74 @@
+name: ELF x86-64 InstructionSubstitution ADD-to-INC evidence
+
+"on":
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: elf-x86-64-instruction-substitution-add-inc-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  native-add-inc:
+    name: ELF x86-64 ADD-to-INC native gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config
+
+      - name: Install radare2
+        run: bash .github/scripts/install_radare2.sh
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --editable . pytest pytest-cov defusedxml
+
+      - name: Verify native Linux x86-64 host
+        run: |
+          python - <<'PY'
+          import platform
+          if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+              raise SystemExit(f"Expected native Linux x86-64, got {platform.system()} {platform.machine()}")
+          PY
+
+      - name: Run exact ELF x86-64 ADD-to-INC cases
+        timeout-minutes: 10
+        run: >-
+          python -W error -m pytest -q --no-cov --tb=short
+          --junitxml="${RUNNER_TEMP}/elf-x86-64-instruction-substitution-add-inc.xml"
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_to_inc_preserves_native_result_when_cf_is_dead
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_with_live_cf_is_full_image_noop
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_probability_zero_is_full_image_noop
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_partial_write_restores_full_image
+          tests/integration/test_instruction_substitution_elf_x86_64_inc.py::test_elf_x86_64_add_rbx_one_validation_rejection_restores_full_image
+
+      - name: Require exact passing JUnit evidence
+        if: always()
+        run: >-
+          python scripts/validate_junit_evidence.py
+          --report "${RUNNER_TEMP}/elf-x86-64-instruction-substitution-add-inc.xml"
+          --profile elf-x86-64-instruction-substitution-add-inc
+
+      - name: Upload ELF x86-64 InstructionSubstitution evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: elf-x86-64-instruction-substitution-add-inc-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/elf-x86-64-instruction-substitution-add-inc.xml
+          if-no-files-found: error
+          retention-days: 7

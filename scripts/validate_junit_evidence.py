@@ -68,6 +68,19 @@ _PROFILES = {
             ),
         },
     ),
+    "elf-x86-64-instruction-substitution-add-inc": (
+        "ELF x86-64 InstructionSubstitution ADD-to-INC",
+        {
+            "test_elf_x86_64_add_rbx_one_to_inc_preserves_native_result_when_cf_is_dead[zero]",
+            "test_elf_x86_64_add_rbx_one_to_inc_preserves_native_result_when_cf_is_dead[one]",
+            "test_elf_x86_64_add_rbx_one_to_inc_preserves_native_result_when_cf_is_dead[signed-max]",
+            "test_elf_x86_64_add_rbx_one_to_inc_preserves_native_result_when_cf_is_dead[uint64-max]",
+            "test_elf_x86_64_add_rbx_one_with_live_cf_is_full_image_noop",
+            "test_elf_x86_64_add_rbx_one_probability_zero_is_full_image_noop",
+            "test_elf_x86_64_add_rbx_one_partial_write_restores_full_image",
+            "test_elf_x86_64_add_rbx_one_validation_rejection_restores_full_image",
+        },
+    ),
     "elf-x86-64-pattern-substitution-native": (
         "ELF x86-64 PatternSubstitution",
         {
