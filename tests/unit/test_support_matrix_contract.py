@@ -395,10 +395,12 @@ def test_elf_x86_32_instruction_expansion_evidence_includes_add_self_rewrite() -
         if (cell["pass"], cell["format"], cell["architecture"]) == ("instruction-expansion", "ELF", "x86")
     )
     expect(
-        cell["evidence"][-4:]
+        cell["evidence"][-5:]
         == [
             "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_expansion_add_self_to_shift_preserves_flags_and_result",
+            "test_elf_x86_32_instruction_expansion_add_self_to_shift_when_flags_are_dead",
+            "tests/integration/test_elf_x86_32_native.py::"
+            "test_elf_x86_32_instruction_expansion_add_self_to_shift_with_live_flags_is_full_image_noop",
             "tests/integration/test_elf_x86_32_native.py::"
             "test_elf_x86_32_instruction_expansion_add_self_to_shift_probability_zero_is_full_image_noop",
             "tests/integration/test_elf_x86_32_native.py::"
