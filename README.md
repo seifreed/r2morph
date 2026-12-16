@@ -10,7 +10,7 @@ SARIF reports.
 > preview or experimental where the support matrix says so. See the
 > [support matrix](docs/support-matrix.json) for pass, format, and architecture support.
 > The Python API reports stable passes per target using the same matrix.
-The ELF AArch64 `lsl x2, x2, 1` → `add x2, x2, x2` expansion profile remains experimental until its native Linux ARM64 gate passes.
+The ELF AArch64 `lsl x2, x2, 1` → `add x2, x2, x2` expansion profile is bounded stable for its pinned fixture. Native Linux ARM64 run [49721369749, job 153165497920](https://github.com/seifreed/r2morph/actions/runs/49721369749/job/153165497920) passed all eight expansion cases, including boundary-value and NZCV parity, exact encodings, probability-zero identity, partial-write rollback, and validator-rejection rollback.
 
 ## Install
 
