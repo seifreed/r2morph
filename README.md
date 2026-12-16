@@ -614,9 +614,10 @@ profile is bounded stable: Linux CI run [49695562654, job 153079801752](https://
 passed the 28-case native gate, including its result/status-flag parity and
 full-image rollback after partial write and validator rejection. Other rewrite
 families remain experimental until they have equivalent native parity and
-rollback evidence. `ADD rax, 7` → `LEA rax, [rax + 7]` has native output parity;
-partial-write and validation-rejection rollback cases are now in the gate and
-remain experimental until that gate passes.
+rollback evidence. `ADD rax, 7` → `LEA rax, [rax + 7]` is now bounded stable:
+Linux CI run [49696493346, job 153082939030](https://github.com/seifreed/r2morph/actions/runs/49696493346/job/153082939030)
+passed 30 exact native cases, including output parity and full-image rollback
+after partial write and validator rejection for this rewrite.
 Flag-changing replacements such as ADD-to-LEA require flags to be proven dead;
 when flags may be read, only modeled flag-compatible replacements are allowed.
 Junk generation stops after bounded retries when no encodable gadget fits, so
