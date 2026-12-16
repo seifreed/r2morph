@@ -745,10 +745,14 @@ rejection; its support remains limited to the documented static ET_EXEC profile.
 ELF x86-32 NOP checks now cover MOV, LEA, and XCHG self-operations, optimized
 compiler output, unsafe subregister rejection, disassembly failure, and
 validation rollback. They also verify probability-zero no-op and recovery from
-a partial write. The expanded cases still need Linux native CI.
+a partial write. The required Linux native gate passed all 10 cases in [run
+49914124959, job 153838560907](https://github.com/seifreed/r2morph/actions/runs/49914124959/job/153838560907).
 Code virtualization now has a Linux ELF x86-64 PIE integration case that
 checks a real application function is virtualized, PLT thunks are skipped, and
-native output and exit status stay unchanged. It also needs a Linux CI run.
+native output and exit status stay unchanged. That focused case passed in [run
+48980841946, Integration Tests job 150653339234](https://github.com/seifreed/r2morph/actions/runs/48980841946/job/150653339234);
+the containing job failed on other cases, so the overall integration gate
+remained open.
 The pinned ELF AArch64 Unicorn fixture also checks probability-zero identity
 and complete rollback, including removal of the pending mutation record, when
 validation raises. A required Linux Python 3.12 gate checks all 17 exact
