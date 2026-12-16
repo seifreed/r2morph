@@ -164,16 +164,13 @@ def test_elf_x86_64_add_rbx_one_with_live_cf_is_full_image_noop(
     _force_inc(monkeypatch)
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
-        address, original_bytes = _restrict_to_candidate(binary, monkeypatch)
+        _, original_bytes = _restrict_to_candidate(binary, monkeypatch)
         result = mutation_pass.apply(binary)
         binary.save()
     mutated_output = run_command([binary_path], capture_output=True, timeout=30)
     expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
     expect(binary_path.read_bytes() == original_image, "live-CF ADD-to-INC changed the ELF image")
-    expect(
-        original_bytes == _ORIGINAL and binary_path.read_bytes()[address : address + len(_ORIGINAL)] == _ORIGINAL,
-        "live-CF instruction changed",
-    )
+    expect(original_bytes == _ORIGINAL, "live-CF fixture source encoding mismatch")
     expect(
         original_output.stdout == mutated_output.stdout and original_output.returncode == mutated_output.returncode,
         "live-CF no-op changed observables",
