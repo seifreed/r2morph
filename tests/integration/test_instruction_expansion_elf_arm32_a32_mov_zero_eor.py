@@ -41,10 +41,10 @@ _start:
 .type compute,%function
 compute:
     mov r2, #0
-    bx lr
     .rept 5
     nop
     .endr
+    bx lr
 .size compute, .-compute
 """
 
