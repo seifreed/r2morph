@@ -130,128 +130,129 @@ def test_elf_x86_32_instruction_substitution_has_bounded_native_support() -> Non
     expect(
         cell["support_status"] == "supported"
         and sorted(cell["evidence"])
-        == sorted([
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_preserves_native_exit_code",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_probability_zero_is_full_image_noop",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_partial_write_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_test_or_preserves_native_flags_and_results",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_test_or_probability_zero_is_full_image_noop",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_test_or_partial_write_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_test_or_validation_rejection_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_and_test_preserves_native_flags_and_results",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_and_test_probability_zero_is_full_image_noop",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_and_test_partial_write_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_and_test_validation_rejection_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_mov_zero_preserves_native_results",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_mov_zero_probability_zero_is_full_image_noop",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_mov_zero_partial_write_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_mov_zero_validation_rejection_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_self_move_xchg_preserves_native_state",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_self_move_probability_zero_is_full_image_noop",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_self_move_partial_write_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_self_move_validation_rejection_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_xor_sub_zero_preserves_native_results",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_xor_sub_zero_probability_zero_is_full_image_noop",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_xor_sub_zero_partial_write_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_xor_sub_zero_validation_rejection_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_xor_sub_zero_covers_all_gprs",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_or_test_preserves_native_flags_and_results",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_or_test_probability_zero_is_full_image_noop",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_or_test_partial_write_restores_full_image",
-            "tests/integration/test_elf_x86_32_native.py::"
-            "test_elf_x86_32_instruction_substitution_or_test_validation_rejection_restores_full_image",
-        ]
-        + [
-            "tests/integration/test_elf_x86_32_native.py::"
-            f"test_elf_x86_32_instruction_substitution_{suffix}[{register}]"
-            for suffix in (
-                "add_one_inc_preserves_native_results",
-                "add_inc_with_live_cf_is_full_image_noop",
-                "add_inc_probability_zero_is_full_image_noop",
-                "add_inc_write_failure_restores_full_image",
-                "add_inc_validation_rejection_restores_full_image",
-                "sub_one_dec_preserves_native_results",
-                "sub_dec_with_live_cf_is_full_image_noop",
-                "sub_dec_probability_zero_is_full_image_noop",
-                "sub_dec_write_failure_restores_full_image",
-                "sub_dec_validation_rejection_restores_full_image",
-            )
-            for register in ("eax", "ebx", "ecx", "edx", "esi", "edi")
-        ]
-        + [
-            "tests/integration/test_elf_x86_32_native.py::"
-            f"test_elf_x86_32_instruction_substitution_mov_one_{suffix}[{register}]"
-            for suffix in (
-                "xor_inc_preserves_native_results",
-                "with_live_cf_is_full_image_noop",
-                "probability_zero_is_full_image_noop",
-                "partial_write_restores_full_image",
-                "validation_rejection_restores_full_image",
-            )
-            for register in ("eax", "ebx", "ecx", "edx")
-        ]
-        + [
-            "tests/integration/test_instruction_substitution_elf_x86_32_or_and.py::"
-            f"test_elf_x86_32_or_self_to_and_self_preserves_native_values_and_flags[{register}-{value}-{flags}]"
-            for register in ("eax", "ebx", "ecx", "edx", "esi", "edi")
-            for value in (0, 1, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF)
-            for flags in (0x2, 0x3, 0x46, 0x892)
-        ]
-        + [
-            "tests/integration/test_instruction_substitution_elf_x86_32_or_and.py::"
-            f"test_elf_x86_32_or_self_to_and_self_{case}[{register}]"
-            for case in (
-                "probability_zero_is_full_image_noop",
-                "partial_write_restores_full_image",
-                "validator_rejection_restores_full_image",
-            )
-            for register in ("eax", "ebx", "ecx", "edx", "esi", "edi")
-        ]
-        + [
-            "tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::"
-            f"test_elf_x86_32_self_move_to_xchg_preserves_native_state_and_exact_bytes[{register}-{value}-{flags}]"
-            for register in ("eax", "ebx", "ecx", "edx", "esi", "edi")
-            for value in (0, 1, 0x80000000, 0xFFFFFFFF)
-            for flags in (0x2, 0x3, 0x46, 0x892)
-        ]
-        + [
-            "tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::"
-            f"{case}[{register}]"
-            for case in (
-                "test_elf_x86_32_self_move_probability_zero_is_full_image_noop",
-                "test_elf_x86_32_self_move_partial_write_restores_full_image",
-                "test_elf_x86_32_self_move_validator_rejection_restores_full_image",
-            )
-            for register in ("eax", "ebx", "ecx", "edx", "esi", "edi")
-        ]
-    ))
+        == sorted(
+            [
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_preserves_native_exit_code",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_probability_zero_is_full_image_noop",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_partial_write_restores_full_image",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_test_or_preserves_native_flags_and_results",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_test_or_probability_zero_is_full_image_noop",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_test_or_partial_write_restores_full_image",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_test_or_validation_rejection_restores_full_image",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_and_test_preserves_native_flags_and_results",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_and_test_probability_zero_is_full_image_noop",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_and_test_partial_write_restores_full_image",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_and_test_validation_rejection_restores_full_image",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_mov_zero_preserves_native_results",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_mov_zero_probability_zero_is_full_image_noop",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_mov_zero_partial_write_restores_full_image",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_mov_zero_validation_rejection_restores_full_image",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_self_move_xchg_preserves_native_state",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_self_move_probability_zero_is_full_image_noop",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_self_move_partial_write_restores_full_image",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_self_move_validation_rejection_restores_full_image",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_xor_sub_zero_preserves_native_results",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_xor_sub_zero_probability_zero_is_full_image_noop",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_xor_sub_zero_partial_write_restores_full_image",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_xor_sub_zero_validation_rejection_restores_full_image",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_xor_sub_zero_covers_all_gprs",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_or_test_preserves_native_flags_and_results",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_or_test_probability_zero_is_full_image_noop",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_or_test_partial_write_restores_full_image",
+                "tests/integration/test_elf_x86_32_native.py::"
+                "test_elf_x86_32_instruction_substitution_or_test_validation_rejection_restores_full_image",
+            ]
+            + [
+                "tests/integration/test_elf_x86_32_native.py::"
+                f"test_elf_x86_32_instruction_substitution_{suffix}[{register}]"
+                for suffix in (
+                    "add_one_inc_preserves_native_results",
+                    "add_inc_with_live_cf_is_full_image_noop",
+                    "add_inc_probability_zero_is_full_image_noop",
+                    "add_inc_write_failure_restores_full_image",
+                    "add_inc_validation_rejection_restores_full_image",
+                    "sub_one_dec_preserves_native_results",
+                    "sub_dec_with_live_cf_is_full_image_noop",
+                    "sub_dec_probability_zero_is_full_image_noop",
+                    "sub_dec_write_failure_restores_full_image",
+                    "sub_dec_validation_rejection_restores_full_image",
+                )
+                for register in ("eax", "ebx", "ecx", "edx", "esi", "edi")
+            ]
+            + [
+                "tests/integration/test_elf_x86_32_native.py::"
+                f"test_elf_x86_32_instruction_substitution_mov_one_{suffix}[{register}]"
+                for suffix in (
+                    "xor_inc_preserves_native_results",
+                    "with_live_cf_is_full_image_noop",
+                    "probability_zero_is_full_image_noop",
+                    "partial_write_restores_full_image",
+                    "validation_rejection_restores_full_image",
+                )
+                for register in ("eax", "ebx", "ecx", "edx")
+            ]
+            + [
+                "tests/integration/test_instruction_substitution_elf_x86_32_or_and.py::"
+                f"test_elf_x86_32_or_self_to_and_self_preserves_native_values_and_flags[{register}-{value}-{flags}]"
+                for register in ("eax", "ebx", "ecx", "edx", "esi", "edi")
+                for value in (0, 1, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF)
+                for flags in (0x2, 0x3, 0x46, 0x892)
+            ]
+            + [
+                "tests/integration/test_instruction_substitution_elf_x86_32_or_and.py::"
+                f"test_elf_x86_32_or_self_to_and_self_{case}[{register}]"
+                for case in (
+                    "probability_zero_is_full_image_noop",
+                    "partial_write_restores_full_image",
+                    "validator_rejection_restores_full_image",
+                )
+                for register in ("eax", "ebx", "ecx", "edx", "esi", "edi")
+            ]
+            + [
+                "tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::"
+                f"test_elf_x86_32_self_move_to_xchg_preserves_native_state_and_exact_bytes[{register}-{value}-{flags}]"
+                for register in ("eax", "ebx", "ecx", "edx", "esi", "edi")
+                for value in (0, 1, 0x80000000, 0xFFFFFFFF)
+                for flags in (0x2, 0x3, 0x46, 0x892)
+            ]
+            + [
+                "tests/integration/test_instruction_substitution_elf_x86_32_self_move.py::" f"{case}[{register}]"
+                for case in (
+                    "test_elf_x86_32_self_move_probability_zero_is_full_image_noop",
+                    "test_elf_x86_32_self_move_partial_write_restores_full_image",
+                    "test_elf_x86_32_self_move_validator_rejection_restores_full_image",
+                )
+                for register in ("eax", "ebx", "ecx", "edx", "esi", "edi")
+            ]
+        )
+    )
 
 
 def test_elf_arm64_instruction_substitution_has_native_transaction_evidence_gate() -> None:

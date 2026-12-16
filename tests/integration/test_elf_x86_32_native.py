@@ -2173,23 +2173,17 @@ def _build_mov_zero_substitution_fixture(tmp_path: Path) -> Path:
     return _build_x86_32_elf(tmp_path, fixture="instruction_substitution_mov_zero")
 
 
-def _build_add_inc_substitution_fixture(
-    tmp_path: Path, register: str = "eax", *, live_cf: bool = False
-) -> Path:
+def _build_add_inc_substitution_fixture(tmp_path: Path, register: str = "eax", *, live_cf: bool = False) -> Path:
     fixture = "instruction_substitution_add_inc_live_cf" if live_cf else "instruction_substitution_add_inc"
     return _build_x86_32_elf(tmp_path, fixture=fixture, registers={"add_inc": register})
 
 
-def _build_sub_dec_substitution_fixture(
-    tmp_path: Path, register: str = "eax", *, live_cf: bool = False
-) -> Path:
+def _build_sub_dec_substitution_fixture(tmp_path: Path, register: str = "eax", *, live_cf: bool = False) -> Path:
     fixture = "instruction_substitution_sub_dec_live_cf" if live_cf else "instruction_substitution_sub_dec"
     return _build_x86_32_elf(tmp_path, fixture=fixture, registers={"sub_dec": register})
 
 
-def _build_mov_one_substitution_fixture(
-    tmp_path: Path, register: str = "eax", *, live_cf: bool = False
-) -> Path:
+def _build_mov_one_substitution_fixture(tmp_path: Path, register: str = "eax", *, live_cf: bool = False) -> Path:
     fixture = "instruction_substitution_mov_one_live_cf" if live_cf else "instruction_substitution_mov_one"
     return _build_x86_32_elf(tmp_path, fixture=fixture, registers={"mov_one": register})
 
@@ -2237,8 +2231,7 @@ def _restrict_to_add_one_compute(
     candidate_index = next(
         index
         for index, instruction in enumerate(instructions)
-        if " ".join(str(instruction.get("disasm", "")).lower().replace("addl", "add").split())
-        == f"add {register}, 1"
+        if " ".join(str(instruction.get("disasm", "")).lower().replace("addl", "add").split()) == f"add {register}, 1"
     )
     selected_instructions = instructions[candidate_index : candidate_index + (2 if live_cf else 1)]
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
@@ -2260,8 +2253,7 @@ def _restrict_to_sub_one_compute(
     candidate_index = next(
         index
         for index, instruction in enumerate(instructions)
-        if " ".join(str(instruction.get("disasm", "")).lower().replace("subl", "sub").split())
-        == f"sub {register}, 1"
+        if " ".join(str(instruction.get("disasm", "")).lower().replace("subl", "sub").split()) == f"sub {register}, 1"
     )
     selected_instructions = instructions[candidate_index : candidate_index + (2 if live_cf else 1)]
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
@@ -2283,8 +2275,7 @@ def _restrict_to_mov_one_compute(
     candidate_index = next(
         index
         for index, instruction in enumerate(instructions)
-        if " ".join(str(instruction.get("disasm", "")).lower().replace("movl", "mov").split())
-        == f"mov {register}, 1"
+        if " ".join(str(instruction.get("disasm", "")).lower().replace("movl", "mov").split()) == f"mov {register}, 1"
     )
     selected_instructions = instructions[candidate_index : candidate_index + (2 if live_cf else 1)]
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
@@ -2468,8 +2459,7 @@ def _expect_add_inc_substitution_record(mutation_pass: InstructionSubstitutionPa
     record = records[0]
     original = " ".join(record.original_disasm.lower().replace("addl", "add").split())
     expect(
-        original == f"add {register}, 1"
-        and record.metadata["equivalence_replacement_pattern"] == f"inc {register}",
+        original == f"add {register}, 1" and record.metadata["equivalence_replacement_pattern"] == f"inc {register}",
         f"substitution escaped the bounded ADD/INC rule: {record.to_dict()!r}",
     )
 
@@ -2480,8 +2470,7 @@ def _expect_sub_dec_substitution_record(mutation_pass: InstructionSubstitutionPa
     record = records[0]
     original = " ".join(record.original_disasm.lower().replace("subl", "sub").split())
     expect(
-        original == f"sub {register}, 1"
-        and record.metadata["equivalence_replacement_pattern"] == f"dec {register}",
+        original == f"sub {register}, 1" and record.metadata["equivalence_replacement_pattern"] == f"dec {register}",
         f"substitution escaped the bounded SUB/DEC rule: {record.to_dict()!r}",
     )
 

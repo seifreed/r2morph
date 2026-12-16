@@ -175,9 +175,7 @@ def test_elf_x86_32_or_self_to_and_self_preserves_native_values_and_flags(
 @pytest.mark.integration
 @pytest.mark.skipif(not _LINUX_X86_64, reason="native ELF x86-32 execution requires Linux x86-64")
 @pytest.mark.parametrize("register", _REGISTERS)
-def test_elf_x86_32_or_self_to_and_self_probability_zero_is_full_image_noop(
-    tmp_path: Path, register: str
-) -> None:
+def test_elf_x86_32_or_self_to_and_self_probability_zero_is_full_image_noop(tmp_path: Path, register: str) -> None:
     binary_path = _build_fixture(tmp_path, "or-and-noop", 0xFFFFFFFF, 0x892, register)
     original_image = binary_path.read_bytes()
     before = _native_observables(binary_path)
