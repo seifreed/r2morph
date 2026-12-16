@@ -445,3 +445,16 @@ def test_macho_arm32_a32_mutation_profile_requires_all_forty_five_cases(tmp_path
         == "Validated 45 Mach-O ARM32 A32 OpaquePredicates, ControlFlowFlattening, DataFlowMutation, "
         "AntiDisassembly, PatternSubstitution, and StackStrings cases\n"
     )
+
+
+def test_elf_arm64_instruction_expansion_lsl_add_profile_requires_all_four_cases(tmp_path, capsys) -> None:
+    label, required_cases = _PROFILES["elf-arm64-instruction-expansion-lsl-add"]
+    suite = ET.Element("testsuite")
+    for name in sorted(required_cases):
+        ET.SubElement(suite, "testcase", name=name)
+    report_path = tmp_path / "elf-arm64-lsl-add.xml"
+    ET.ElementTree(suite).write(report_path, encoding="unicode")
+
+    validate(report_path, required_cases, label)
+
+    expect(capsys.readouterr().out == "Validated 4 ELF AArch64 InstructionExpansion LSL-to-ADD cases\n")

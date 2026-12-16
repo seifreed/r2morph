@@ -287,6 +287,10 @@ def test_elf_arm64_instruction_expansion_has_bounded_native_evidence() -> None:
             "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_to_sub_probability_zero_is_full_image_noop",
             "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_to_sub_partial_write_restores_full_image",
             "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_mov_zero_to_sub_validation_rejection_restores_full_image",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_lsl_x2_to_add_preserves_boundary_results_and_nzcv",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_lsl_x2_probability_zero_is_full_image_noop",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_lsl_x2_partial_write_restores_full_image",
+            "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_lsl_x2_validation_rejection_restores_full_image",
         ]
     )
 

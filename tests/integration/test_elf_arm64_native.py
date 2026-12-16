@@ -261,7 +261,7 @@ def _build_arm64_expansion_elf(
     complex_fixture: bool = False,
     zero_register_fixture: bool = False,
     zero_immediate_fixture: bool = False,
-    arithmetic_fixture: bool = False,
+    arithmetic_fixture: bool | str = False,
 ) -> Path:
     if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
         compiler = shutil.which("aarch64-linux-gnu-gcc")
@@ -363,15 +363,54 @@ def _build_arm64_expansion_elf(
         "    ret\n"
         ".size compute, .-compute\n"
     )
-    fixture_source = (
-        zero_register_source
-        if zero_register_fixture
-        else (
-            zero_immediate_source
-            if zero_immediate_fixture
-            else arithmetic_source if arithmetic_fixture else complex_source if complex_fixture else basic_source
-        )
+    lsl_x2_source = (
+        ".text\n"
+        ".global _start\n"
+        ".type _start,%function\n"
+        "_start:\n"
+        "    bl compute\n"
+        "    mov x8, #93\n"
+        "    svc #0\n"
+        ".type compute,%function\n"
+        "compute:\n"
+        "    mov x2, #0x4000000000000000\n"
+        "    mov x4, #0x20000000\n"
+        "    mov x5, #1\n"
+        "    cmp x5, #0\n"
+        "    lsl x2, x2, #1\n"
+        "    mrs x3, nzcv\n"
+        "    cmp x3, x4\n"
+        "    b.ne fail\n"
+        "    mov x6, #0x8000000000000000\n"
+        "    cmp x2, x6\n"
+        "    b.ne fail\n"
+        "    mov x2, #0x8000000000000000\n"
+        "    lsl x2, x2, #1\n"
+        "    cbnz x2, fail\n"
+        "    mov x2, #0x7fffffffffffffff\n"
+        "    lsl x2, x2, #1\n"
+        "    mov x4, #-2\n"
+        "    cmp x2, x4\n"
+        "    b.ne fail\n"
+        "    mov x0, #42\n"
+        "    ret\n"
+        "fail:\n"
+        "    mov x0, #99\n"
+        "    ret\n"
+        ".size compute, .-compute\n"
     )
+    if zero_register_fixture:
+        fixture_source = zero_register_source
+    elif zero_immediate_fixture:
+        fixture_source = zero_immediate_source
+    elif arithmetic_fixture == "lsl_x2":
+        fixture_source = lsl_x2_source
+    elif arithmetic_fixture:
+        fixture_source = arithmetic_source
+    elif complex_fixture:
+        fixture_source = complex_source
+    else:
+        fixture_source = basic_source
     source.write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "arm64_expansion"
     run_command(
@@ -1555,6 +1594,141 @@ def test_elf_arm64_instruction_expansion_mov_zero_to_sub_validation_rejection_re
         "AArch64 MOV-zero/SUB validation rejection changed execution or NZCV",
     )
     expect(session.cleanup(), "AArch64 MOV-zero/SUB expansion validation session cleanup failed")
+
+
+def _force_arm64_lsl_x2_expansion_to_add(monkeypatch: pytest.MonkeyPatch) -> None:
+    replacement = [("add", "reg", "reg", "reg")]
+    monkeypatch.setattr(
+        "r2morph.mutations.instruction_expansion.random.choice",
+        lambda expansions: replacement if replacement in expansions else expansions[0],
+    )
+
+
+def test_elf_arm64_instruction_expansion_lsl_x2_to_add_preserves_boundary_results_and_nzcv(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_arm64_execution()
+    _force_arm64_lsl_x2_expansion_to_add(monkeypatch)
+    binary_path = _build_arm64_expansion_elf(tmp_path, arithmetic_fixture="lsl_x2")
+    original = _run_arm64(binary_path)
+    mutation_pass = InstructionExpansionPass(config={"max_expansions_per_function": 3, "probability": 1.0, "seed": 1})
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        candidates = [
+            instruction
+            for function in binary.get_functions()
+            for instruction in binary.get_function_disasm(function["addr"])
+            if instruction.get("disasm", "").lower() == "lsl x2, x2, 1"
+        ]
+        expect(len(candidates) == len(range(3)), f"unexpected boundary fixture candidates: {candidates!r}")
+        candidate_addresses = [int(candidate["addr"]) for candidate in candidates]
+        original_encodings = [binary.read_bytes(address, _AARCH64_INSTRUCTION_SIZE) for address in candidate_addresses]
+        expect(
+            original_encodings == [bytes.fromhex("42f87fd3")] * len(candidates),
+            f"unexpected LSL encodings: {[encoding.hex() for encoding in original_encodings]!r}",
+        )
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+        mutated_encodings = [binary.read_bytes(address, _AARCH64_INSTRUCTION_SIZE) for address in candidate_addresses]
+    mutated = _run_arm64(binary_path)
+    expect(result["mutations_applied"] == len(candidates) and len(records) == len(candidates), result)
+    expect(
+        all(
+            record.original_disasm == "lsl x2, x2, 1" and record.mutated_disasm == "add x2, x2, x2"
+            for record in records
+        ),
+        [record.to_dict() for record in records],
+    )
+    expect(
+        mutated_encodings == [bytes.fromhex("4200028b")] * len(candidates),
+        f"unexpected ADD encodings: {[encoding.hex() for encoding in mutated_encodings]!r}",
+    )
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (42, "", ""),
+        "LSL/ADD boundary behavior or NZCV differed",
+    )
+
+
+def test_elf_arm64_instruction_expansion_lsl_x2_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    _require_arm64_execution()
+    binary_path = _build_arm64_expansion_elf(tmp_path, arithmetic_fixture="lsl_x2")
+    original_image = binary_path.read_bytes()
+    mutation_pass = InstructionExpansionPass(config={"max_expansions_per_function": 1, "probability": 0.0, "seed": 1})
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "probability-zero LSL/ADD changed the full ELF image")
+
+
+def test_elf_arm64_instruction_expansion_lsl_x2_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_arm64_execution()
+    _force_arm64_lsl_x2_expansion_to_add(monkeypatch)
+    binary_path = _build_arm64_expansion_elf(tmp_path, arithmetic_fixture="lsl_x2")
+    original_image = binary_path.read_bytes()
+    mutation_pass = InstructionExpansionPass(config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 1})
+    failed = False
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        candidates = [
+            int(i["addr"])
+            for f in binary.get_functions()
+            for i in binary.get_function_disasm(f["addr"])
+            if i.get("disasm", "").lower() == "lsl x2, x2, 1"
+        ]
+        expect(candidates, "LSL fixture has no exact expansion candidate")
+        real_write = binary.write_bytes
+
+        def partial_write(address: int, data: bytes) -> bool:
+            nonlocal failed
+            if address in candidates and not failed:
+                failed = True
+                expect(real_write(address, data[:2]), "failed injecting partial LSL write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write)
+        result = mutation_pass.apply(binary)
+        binary.save()
+    expect(failed and result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "partial LSL write rollback changed the full ELF image")
+
+
+def test_elf_arm64_instruction_expansion_lsl_x2_validation_rejection_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_arm64_execution()
+    _force_arm64_lsl_x2_expansion_to_add(monkeypatch)
+    original_path = _build_arm64_expansion_elf(tmp_path, arithmetic_fixture="lsl_x2")
+    original_image = original_path.read_bytes()
+    session = MorphSession(tmp_path / "elf-arm64-lsl-add-validation-rejection")
+    working_path = session.start(original_path)
+    calls: list[dict[str, object]] = []
+    mutation_pass = InstructionExpansionPass(config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 1})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+    expect(result["mutations_applied"] == 0 and len(calls) == 1, result)
+    expect(calls[0]["original_disasm"] == "lsl x2, x2, 1" and calls[0]["mutated_disasm"] == "add x2, x2, x2", calls[0])
+    expect(
+        not mutation_pass.get_records() and working_path.read_bytes() == original_image,
+        "validation rejection did not restore the full LSL/ADD image",
+    )
+    expect(session.cleanup(), "AArch64 LSL/ADD expansion validation session cleanup failed")
 
 
 def test_elf_arm64_instruction_expansion_unsupported_add_sub_one_aliases_are_full_image_noop(

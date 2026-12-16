@@ -10,6 +10,7 @@ SARIF reports.
 > preview or experimental where the support matrix says so. See the
 > [support matrix](docs/support-matrix.json) for pass, format, and architecture support.
 > The Python API reports stable passes per target using the same matrix.
+The ELF AArch64 `lsl x2, x2, 1` → `add x2, x2, x2` expansion profile remains experimental until its native Linux ARM64 gate passes.
 
 ## Install
 

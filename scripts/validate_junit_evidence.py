@@ -9,6 +9,15 @@ from pathlib import Path
 from defusedxml import ElementTree
 
 _PROFILES = {
+    "elf-arm64-instruction-expansion-lsl-add": (
+        "ELF AArch64 InstructionExpansion LSL-to-ADD",
+        {
+            "test_elf_arm64_instruction_expansion_lsl_x2_to_add_preserves_boundary_results_and_nzcv",
+            "test_elf_arm64_instruction_expansion_lsl_x2_probability_zero_is_full_image_noop",
+            "test_elf_arm64_instruction_expansion_lsl_x2_partial_write_restores_full_image",
+            "test_elf_arm64_instruction_expansion_lsl_x2_validation_rejection_restores_full_image",
+        },
+    ),
     "elf-x86-32-instruction-substitution-or-and": (
         "ELF x86-32 InstructionSubstitution OR-to-AND",
         {
