@@ -51,20 +51,20 @@ _PROFILES = {
         {
             *(
                 f"test_elf_x86_64_self_move_to_xchg_preserves_native_state_and_exact_bytes[{register}-{flags}]"
-                for register in ("rbx", "rcx", "rdx")
+                for register in ("rax", "rbx", "rcx", "rdx")
                 for flags in (2, 3, 70, 2194)
             ),
             *(
                 f"test_elf_x86_64_self_move_probability_zero_is_full_image_noop[{register}]"
-                for register in ("rbx", "rcx", "rdx")
+                for register in ("rax", "rbx", "rcx", "rdx")
             ),
             *(
                 f"test_elf_x86_64_self_move_partial_write_restores_full_image[{register}]"
-                for register in ("rbx", "rcx", "rdx")
+                for register in ("rax", "rbx", "rcx", "rdx")
             ),
             *(
                 f"test_elf_x86_64_self_move_validation_rejection_restores_full_image[{register}]"
-                for register in ("rbx", "rcx", "rdx")
+                for register in ("rax", "rbx", "rcx", "rdx")
             ),
         },
     ),

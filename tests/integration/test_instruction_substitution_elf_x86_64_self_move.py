@@ -20,8 +20,8 @@ _LINUX_X86_64 = platform.system() == "Linux" and platform.machine().lower() in {
 _STATUS_FLAGS_MASK = 0xCD5
 _INITIAL_FLAGS = (0x2, 0x3, 0x46, 0x892)
 _RBX_VALUE = 0x89ABCDEF01234567
-_REGISTERS = ("rbx", "rcx", "rdx")
-_REGISTER_CODES = {"rbx": 3, "rcx": 1, "rdx": 2}
+_REGISTERS = ("rax", "rbx", "rcx", "rdx")
+_REGISTER_CODES = {"rax": 0, "rbx": 3, "rcx": 1, "rdx": 2}
 _OBSERVABLE_SIZE = 32
 _INSTRUCTION_SIZE = 3
 

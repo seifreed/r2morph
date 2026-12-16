@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   native-self-move:
-    name: ELF x86-64 RBX self-move native gate
+    name: ELF x86-64 GPR self-move native gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
