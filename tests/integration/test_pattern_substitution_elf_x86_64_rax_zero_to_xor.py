@@ -11,7 +11,9 @@ from typing import Any
 
 import pytest
 
+from r2morph.core import randomness
 from r2morph.core.binary import Binary
+from r2morph.mutations.pattern_generators import generator_xor_reg_reg
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from tests.utils.assertions import expect
 from tests.utils.process import run_command
@@ -80,21 +82,35 @@ def _new_pass(probability: float) -> PatternSubstitutionPass:
     return PatternSubstitutionPass({"probability": probability, "seed": 20261216, "max_substitutions_per_function": 1})
 
 
-def _select_zero_pool(mutation_pass: Any) -> None:
+def _select_zero_pool(mutation_pass: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     integration = mutation_pass._integration
     enumerate_edits = integration.enumerate_substitutions
-    integration.enumerate_substitutions = lambda instructions, os_type="linux": [
-        edit for edit in enumerate_edits(instructions, os_type) if edit["pool"] == "set_reg_to_0"
-    ]
+
+    def choose_xor(population: list[Any], **kwargs: Any) -> list[Any]:
+        if generator_xor_reg_reg in population:
+            return [generator_xor_reg_reg] * int(kwargs["k"])
+        return original_choices(population, **kwargs)
+
+    original_choices = randomness.choices
+    monkeypatch.setattr(randomness, "choices", choose_xor)
+    monkeypatch.setattr(
+        integration,
+        "enumerate_substitutions",
+        lambda instructions, os_type="linux": [
+            edit for edit in enumerate_edits(instructions, os_type) if edit["pool"] == "set_reg_to_0"
+        ],
+    )
 
 
 @pytest.mark.integration
 @pytest.mark.skipif(not _LINUX_X86_64, reason="native parity requires Linux x86-64")
-def test_elf_x86_64_rax_zero_to_xor_preserves_native_result_and_exact_bytes(tmp_path: Path) -> None:
+def test_elf_x86_64_rax_zero_to_xor_preserves_native_result_and_exact_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     target = _build_fixture(tmp_path, "rax-zero-to-xor")
     original = run_command([str(target)], capture_output=True)
     mutation_pass = _new_pass(1.0)
-    _select_zero_pool(mutation_pass)
+    _select_zero_pool(mutation_pass, monkeypatch)
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
         address = _candidate_address(binary)
@@ -112,12 +128,12 @@ def test_elf_x86_64_rax_zero_to_xor_preserves_native_result_and_exact_bytes(tmp_
 
 @pytest.mark.integration
 @pytest.mark.skipif(not _LINUX_X86_64, reason="native parity requires Linux x86-64")
-def test_elf_x86_64_rax_zero_to_xor_rejects_live_carry(tmp_path: Path) -> None:
+def test_elf_x86_64_rax_zero_to_xor_rejects_live_carry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     target = _build_fixture(tmp_path, "rax-zero-to-xor-live-carry", carry_live=True)
     original = target.read_bytes()
     execution = run_command([str(target)], capture_output=True)
     mutation_pass = _new_pass(1.0)
-    _select_zero_pool(mutation_pass)
+    _select_zero_pool(mutation_pass, monkeypatch)
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
         _candidate_address(binary)
@@ -145,11 +161,13 @@ def test_elf_x86_64_rax_zero_to_xor_probability_zero_is_full_image_noop(tmp_path
 
 @pytest.mark.integration
 @pytest.mark.skipif(not _LINUX_X86_64, reason="native parity requires Linux x86-64")
-def test_elf_x86_64_rax_zero_to_xor_partial_write_restores_full_image(tmp_path: Path) -> None:
+def test_elf_x86_64_rax_zero_to_xor_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     target = _build_fixture(tmp_path, "rax-zero-to-xor-partial")
     original = target.read_bytes()
     mutation_pass = _new_pass(1.0)
-    _select_zero_pool(mutation_pass)
+    _select_zero_pool(mutation_pass, monkeypatch)
     injected = False
     with Binary(target, writable=True) as binary:
         binary.analyze("aaa")
@@ -175,12 +193,14 @@ def test_elf_x86_64_rax_zero_to_xor_partial_write_restores_full_image(tmp_path: 
 
 @pytest.mark.integration
 @pytest.mark.skipif(not _LINUX_X86_64, reason="native parity requires Linux x86-64")
-def test_elf_x86_64_rax_zero_to_xor_validator_rejection_restores_full_image(tmp_path: Path) -> None:
+def test_elf_x86_64_rax_zero_to_xor_validator_rejection_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     target = _build_fixture(tmp_path, "rax-zero-to-xor-validation")
     original = target.read_bytes()
     validations: list[dict[str, Any]] = []
     mutation_pass = _new_pass(1.0)
-    _select_zero_pool(mutation_pass)
+    _select_zero_pool(mutation_pass, monkeypatch)
     mutation_pass._validation_manager = SimpleNamespace(
         validate_mutation=lambda _binary, record: validations.append(record) or SimpleNamespace(passed=False)
     )
