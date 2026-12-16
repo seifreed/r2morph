@@ -287,6 +287,7 @@ _start:
     mov $40, %eax
     inc %eax
     nop
+    cmp $0, %eax
     mov %eax, %edi
     mov $60, %eax
     syscall
@@ -302,6 +303,7 @@ _start:
     mov $42, %eax
     dec %eax
     nop
+    cmp $0, %eax
     mov %eax, %edi
     mov $60, %eax
     syscall
