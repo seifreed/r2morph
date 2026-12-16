@@ -136,8 +136,11 @@ def _assert_exact_record(mutation_pass: InstructionExpansionPass) -> None:
     records = mutation_pass.get_records()
     expect(len(records) == 1, f"expected exactly one SHL expansion: {records!r}")
     record = records[0]
-    expect(record.original_bytes == _SHL_BYTES, f"unexpected original encoding: {record.original_bytes.hex()}")
-    expect(record.mutated_bytes == _ADD_NOP_BYTES, f"unexpected ADD plus NOP encoding: {record.mutated_bytes.hex()}")
+    expect(record.original_bytes.lower() == _SHL_BYTES.hex(), f"unexpected original encoding: {record.original_bytes}")
+    expect(
+        record.mutated_bytes.lower() == _ADD_NOP_BYTES.hex(),
+        f"unexpected ADD plus NOP encoding: {record.mutated_bytes}",
+    )
     expect(record.original_disasm.lower().startswith("shl rdi,"), record.original_disasm)
     expect(record.mutated_disasm.lower() == "add rdi, rdi", record.mutated_disasm)
 
