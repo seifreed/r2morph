@@ -257,7 +257,10 @@ def test_arm64_string_fixture_selects_linker_specific_base_flag(
 
 
 def _build_arm64_expansion_elf(
-    tmp_path: Path, complex_fixture: bool = False, zero_register_fixture: bool = False
+    tmp_path: Path,
+    complex_fixture: bool = False,
+    zero_register_fixture: bool = False,
+    zero_immediate_fixture: bool = False,
 ) -> Path:
     if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
         compiler = shutil.which("aarch64-linux-gnu-gcc")
@@ -330,8 +333,11 @@ def _build_arm64_expansion_elf(
         "    ret\n"
         ".size compute, .-compute\n"
     )
+    zero_immediate_source = zero_register_source.replace("mov x2, xzr", "mov x2, #0")
     fixture_source = (
-        zero_register_source if zero_register_fixture else complex_source if complex_fixture else basic_source
+        zero_register_source
+        if zero_register_fixture
+        else zero_immediate_source if zero_immediate_fixture else complex_source if complex_fixture else basic_source
     )
     source.write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "arm64_expansion"
@@ -1247,6 +1253,133 @@ def test_elf_arm64_instruction_expansion_mov_xzr_validation_rejection_restores_f
         "AArch64 MOV/XZR validator rejection changed native execution",
     )
     expect(session.cleanup(), "AArch64 MOV/XZR validation session cleanup failed")
+
+
+def test_elf_arm64_instruction_expansion_mov_zero_to_eor_preserves_native_exit_code(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_expansion_elf(tmp_path, zero_immediate_fixture=True)
+    original = _run_arm64(binary_path)
+    mutation_pass = InstructionExpansionPass(config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 1})
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        records = mutation_pass.get_records()
+
+    mutated = _run_arm64(binary_path)
+    expect(result["mutations_applied"] == 1 and len(records) == 1, f"AArch64 MOV-zero did not expand: {result!r}")
+    expect(
+        records[0].original_disasm == "mov x2, 0" and records[0].mutated_disasm == "eor x2, x2, x2",
+        f"unexpected AArch64 MOV-zero expansion: {records[0].to_dict()!r}",
+    )
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (mutated.returncode, mutated.stdout, mutated.stderr)
+        == (42, "", ""),
+        "AArch64 MOV x2,0 → EOR x2,x2,x2 changed native result",
+    )
+
+
+def test_elf_arm64_instruction_expansion_mov_zero_probability_zero_is_full_image_noop(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_expansion_elf(tmp_path, zero_immediate_fixture=True)
+    original_image = binary_path.read_bytes()
+    mutation_pass = InstructionExpansionPass(config={"max_expansions_per_function": 1, "probability": 0.0, "seed": 1})
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "probability-zero AArch64 MOV-zero changed the full image")
+    executed = _run_arm64(binary_path)
+    expect((executed.returncode, executed.stdout, executed.stderr) == (42, "", ""))
+
+
+def test_elf_arm64_instruction_expansion_mov_zero_partial_write_restores_full_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _require_arm64_execution()
+
+    binary_path = _build_arm64_expansion_elf(tmp_path, zero_immediate_fixture=True)
+    original_image = binary_path.read_bytes()
+    original = _run_arm64(binary_path)
+    mutation_pass = InstructionExpansionPass(config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 1})
+    partial_failure = False
+    with Binary(binary_path, writable=True) as binary:
+        binary.analyze()
+        target_addresses = {
+            int(instruction["addr"])
+            for function in binary.get_functions()
+            for instruction in binary.get_function_disasm(function["addr"])
+            if instruction.get("disasm", "").lower() == "mov x2, 0"
+        }
+        expect(target_addresses, "AArch64 MOV-zero fixture has no exact expansion candidate")
+        real_write = binary.write_bytes
+
+        def partial_write_once(address: int, data: bytes) -> bool:
+            nonlocal partial_failure
+            if address in target_addresses and not partial_failure:
+                expect(
+                    len(data) == _AARCH64_INSTRUCTION_SIZE, f"expected one AArch64 instruction, got {len(data)} bytes"
+                )
+                partial_failure = True
+                expect(real_write(address, data[:2]), "could not inject partial AArch64 MOV-zero write")
+                return False
+            return real_write(address, data)
+
+        monkeypatch.setattr(binary, "write_bytes", partial_write_once)
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    restored = _run_arm64(binary_path)
+    expect(partial_failure, "AArch64 MOV-zero did not reach partial-write handling")
+    expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)
+    expect(binary_path.read_bytes() == original_image, "partial AArch64 MOV-zero rollback changed the full image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (restored.returncode, restored.stdout, restored.stderr)
+        == (42, "", ""),
+        "partial AArch64 MOV-zero rollback changed native execution",
+    )
+
+
+def test_elf_arm64_instruction_expansion_mov_zero_validation_rejection_restores_full_image(tmp_path: Path) -> None:
+    _require_arm64_execution()
+
+    original_path = _build_arm64_expansion_elf(tmp_path, zero_immediate_fixture=True)
+    original_image = original_path.read_bytes()
+    original = _run_arm64(original_path)
+    session = MorphSession(tmp_path / "elf-arm64-mov-zero-expansion-validation-rejection")
+    working_path = session.start(original_path)
+    validation_calls: list[object] = []
+    mutation_pass = InstructionExpansionPass(config={"max_expansions_per_function": 1, "probability": 1.0, "seed": 1})
+    mutation_pass.bind_runtime(
+        validation_manager=SimpleNamespace(
+            capture_structural_baseline=lambda *_args: {},
+            validate_mutation=lambda _binary, record: validation_calls.append(record) or SimpleNamespace(passed=False),
+        ),
+        session=session,
+        checkpoint_per_mutation=True,
+    )
+
+    with Binary(working_path, writable=True) as binary:
+        binary.analyze()
+        result = mutation_pass.apply(binary)
+        binary.save()
+
+    rejected = _run_arm64(working_path)
+    expect(result["mutations_applied"] == 0 and validation_calls, f"AArch64 MOV-zero was not rejected: {result!r}")
+    expect(not mutation_pass.get_records(), "AArch64 MOV-zero validator rejection retained records")
+    expect(working_path.read_bytes() == original_image, "validator rejection changed the AArch64 MOV-zero image")
+    expect(
+        (original.returncode, original.stdout, original.stderr)
+        == (rejected.returncode, rejected.stdout, rejected.stderr)
+        == (42, "", ""),
+        "AArch64 MOV-zero validator rejection changed native execution",
+    )
+    expect(session.cleanup(), "AArch64 MOV-zero validation session cleanup failed")
 
 
 def _build_arm64_dead_code_elf(tmp_path: Path) -> Path:
