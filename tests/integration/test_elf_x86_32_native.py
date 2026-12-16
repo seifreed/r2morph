@@ -1971,18 +1971,7 @@ def _restrict_to_add_one_compute(binary: Binary, monkeypatch: pytest.MonkeyPatch
     function = next(
         function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
     )
-    function_address = int(function.get("offset", function.get("addr", 0)))
-    candidate = next(
-        instruction
-        for instruction in binary.get_function_disasm(function_address)
-        if " ".join(str(instruction.get("disasm", "")).lower().replace("addl", "add").split()) == "add eax, 1"
-    )
     monkeypatch.setattr(binary, "get_functions", lambda: [function])
-    monkeypatch.setattr(
-        binary,
-        "get_function_disasm",
-        lambda address: [candidate] if address == function_address else [],
-    )
 
 
 def _new_test_or_substitution_pass(probability: float = 1.0) -> InstructionSubstitutionPass:
