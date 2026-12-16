@@ -23,6 +23,24 @@ _UINT64_MASK = (1 << 64) - 1
 _INPUT_VALUES = (0, 1, 0x4000000000000000, 0x8000000000000000, 0xFFFFFFFFFFFFFFFF)
 _OUTPUT_SIZE = len(_INPUT_VALUES) * 16
 _EXPECTED_EXIT_CODE = 0
+_REGISTER_CODES = {
+    "rax": 0,
+    "rcx": 1,
+    "rdx": 2,
+    "rbx": 3,
+    "rbp": 5,
+    "rsi": 6,
+    "rdi": 7,
+    "r8": 8,
+    "r9": 9,
+    "r10": 10,
+    "r11": 11,
+    "r12": 12,
+    "r13": 13,
+    "r14": 14,
+    "r15": 15,
+}
+_SHL_ADD_REGISTERS = ("rcx", "rdx", "rbx", "rbp", "rsi", "r8", "r9", "r10", "r11", "r15")
 
 
 def _require_native_x86_64_linux() -> str:
@@ -34,10 +52,20 @@ def _require_native_x86_64_linux() -> str:
     return compiler
 
 
-def _build_fixture(tmp_path: Path) -> Path:
+def _instruction_bytes(register: str) -> tuple[bytes, bytes]:
+    code = _REGISTER_CODES[register]
+    low = code & 7
+    extended = code >> 3
+    shift = bytes((0x48 | extended, 0xC1, 0xE0 | low, 1))
+    add = bytes((0x48 | (extended << 2) | extended, 0x01, 0xC0 | (low << 3) | low, 0x90))
+    return shift, add
+
+
+def _build_fixture(tmp_path: Path, register: str = "rdi") -> Path:
     compiler = _require_native_x86_64_linux()
-    source = tmp_path / "elf_x86_64_shl_add_profile.S"
+    source = tmp_path / f"elf_x86_64_shl_add_{register}_profile.S"
     values = ", ".join(f"0x{value:016x}" for value in _INPUT_VALUES)
+    shift_bytes, _ = _instruction_bytes(register)
     source.write_text(
         ".section .text\n"
         ".global _start\n"
@@ -47,9 +75,9 @@ def _build_fixture(tmp_path: Path) -> Path:
         "    lea results(%rip), %r13\n"
         f"    mov ${len(_INPUT_VALUES)}, %r14d\n"
         ".Lcase_loop:\n"
-        "    mov (%r12), %rdi\n"
+        f"    mov (%r12), %{register}\n"
         "    call transform\n"
-        "    mov %rdi, 0(%r13)\n"
+        f"    mov %{register}, 0(%r13)\n"
         f"    and $0x{_DEFINED_FLAGS_MASK:x}, %rax\n"
         "    mov %rax, 8(%r13)\n"
         "    add $8, %r12\n"
@@ -68,7 +96,7 @@ def _build_fixture(tmp_path: Path) -> Path:
         ".global transform\n"
         ".type transform,@function\n"
         "transform:\n"
-        f"    .byte {', '.join(str(byte) for byte in _SHL_BYTES)}\n"
+        f"    .byte {', '.join(str(byte) for byte in shift_bytes)}\n"
         "    pushfq\n"
         "    pop %rax\n"
         "    .rept 16\n"
@@ -132,17 +160,18 @@ def _mutate(binary_path: Path) -> tuple[InstructionExpansionPass, dict[str, obje
     return mutation_pass, result
 
 
-def _assert_exact_record(mutation_pass: InstructionExpansionPass) -> None:
+def _assert_exact_record(mutation_pass: InstructionExpansionPass, register: str = "rdi") -> None:
+    shift_bytes, add_nop_bytes = _instruction_bytes(register)
     records = mutation_pass.get_records()
     expect(len(records) == 1, f"expected exactly one SHL expansion: {records!r}")
     record = records[0]
-    expect(record.original_bytes.lower() == _SHL_BYTES.hex(), f"unexpected original encoding: {record.original_bytes}")
+    expect(record.original_bytes.lower() == shift_bytes.hex(), f"unexpected original encoding: {record.original_bytes}")
     expect(
-        record.mutated_bytes.lower() == _ADD_NOP_BYTES.hex(),
+        record.mutated_bytes.lower() == add_nop_bytes.hex(),
         f"unexpected ADD plus NOP encoding: {record.mutated_bytes}",
     )
-    expect(record.original_disasm.lower().startswith("shl rdi,"), record.original_disasm)
-    expect(record.mutated_disasm.lower() == "add rdi, rdi", record.mutated_disasm)
+    expect(record.original_disasm.lower().startswith(f"shl {register},"), record.original_disasm)
+    expect(record.mutated_disasm.lower() == f"add {register}, {register}", record.mutated_disasm)
 
 
 @pytest.mark.integration
@@ -166,6 +195,27 @@ def test_elf_x86_64_shl_rdi_to_add_rdi_preserves_defined_flags_and_results(tmp_p
     expect(
         values_and_flags == expected, f"unexpected native arithmetic/flag state: {values_and_flags!r} != {expected!r}"
     )
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("register", _SHL_ADD_REGISTERS, ids=_SHL_ADD_REGISTERS)
+def test_elf_x86_64_shl_gpr_to_add_preserves_defined_flags_and_results(tmp_path: Path, register: str) -> None:
+    binary_path = _build_fixture(tmp_path, register)
+    original = _run(binary_path)
+    expect(original[0] == _EXPECTED_EXIT_CODE and len(original[1]) == _OUTPUT_SIZE, f"bad baseline: {original!r}")
+
+    mutation_pass, result = _mutate(binary_path)
+    expect(result.get("mutations_applied") == 1, f"SHL candidate was not expanded: {result!r}")
+    _assert_exact_record(mutation_pass, register)
+    mutated = _run(binary_path)
+    expect(
+        (mutated[0], mutated[1], mutated[2]) == original,
+        f"SHL-to-ADD changed {register} result or defined flags: {original!r} != {mutated!r}",
+    )
+    observed = struct.unpack(f"<{len(_INPUT_VALUES) * 2}Q", mutated[1])
+    values_and_flags = tuple(zip(observed[::2], observed[1::2], strict=True))
+    expected = tuple(((value << 1) & _UINT64_MASK, _expected_defined_flags(value)) for value in _INPUT_VALUES)
+    expect(values_and_flags == expected, f"unexpected {register} arithmetic/flag state: {values_and_flags!r}")
 
 
 @pytest.mark.integration

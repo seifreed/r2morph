@@ -620,6 +620,10 @@ _PROFILES = {
             "test_elf_x86_64_shl_rdi_to_add_rdi_probability_zero_is_full_image_noop",
             "test_elf_x86_64_shl_rdi_to_add_rdi_partial_write_restores_full_image",
             "test_elf_x86_64_shl_rdi_to_add_rdi_validator_rejection_restores_full_image",
+            *(
+                "test_elf_x86_64_shl_gpr_to_add_preserves_defined_flags_and_results" f"[{register}]"
+                for register in ("rcx", "rdx", "rbx", "rbp", "rsi", "r8", "r9", "r10", "r11", "r15")
+            ),
             "test_elf_x86_64_add_eax_self_to_shl_when_flags_are_dead_preserves_results",
             *(
                 "test_elf_x86_64_add_gpr_self_to_shl_preserves_native_results" f"[{register}]"
