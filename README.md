@@ -581,8 +581,14 @@ passed 11 exact cases on native Linux x86-64 with i386 execution compatibility,
 including parity for the `test`/`or` rewrite and a second bounded profile,
 `mov eax, 0` → `xor eax, eax` or `sub eax, eax`, with boundary inputs,
 probability-zero identity, partial-write rollback, and validator-rejection
-rollback. Other equivalence groups remain experimental; these profiles do not
-establish support for the full x86-32 substitution catalog.
+rollback. These profiles do not establish support for the full x86-32
+substitution catalog.
+Linux run [49682243708, job 153034363568](https://github.com/seifreed/r2morph/actions/runs/49682243708/job/153034363568)
+passed all 16 exact native cases, adding `add eax, 1` → `inc eax` when CF is
+dead. The gate checks results for 0, `INT_MAX`, and `UINT_MAX`; rejects the
+rewrite when CF is live; checks probability-zero image identity; and restores
+the full image after a write failure or validator rejection. Other equivalence
+groups remain experimental.
 ELF AArch64 self-modifying code is bounded stable for its pinned static
 ET_EXEC fixture: native Linux ARM64 run `49094627048` passed execution/syscall
 parity, probability-zero image identity, and full-image rollback after a partial
