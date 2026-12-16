@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
+from r2morph.mutations.pattern_types import Instruction
 from scripts.validate_junit_evidence import _PROFILES
 from tests.utils.assertions import expect
 
@@ -80,6 +81,13 @@ def test_shl_to_imul_profile_is_limited_to_size_preserving_immediates_and_reject
     expect(PatternSubstitutionPass._shl_imul_replacement({"disasm": "shl eax, 1", "size": 2}) is None)
     expect(PatternSubstitutionPass._shl_imul_replacement({"disasm": "shl rax, 8", "size": 4}) is None)
     expect(PatternSubstitutionPass._shl_imul_replacement({"disasm": "shl [rax], 2", "size": 4}) is None)
+
+
+def test_pattern_substitution_rejects_live_undefined_flag_changes() -> None:
+    original = {"disasm": "xor eax, eax"}
+    replacement = [Instruction(mnemonic="sub", operand_1="eax", operand_2="eax", opcode="sub eax, eax")]
+
+    expect(not PatternSubstitutionPass._preserves_flags(original, replacement))
 
 
 def test_pattern_substitution_does_not_consume_referenced_nop_padding() -> None:

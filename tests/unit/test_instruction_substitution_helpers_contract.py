@@ -126,10 +126,22 @@ def test_flags_live_after_keeps_undefined_flags_conservative() -> None:
 
 
 def test_flag_writes_classify_setting_vs_neutral_equivalents() -> None:
-    expect(instruction_flags_written("xor eax, eax") == instruction_flags_written("sub eax, eax"))
+    expect(instruction_flags_written("xor eax, eax") != instruction_flags_written("sub eax, eax"))
+    expect("AF" not in instruction_flags_written("xor eax, eax"))
+    expect("AF" in instruction_flags_written("sub eax, eax"))
     expect(equivalent_flags_written("mov eax, 0") == frozenset())
     expect(equivalent_flags_written("push 0; pop eax") == frozenset())
     expect(instruction_flags_written("xor eax, eax") != equivalent_flags_written("mov eax, 0"))
+
+
+def test_instruction_substitution_rejects_live_undefined_flag_changes() -> None:
+    instruction = {"disasm": "xor eax, eax", "flags_live_after": True}
+    equivalents = ["xor eax, eax", "sub eax, eax"]
+
+    expect(InstructionSubstitutionPass._flag_safe_equivalents(instruction, "x86", equivalents) == ["xor eax, eax"])
+
+    instruction["flags_live_after"] = False
+    expect(InstructionSubstitutionPass._flag_safe_equivalents(instruction, "x86", equivalents) == equivalents)
 
 
 def test_select_candidates_marks_live_flags_for_zeroing_before_branch() -> None:

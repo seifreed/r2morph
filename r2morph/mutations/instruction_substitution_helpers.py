@@ -98,6 +98,7 @@ def _build_flag_writes() -> dict[str, frozenset[str]]:
         "btc",
     )
     writes = {mnemonic: _ARITH_FLAGS for mnemonic in arith}
+    writes.update({mnemonic: _LOGICAL_DEFINED_FLAGS for mnemonic in ("and", "or", "xor", "test")})
     writes.update({mnemonic: _NO_CARRY_FLAGS for mnemonic in ("inc", "dec")})
     writes.update({mnemonic: _MULDIV_FLAGS for mnemonic in ("mul", "imul", "div", "idiv")})
     writes.update({mnemonic: frozenset({"CF"}) for mnemonic in ("clc", "stc", "cmc")})
@@ -173,7 +174,7 @@ _MIN_SHIFT_OPERAND_COUNT = 2
 
 
 def instruction_flags_written(disasm: str) -> frozenset[str]:
-    """x86 status flags an instruction writes (empty for flag-neutral ops)."""
+    """x86 status flags with defined replacement values (empty for flag-neutral ops)."""
     tokens = disasm.lower().split()
     while tokens and tokens[0] in _INSTRUCTION_PREFIXES:
         tokens.pop(0)
@@ -252,10 +253,7 @@ def _flags_written_after(disasm: str) -> frozenset[str]:
         return frozenset()
     mnemonic = tokens[0]
     written = instruction_flags_written(disasm)
-    if mnemonic in {"and", "or", "test", "xor"}:
-        # AF is architecturally undefined for logical instructions.
-        written = _LOGICAL_DEFINED_FLAGS
-    elif mnemonic in {"div", "idiv"}:
+    if mnemonic in {"div", "idiv"}:
         # DIV/IDIV leave all arithmetic flags undefined.
         written = frozenset()
     elif mnemonic in {"bt", "bts", "btr", "btc"}:
