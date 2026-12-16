@@ -11,8 +11,8 @@ from typing import Any
 
 import pytest
 
-from r2morph.core import randomness
 from r2morph.core.binary import Binary
+from r2morph.mutations import pattern_integration
 from r2morph.mutations.pattern_generators import generator_xor_reg_reg
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from tests.utils.assertions import expect
@@ -91,8 +91,8 @@ def _select_zero_pool(mutation_pass: Any, monkeypatch: pytest.MonkeyPatch) -> No
             return [generator_xor_reg_reg] * int(kwargs["k"])
         return original_choices(population, **kwargs)
 
-    original_choices = randomness.choices
-    monkeypatch.setattr(randomness, "choices", choose_xor)
+    original_choices = pattern_integration.random.choices
+    monkeypatch.setattr(pattern_integration.random, "choices", choose_xor)
     monkeypatch.setattr(
         integration,
         "enumerate_substitutions",
