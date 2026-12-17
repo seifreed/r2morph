@@ -130,6 +130,11 @@ def load_manifest(  # noqa: PLR0912, PLR0915 - manifest trust-boundary checks st
             raise ValueError(f"unsupported language for {identifier}: {row['language']}")
         if not isinstance(row["symbols"], bool):
             raise ValueError(f"symbols must be a boolean for {identifier}")
+        runtime_args = row.get("runtime_args", [])
+        if not isinstance(runtime_args, list) or not all(
+            isinstance(argument, str) and "\0" not in argument for argument in runtime_args
+        ):
+            raise ValueError(f"runtime_args must be a list of strings without NUL for {identifier}")
         if not isinstance(row["project"], str) or not row["project"]:
             raise ValueError(f"project must be a non-empty string for {identifier}")
         if not isinstance(row["revision"], str) or not row["revision"]:
@@ -170,6 +175,7 @@ def load_manifest(  # noqa: PLR0912, PLR0915 - manifest trust-boundary checks st
         if row.get("target", "linux-elf-x86_64") != "linux-elf-x86_64":
             raise ValueError(f"unsupported target for {identifier}; this harness measures Linux ELF x86-64")
         normalized = dict(row)
+        normalized["runtime_args"] = runtime_args
         normalized["path"] = str(binary)
         normalized["size_bytes"] = binary.stat().st_size
         normalized["size_class"] = (
@@ -386,6 +392,9 @@ def measure(binary: Mapping[str, Any], pass_name: str, repeats: int, timeout: fl
                 "--output",
                 str(report_path),
             ]
+            runtime_args = binary.get("runtime_args", [])
+            if runtime_args:
+                command.extend(("--runtime-arguments-json", json.dumps(runtime_args)))
             try:
                 completed = subprocess.run(  # noqa: S603 - fixed interpreter and checked-in measurement script.
                     command,

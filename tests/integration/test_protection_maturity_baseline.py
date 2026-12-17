@@ -1645,7 +1645,7 @@ def test_fixture_timeout_rejects_non_positive_values() -> None:
 
 
 def test_fixture_worker_timeout_identifies_the_fixture(tmp_path: Path) -> None:
-    task = (_NOP_FIXTURE, range(20260923, 20260924), tmp_path, ("NopInsertion",), ((),), 0.001)
+    task = (_NOP_FIXTURE, range(20260923, 20260924), tmp_path, ("NopInsertion",), ((),), (), 0.001)
     try:
         _measure_fixture_worker(task)
     except _FixtureTimeout as error:
@@ -1659,6 +1659,7 @@ def test_measure_campaign_parallel_workers_preserve_applied_evidence(tmp_path: P
         count=1,
         first_seed=20260923,
         generated_inputs=False,
+        runtime_arguments=(),
         workers=2,
     )
 
@@ -1672,6 +1673,7 @@ def test_measure_campaign_groups_passes_per_fixture(tmp_path: Path) -> None:
         count=1,
         first_seed=20260923,
         generated_inputs=False,
+        runtime_arguments=(),
         workers=2,
     )
 

@@ -31,7 +31,8 @@ Create a manifest beside the binaries:
       "symbols": true,
       "target": "linux-elf-x86_64",
       "path": "./bin/program",
-      "sha256": "64-character-sha256-from-sha256sum"
+      "sha256": "64-character-sha256-from-sha256sum",
+      "runtime_args": ["--background", "--version"]
     }
   ]
 }
@@ -76,6 +77,9 @@ R2MORPH_SCALE_MANIFEST=corpus.json pytest -m large_binary \
 They exercise ControlFlowFlattening, RegisterSubstitution, and DeadCodeInjection
 and require successful runtime comparisons and at least one applied mutation
 per pass. They are skipped when the manifest variable is not set.
+Optional `runtime_args` are passed as separate process arguments to both the
+original and transformed program. Use them for safe, non-interactive modes;
+the benchmark never invokes the binary through a shell.
 
 The report is descriptive evidence for its listed corpus and target. Synthetic
 or padded binaries are stress inputs, not substitutes for independent project

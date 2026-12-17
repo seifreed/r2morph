@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import shlex
 import struct
 import sys
 from pathlib import Path
@@ -10,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from scripts import scale_benchmark
-from scripts.protection_maturity_baseline import _peak_rss_bytes
+from scripts.protection_maturity_baseline import _parse_runtime_arguments, _peak_rss_bytes, _runtime_artifacts
 from scripts.scale_benchmark import SIZE_THRESHOLD_BYTES, compare_reports, load_manifest, percentile, summarize_runs
 from tests.utils.assertions import expect
 
@@ -137,6 +139,82 @@ def test_manifest_pins_binary_hash_and_records_size_class(tmp_path: Path) -> Non
     binary.write_bytes(_elf(symbols=False))
     with pytest.raises(ValueError, match="sha256 mismatch"):
         load_manifest(manifest)
+
+
+def test_manifest_accepts_and_validates_runtime_arguments(tmp_path: Path) -> None:
+    binary = tmp_path / "sample"
+    binary.write_bytes(_elf(symbols=True))
+    manifest = tmp_path / "manifest.json"
+    _manifest(manifest, binary)
+    content = json.loads(manifest.read_text(encoding="utf-8"))
+    content["binaries"][0]["runtime_args"] = ["--background", "--version"]
+    manifest.write_text(json.dumps(content), encoding="utf-8")
+
+    [entry] = load_manifest(manifest)
+    expect(entry["runtime_args"] == ["--background", "--version"])
+
+    content["binaries"][0]["runtime_args"] = ["--bad\0arg"]
+    manifest.write_text(json.dumps(content), encoding="utf-8")
+    with pytest.raises(ValueError, match="runtime_args"):
+        load_manifest(manifest)
+
+
+def test_scale_measure_passes_runtime_arguments_as_argv_json(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    captured: list[str] = []
+
+    def fake_run(command: list[str], **_kwargs: object) -> SimpleNamespace:
+        captured.extend(command)
+        report_path = Path(command[command.index("--output") + 1])
+        report_path.write_text(
+            json.dumps(
+                {
+                    "fixtures": [
+                        {
+                            "runs": [{}],
+                            "baseline_sha256": "0" * 64,
+                            "baseline_runtime": {},
+                            "baseline_runtime_inputs": [],
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        return SimpleNamespace(returncode=0, stderr="")
+
+    monkeypatch.setattr(scale_benchmark.subprocess, "run", fake_run)
+    scale_benchmark.measure(
+        {"id": "fixture", "path": str(tmp_path / "sample"), "size_bytes": 64, "runtime_args": ["--version"]},
+        "NopInsertion",
+        1,
+        1,
+    )
+
+    index = captured.index("--runtime-arguments-json")
+    expect(json.loads(captured[index + 1]) == ["--version"])
+
+
+@pytest.mark.skipif(os.name != "posix", reason="runtime fixture uses a POSIX shebang")
+def test_runtime_arguments_preserve_shell_free_argv(tmp_path: Path) -> None:
+    program = tmp_path / "argv-reader"
+    program.write_text(
+        f"#!{shlex.quote(sys.executable)} -I\nimport sys\nsys.stdout.write(sys.argv[1])\n",
+        encoding="utf-8",
+    )
+    program.chmod(0o700)
+
+    result = _runtime_artifacts(program, ("value with spaces",))
+
+    expect(
+        result["status"] == "completed"
+        and result["stdout"]["sha256"] == hashlib.sha256(b"value with spaces").hexdigest()
+    )
+
+
+def test_runtime_arguments_must_be_json_string_arrays() -> None:
+    expect(_parse_runtime_arguments('["--background", "--version"]') == ("--background", "--version"))
+    with pytest.raises(ValueError, match="array of strings"):
+        _parse_runtime_arguments('["--version", 1]')
 
 
 def test_manifest_rejects_duplicate_ids_and_unmeasured_targets(tmp_path: Path) -> None:

@@ -814,6 +814,15 @@ def _runtime_command(
     return [*interpreter, command_path, *arguments] if interpreter else [command_path, *arguments]
 
 
+def _parse_runtime_arguments(value: str) -> tuple[str, ...]:
+    arguments = json.loads(value)
+    if not isinstance(arguments, list) or not all(
+        isinstance(argument, str) and "\0" not in argument for argument in arguments
+    ):
+        raise ValueError("runtime arguments must be a JSON array of strings without NUL")
+    return tuple(arguments)
+
+
 async def _capture_runtime_stream(stream: asyncio.StreamReader) -> dict[str, object]:
     accumulator = _ArtifactAccumulator()
     while chunk := await stream.read(4096):
@@ -1247,12 +1256,13 @@ def _affected_instruction_evidence(records: object) -> dict[str, object]:
     }
 
 
-def _measure_seed(
+def _measure_seed(  # noqa: PLR0913, PLR0917 - measurement inputs are explicit.
     fixture: Path,
     seed: int,
     output_dir: Path,
     pass_name: str,
     runtime_inputs: tuple[tuple[str, ...], ...] = _DEFAULT_RUNTIME_INPUTS,
+    runtime_arguments: tuple[str, ...] = (),
 ) -> dict[str, object]:
     output = output_dir / f"seed-{seed}"
     shutil.copyfile(fixture, output)
@@ -1291,7 +1301,7 @@ def _measure_seed(
         "transform_duration_seconds": time.perf_counter() - started,
         "peak_rss_bytes": _peak_rss_bytes(),
         "analysis_scope": analysis_scope,
-        "runtime": _runtime_artifacts(output),
+        "runtime": _runtime_artifacts(output, runtime_arguments),
         "runtime_inputs": _runtime_input_artifacts(output, runtime_inputs),
         "qemu": _qemu_semantic_artifacts(output),
         "unicorn": _semantic_artifacts(output),
@@ -1332,8 +1342,19 @@ def _peak_rss_bytes() -> int | None:
     return peak if sys.platform == "darwin" else peak * 1024
 
 
-def _fixture_baseline(fixture: Path, runtime_inputs: tuple[tuple[str, ...], ...]) -> dict[str, object]:
-    baseline_runtime = _runtime_artifacts(fixture)
+def _with_runtime_arguments(
+    runtime_inputs: tuple[tuple[str, ...], ...], runtime_arguments: tuple[str, ...]
+) -> tuple[tuple[str, ...], ...]:
+    return tuple(runtime_arguments + arguments for arguments in runtime_inputs)
+
+
+def _fixture_baseline(
+    fixture: Path,
+    runtime_inputs: tuple[tuple[str, ...], ...],
+    runtime_arguments: tuple[str, ...] = (),
+) -> dict[str, object]:
+    runtime_inputs = _with_runtime_arguments(runtime_inputs, runtime_arguments)
+    baseline_runtime = _runtime_artifacts(fixture, runtime_arguments)
     baseline_runtime_inputs = _runtime_input_artifacts(fixture, runtime_inputs)
     baseline_qemu = _qemu_semantic_artifacts(fixture)
     baseline_unicorn = _semantic_artifacts(fixture)
@@ -1345,6 +1366,7 @@ def _fixture_baseline(fixture: Path, runtime_inputs: tuple[tuple[str, ...], ...]
         "baseline_qemu": baseline_qemu,
         "baseline_unicorn": baseline_unicorn,
         "runtime_inputs": runtime_inputs,
+        "runtime_arguments": runtime_arguments,
     }
 
 
@@ -1361,9 +1383,10 @@ def _measure_fixture_pass(
     baseline_unicorn = baseline_data["baseline_unicorn"]
     baseline = baseline_data["baseline"]
     runtime_inputs = cast(tuple[tuple[str, ...], ...], baseline_data["runtime_inputs"])
+    runtime_arguments = cast(tuple[str, ...], baseline_data["runtime_arguments"])
     output_dir = output_root / _PASS_LABELS[pass_name] / fixture.name
     output_dir.mkdir(parents=True)
-    runs = [_measure_seed(fixture, seed, output_dir, pass_name, runtime_inputs) for seed in seeds]
+    runs = [_measure_seed(fixture, seed, output_dir, pass_name, runtime_inputs, runtime_arguments) for seed in seeds]
     semantic_runs = []
     for run in runs:
         runtime_equal = _runtime_observables_equal(baseline_runtime, run.get("runtime"))
@@ -1390,19 +1413,20 @@ def _measure_fixture_pass(
     }
 
 
-def measure_fixture(
+def measure_fixture(  # noqa: PLR0913, PLR0917 - keep measurement options explicit.
     fixture: Path,
     seeds: range,
     output_root: Path,
     pass_name: str = DEFAULT_MUTATION_NAME,
     runtime_inputs: tuple[tuple[str, ...], ...] = _DEFAULT_RUNTIME_INPUTS,
+    runtime_arguments: tuple[str, ...] = (),
 ) -> dict[str, object]:
     return _measure_fixture_pass(
         fixture,
         seeds,
         output_root,
         pass_name,
-        _fixture_baseline(fixture, runtime_inputs),
+        _fixture_baseline(fixture, runtime_inputs, runtime_arguments),
     )
 
 
@@ -2454,7 +2478,10 @@ def _measure_campaign(
     seeds = range(args.first_seed, args.first_seed + args.count)
     runtime_inputs = _GENERATED_RUNTIME_INPUTS if args.generated_inputs else _DEFAULT_RUNTIME_INPUTS
     fixture_timeout = getattr(args, "fixture_timeout_seconds", _FIXTURE_TIMEOUT_SECONDS)
-    tasks = [(fixture, seeds, output_root, pass_names, runtime_inputs, fixture_timeout) for fixture in fixtures]
+    tasks = [
+        (fixture, seeds, output_root, pass_names, runtime_inputs, args.runtime_arguments, fixture_timeout)
+        for fixture in fixtures
+    ]
     measurements: dict[str, list[dict[str, object]]] = {pass_name: [] for pass_name in pass_names}
 
     def record_fixture_results(results: tuple[tuple[str, dict[str, object]], ...]) -> None:
@@ -2472,7 +2499,7 @@ def _measure_campaign(
 
 
 def _measure_fixture_worker(
-    task: tuple[Path, range, Path, tuple[str, ...], tuple[tuple[str, ...], ...], float],
+    task: tuple[Path, range, Path, tuple[str, ...], tuple[tuple[str, ...], ...], tuple[str, ...], float],
 ) -> tuple[tuple[str, dict[str, object]], ...]:
     try:
         return run_fixture_worker(task)
@@ -2481,9 +2508,9 @@ def _measure_fixture_worker(
 
 
 def _measure_fixture_task(
-    task: tuple[Path, range, Path, tuple[str, ...], tuple[tuple[str, ...], ...], float],
+    task: tuple[Path, range, Path, tuple[str, ...], tuple[tuple[str, ...], ...], tuple[str, ...], float],
 ) -> tuple[tuple[str, dict[str, object]], ...]:
-    fixture, seeds, output_root, pass_names, runtime_inputs, timeout_seconds = task
+    fixture, seeds, output_root, pass_names, runtime_inputs, runtime_arguments, timeout_seconds = task
     _fixture_timeout_state.requested = False
     _fixture_timeout_state.defer_interrupt = False
     previous_handler = signal.signal(
@@ -2492,7 +2519,7 @@ def _measure_fixture_task(
     )
     signal.setitimer(signal.ITIMER_REAL, timeout_seconds)
     try:
-        baseline_data = _fixture_baseline(fixture, runtime_inputs)
+        baseline_data = _fixture_baseline(fixture, runtime_inputs, runtime_arguments)
         _raise_requested_fixture_timeout(fixture)
         measurements: list[tuple[str, dict[str, object]]] = []
         for pass_name in pass_names:
@@ -2523,6 +2550,7 @@ def _run_fixture_worker_main() -> None:
         Path(str(payload["output_root"])),
         tuple(cast(list[str], payload["pass_names"])),
         tuple(tuple(arguments) for arguments in cast(list[list[str]], payload["runtime_inputs"])),
+        tuple(cast(list[str], payload["runtime_arguments"])),
         float(payload["timeout_seconds"]),
     )
     try:
@@ -2533,7 +2561,7 @@ def _run_fixture_worker_main() -> None:
     print(json.dumps({"status": "completed", "results": results}))
 
 
-def main() -> None:
+def main() -> None:  # noqa: PLR0915 - CLI contract validation is kept together.
     if sys.argv[1:] == ["--_worker-task"]:
         _run_fixture_worker_main()
         return
@@ -2542,6 +2570,11 @@ def main() -> None:
     parser.add_argument("--all", action="store_true", dest="all_fixtures")
     parser.add_argument("--dataset", type=Path, default=Path("fixtures/dataset"))
     parser.add_argument("--first-seed", type=int, default=20260820)
+    parser.add_argument(
+        "--runtime-arguments-json",
+        default="[]",
+        help="JSON array of argv strings used for each baseline and transformed binary run",
+    )
     parser.add_argument("--count", type=int, default=10)
     parser.add_argument(
         "--passes",
@@ -2600,6 +2633,10 @@ def main() -> None:
     )
     args = parser.parse_args()
     _validate_campaign_arguments(args, parser)
+    try:
+        args.runtime_arguments = _parse_runtime_arguments(args.runtime_arguments_json)
+    except ValueError as error:
+        parser.error(f"--runtime-arguments-json {error}")
     try:
         fixtures, fixture_shard = _campaign_fixture_selection(args)
     except ValueError as error:

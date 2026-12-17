@@ -23,10 +23,10 @@ def run_supervised_command(command: Sequence[str], timeout: float, input_bytes: 
 
 
 def run_fixture_worker(
-    task: tuple[Path, range, Path, tuple[str, ...], tuple[tuple[str, ...], ...], float],
+    task: tuple[Path, range, Path, tuple[str, ...], tuple[tuple[str, ...], ...], tuple[str, ...], float],
 ) -> tuple[tuple[str, dict[str, object]], ...]:
     """Run a fixture in a process group so a hard timeout also kills its children."""
-    fixture, seeds, output_root, pass_names, runtime_inputs, timeout_seconds = task
+    fixture, seeds, output_root, pass_names, runtime_inputs, runtime_arguments, timeout_seconds = task
     payload = {
         "fixture": str(fixture),
         "seed_start": seeds.start,
@@ -34,6 +34,7 @@ def run_fixture_worker(
         "output_root": str(output_root),
         "pass_names": pass_names,
         "runtime_inputs": runtime_inputs,
+        "runtime_arguments": runtime_arguments,
         "timeout_seconds": timeout_seconds,
     }
     worker_script = Path(__file__).with_name("protection_maturity_baseline.py")
