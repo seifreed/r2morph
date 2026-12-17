@@ -102,8 +102,10 @@ part of its license identifier.
 
 Dispatch [Large Binary Scale Benchmark](../.github/workflows/scale-benchmark.yml)
 from `main` and leave `manifest_path` empty to build the pinned corpus on the
-Linux x86-64 runner and measure it there. The run retains the report, manifest,
-and built binaries as a 90-day Actions artifact. Pass a repository-relative
+Ubuntu 24.04 x86-64 runner and measure it there. Rust, Go, and SCons versions
+are pinned by the workflow; the manifest records their reported versions and
+the C/C++ compiler and strip tool versions. The run retains the report,
+manifest, and built binaries as a 90-day Actions artifact. Pass a repository-relative
 `manifest_path` to measure a separately prepared corpus instead. The report
 binds its manifest by SHA-256 and records the r2morph source commit. The builder
 does not download precompiled executables or add binaries to the source repo.

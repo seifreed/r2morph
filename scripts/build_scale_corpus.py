@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import platform
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -107,6 +109,11 @@ def _run(*command: str, cwd: Path | None = None, env: dict[str, str] | None = No
     subprocess.run(command, cwd=cwd, env=env, check=True)  # noqa: S603 - fixed, pinned build commands.
 
 
+def _tool_version(*command: str) -> str:
+    result = subprocess.run(command, capture_output=True, check=True, text=True)  # noqa: S603 - fixed tool query.
+    return " | ".join(line.strip() for line in (result.stdout + result.stderr).splitlines() if line.strip())
+
+
 def _checkout(source: dict[str, Any], work_dir: Path) -> Path:
     checkout = work_dir / source["project"].lower().replace("-", "_")
     checkout.mkdir(parents=True)
@@ -204,7 +211,20 @@ def build_corpus(output_dir: Path) -> Path:
             )
 
     manifest_path = output_dir / "manifest.json"
-    manifest_path.write_text(json.dumps({"schema_version": 1, "binaries": entries}, indent=2) + "\n")
+    build_environment = {
+        "os": platform.platform(),
+        "python": sys.version.split()[0],
+        "cc": _tool_version("cc", "--version"),
+        "cxx": _tool_version("c++", "--version"),
+        "go": _tool_version("go", "version"),
+        "rustc": _tool_version("rustc", "--version"),
+        "cargo": _tool_version("cargo", "--version"),
+        "scons": _tool_version("scons", "--version"),
+        "strip": _tool_version("strip", "--version"),
+    }
+    manifest_path.write_text(
+        json.dumps({"schema_version": 1, "build_environment": build_environment, "binaries": entries}, indent=2) + "\n"
+    )
     loaded_entries = load_manifest(manifest_path)
     expected_profiles = {
         (language, symbols, size_class)
