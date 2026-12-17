@@ -1,0 +1,94 @@
+name: Large Binary Scale Benchmark
+
+concurrency:
+  group: scale-benchmark-${{ github.ref }}
+  cancel-in-progress: false
+
+"on":
+  workflow_dispatch:
+    inputs:
+      manifest_path:
+        description: Repository-relative path to the scale corpus manifest
+        required: true
+        type: string
+      baseline_path:
+        description: Optional repository-relative prior report for comparison
+        required: false
+        type: string
+      repeats:
+        description: Number of isolated runs per binary and pass
+        required: true
+        default: "5"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  scale-benchmark:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout main corpus
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          lfs: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y git build-essential pkg-config wget binutils qemu-user
+          bash .github/scripts/install_radare2.sh
+
+      - name: Install benchmark dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest unicorn
+
+      - name: Validate input paths
+        env:
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+          BASELINE_PATH: ${{ inputs.baseline_path }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          root = Path.cwd().resolve()
+          for name in ("MANIFEST_PATH", "BASELINE_PATH"):
+              value = os.environ[name]
+              if not value:
+                  continue
+              path = (root / value).resolve()
+              if not path.is_relative_to(root) or not path.is_file():
+                  raise SystemExit(f"{name} must name an existing file in the main checkout")
+          PY
+
+      - name: Measure corpus
+        env:
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+          BASELINE_PATH: ${{ inputs.baseline_path }}
+          REPEATS: ${{ inputs.repeats }}
+          REPORT_PATH: ${{ runner.temp }}/scale-results.json
+        run: |
+          args=("$MANIFEST_PATH" --repeats "$REPEATS" --output "$REPORT_PATH")
+          if [[ -n "$BASELINE_PATH" ]]; then
+            args+=(--baseline "$BASELINE_PATH")
+          fi
+          python scripts/scale_benchmark.py "${args[@]}"
+
+      - name: Upload scale evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scale-benchmark-${{ github.run_id }}
+          path: ${{ runner.temp }}/scale-results.json
+          if-no-files-found: warn
+          retention-days: 90

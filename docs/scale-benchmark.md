@@ -75,3 +75,8 @@ The report is descriptive evidence for its listed corpus and target. Synthetic
 or padded binaries are stress inputs, not substitutes for independent project
 binaries, and this result does not establish support for other formats or
 architectures.
+
+When the manifest and binaries are available in the repository (or Git LFS),
+dispatch [Large Binary Scale Benchmark](../.github/workflows/scale-benchmark.yml)
+from `main`. The workflow runs on Linux x86-64 and retains the JSON report as a
+90-day Actions artifact; it does not add corpus binaries or the report to Git.
