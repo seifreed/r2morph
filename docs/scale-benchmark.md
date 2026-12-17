@@ -101,6 +101,9 @@ licenses recorded in the manifest; 7-Zip's upstream unRAR restriction remains
 part of its license identifier. The large FFmpeg build enables GPL codec
 libraries and links them statically, so both symbol variants measure a binary
 at the declared size class without padding its file.
+The Godot editor build remains optimized with `dev_build=no` and sets
+`debug_symbols=yes`; Godot otherwise links with `-s` for this profile and
+leaves no `.symtab` for the symbol-preserving variant.
 
 Dispatch [Large Binary Scale Benchmark](../.github/workflows/scale-benchmark.yml)
 from `main` and leave `manifest_path` empty to build the pinned corpus on the

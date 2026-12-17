@@ -178,7 +178,15 @@ def _build(source: dict[str, Any], checkout: Path, binary_dir: Path) -> Path:
         _run("make", "-j2", "-f", "makefile.gcc", "LFLAGS_STRIP=", cwd=bundled)
         built = bundled / "_o" / "7zz"
     elif project == "Godot":
-        _run("scons", "-j2", "platform=linuxbsd", "target=editor", "dev_build=no", cwd=checkout)
+        _run(
+            "scons",
+            "-j2",
+            "platform=linuxbsd",
+            "target=editor",
+            "dev_build=no",
+            "debug_symbols=yes",
+            cwd=checkout,
+        )
         built = checkout / "bin" / "godot.linuxbsd.editor.x86_64"
     elif project == "ripgrep":
         _run("cargo", "build", "--release", "--locked", cwd=checkout)

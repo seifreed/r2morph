@@ -1176,6 +1176,8 @@ stripped copies from source-built binaries and verifies the symbol and size
 profiles before measurement, including projects whose build defaults strip
 their symbol table. Check the manifest's license field before
 redistributing a corpus artifact; its FFmpeg binary includes GPL codec libraries.
+Godot uses `debug_symbols=yes` with its optimized editor build so the corpus
+contains both a symbol-preserving binary and a genuinely stripped copy.
 The FFmpeg build statically links x264, x265, VPX, and AOM. It omits dav1d
 because Ubuntu's development package does not include a static library.
 Scale manifests can supply `runtime_args` for non-interactive binaries; values

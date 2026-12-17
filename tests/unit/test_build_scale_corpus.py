@@ -86,3 +86,24 @@ def test_7zip_scale_build_overrides_upstream_stripping(tmp_path: Path, monkeypat
     result = build_scale_corpus._build(source, checkout, binary_dir)
 
     expect(result == built and "LFLAGS_STRIP=" in commands[0])
+
+
+def test_godot_scale_build_keeps_symbols_without_dev_build(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    checkout = tmp_path / "godot"
+    binary_dir = tmp_path / "binaries"
+    built = checkout / "bin" / "godot.linuxbsd.editor.x86_64"
+    built.parent.mkdir(parents=True)
+    binary_dir.mkdir()
+    built.write_bytes(b"not parsed by this build-command contract test")
+    source = next(source for source in build_scale_corpus._SOURCES if source["project"] == "Godot")
+    commands = []
+
+    def record_command(*args, **kwargs):
+        commands.append(args)
+
+    monkeypatch.setattr(build_scale_corpus, "_run", record_command)
+
+    result = build_scale_corpus._build(source, checkout, binary_dir)
+
+    expect(result == built)
+    expect("dev_build=no" in commands[0] and "debug_symbols=yes" in commands[0])
