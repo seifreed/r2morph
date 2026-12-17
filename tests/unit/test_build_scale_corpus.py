@@ -62,6 +62,7 @@ def test_ffmpeg_scale_build_uses_the_unstripped_linker_output(tmp_path: Path, mo
             "--enable-libvpx",
             "--enable-libaom",
             "--enable-libopenjpeg",
+            "--enable-libwebp",
         }.issubset(configure)
         and "--enable-libdav1d" not in configure
     )

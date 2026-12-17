@@ -164,6 +164,7 @@ def _build(source: dict[str, Any], checkout: Path, binary_dir: Path) -> Path:
             "--enable-libvpx",
             "--enable-libaom",
             "--enable-libopenjpeg",
+            "--enable-libwebp",
             "--enable-static",
             "--disable-shared",
             "--pkg-config-flags=--static",
