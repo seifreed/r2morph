@@ -25,7 +25,7 @@ def _elf(symbols: bool) -> bytes:
     return bytes(data)
 
 
-def _manifest(path: Path, binary: Path) -> None:
+def _manifest(path: Path, binary: Path, *, symbols: bool = True) -> None:
     digest = hashlib.sha256(binary.read_bytes()).hexdigest()
     path.write_text(
         json.dumps(
@@ -37,7 +37,7 @@ def _manifest(path: Path, binary: Path) -> None:
                         "project": "independent-fixture",
                         "revision": "abc123",
                         "language": "C",
-                        "symbols": True,
+                        "symbols": symbols,
                         "path": binary.name,
                         "sha256": digest,
                     }
@@ -111,6 +111,30 @@ def test_manifest_rejects_mismatched_symbol_metadata(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="symbol-table metadata"):
         load_manifest(manifest)
+
+
+def test_manifest_accepts_a_verified_stripped_elf(tmp_path: Path) -> None:
+    binary = tmp_path / "stripped-sample"
+    binary.write_bytes(_elf(symbols=False))
+    manifest = tmp_path / "manifest.json"
+    _manifest(manifest, binary, symbols=False)
+
+    [entry] = load_manifest(manifest)
+
+    expect(entry["symbols"] is False)
+
+
+def test_manifest_marks_exactly_fifty_mib_as_large(tmp_path: Path) -> None:
+    binary = tmp_path / "large-sample"
+    binary.write_bytes(_elf(symbols=True))
+    with binary.open("r+b") as stream:
+        stream.truncate(SIZE_THRESHOLD_BYTES)
+    manifest = tmp_path / "manifest.json"
+    _manifest(manifest, binary)
+
+    [entry] = load_manifest(manifest)
+
+    expect(entry["size_class"] == "at-or-above-50-MiB")
 
 
 def test_scale_summary_counts_outcomes_and_reports_missing_measurements() -> None:
