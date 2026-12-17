@@ -154,7 +154,7 @@ def _build(source: dict[str, Any], checkout: Path, binary_dir: Path) -> Path:
     elif project == "7-Zip":
         bundled = checkout / "CPP" / "7zip" / "Bundles" / "Alone2"
         _run("make", "-j2", "-f", "makefile.gcc", "LFLAGS_STRIP=", cwd=bundled)
-        built = bundled / "b" / "g" / "7zz"
+        built = bundled / "_o" / "7zz"
     elif project == "Godot":
         _run("scons", "-j2", "platform=linuxbsd", "target=editor", "dev_build=no", cwd=checkout)
         built = checkout / "bin" / "godot.linuxbsd.editor.x86_64"

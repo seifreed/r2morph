@@ -53,7 +53,7 @@ def test_7zip_scale_build_overrides_upstream_stripping(tmp_path: Path, monkeypat
     bundled.mkdir(parents=True)
     binary_dir = tmp_path / "binaries"
     binary_dir.mkdir()
-    built = bundled / "b" / "g" / "7zz"
+    built = bundled / "_o" / "7zz"
     built.parent.mkdir(parents=True)
     built.write_bytes(b"not parsed by this build-command contract test")
     source = next(source for source in build_scale_corpus._SOURCES if source["project"] == "7-Zip")
