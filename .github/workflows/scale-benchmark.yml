@@ -8,8 +8,8 @@ concurrency:
   workflow_dispatch:
     inputs:
       manifest_path:
-        description: Repository-relative path to the scale corpus manifest
-        required: true
+        description: Optional repository-relative manifest; leave empty to build the pinned upstream corpus
+        required: false
         type: string
       baseline_path:
         description: Optional repository-relative prior report for comparison
@@ -44,18 +44,42 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get -o Acquire::Retries=3 install -y git build-essential pkg-config wget binutils qemu-user
+          sudo apt-get -o Acquire::Retries=3 install -y git build-essential pkg-config wget binutils qemu-user nasm scons \
+            libx11-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev libglu1-mesa-dev libasound2-dev libpulse-dev \
+            libudev-dev libdbus-1-dev libxkbcommon-dev libwayland-dev wayland-protocols libxrandr-dev libxi-dev \
+            libxext-dev libxfixes-dev libfontconfig1-dev libfreetype-dev
           bash .github/scripts/install_radare2.sh
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.25"
 
       - name: Install benchmark dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e . pytest unicorn
+          python -m pip install -e . pytest unicorn scons
+
+      - name: Build pinned corpus when no manifest is supplied
+        env:
+          MANIFEST_INPUT: ${{ inputs.manifest_path }}
+          GENERATED_DIR: ${{ runner.temp }}/r2morph-scale-corpus
+        run: |
+          if [[ -n "$MANIFEST_INPUT" ]]; then
+            echo "EFFECTIVE_MANIFEST_PATH=$MANIFEST_INPUT" >> "$GITHUB_ENV"
+          else
+            python scripts/build_scale_corpus.py "$GENERATED_DIR"
+            echo "EFFECTIVE_MANIFEST_PATH=$GENERATED_DIR/manifest.json" >> "$GITHUB_ENV"
+          fi
 
       - name: Validate input paths
         env:
           MANIFEST_PATH: ${{ inputs.manifest_path }}
           BASELINE_PATH: ${{ inputs.baseline_path }}
+          GENERATED_MANIFEST_PATH: ${{ runner.temp }}/r2morph-scale-corpus/manifest.json
         run: |
           python - <<'PY'
           import os
@@ -69,16 +93,18 @@ jobs:
               path = (root / value).resolve()
               if not path.is_relative_to(root) or not path.is_file():
                   raise SystemExit(f"{name} must name an existing file in the main checkout")
+          manifest = Path(os.environ["GENERATED_MANIFEST_PATH"])
+          if not os.environ["MANIFEST_PATH"] and not manifest.is_file():
+              raise SystemExit("generated scale manifest is missing")
           PY
 
       - name: Measure corpus
         env:
-          MANIFEST_PATH: ${{ inputs.manifest_path }}
           BASELINE_PATH: ${{ inputs.baseline_path }}
           REPEATS: ${{ inputs.repeats }}
           REPORT_PATH: ${{ runner.temp }}/scale-results.json
         run: |
-          args=("$MANIFEST_PATH" --repeats "$REPEATS" --output "$REPORT_PATH")
+          args=("$EFFECTIVE_MANIFEST_PATH" --repeats "$REPEATS" --output "$REPORT_PATH")
           if [[ -n "$BASELINE_PATH" ]]; then
             args+=(--baseline "$BASELINE_PATH")
           fi
@@ -86,11 +112,23 @@ jobs:
 
       - name: Upload scale evidence
         if: always()
+        run: |
+          mkdir -p "${RUNNER_TEMP}/scale-upload"
+          if [[ -f "$EFFECTIVE_MANIFEST_PATH" ]]; then
+            cp "$EFFECTIVE_MANIFEST_PATH" "${RUNNER_TEMP}/scale-upload/manifest.json"
+          fi
+          if [[ -f "${RUNNER_TEMP}/scale-results.json" ]]; then
+            cp "${RUNNER_TEMP}/scale-results.json" "${RUNNER_TEMP}/scale-upload/"
+          fi
+          if [[ -d "${RUNNER_TEMP}/r2morph-scale-corpus/binaries" ]]; then
+            cp -R "${RUNNER_TEMP}/r2morph-scale-corpus/binaries" "${RUNNER_TEMP}/scale-upload/"
+          fi
+
+      - name: Store scale evidence artifact
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: scale-benchmark-${{ github.run_id }}
-          path: |
-            ${{ inputs.manifest_path }}
-            ${{ runner.temp }}/scale-results.json
+          path: ${{ runner.temp }}/scale-upload/**
           if-no-files-found: warn
           retention-days: 90

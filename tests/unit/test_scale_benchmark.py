@@ -96,11 +96,16 @@ def test_scale_report_pins_manifest_hash(monkeypatch: pytest.MonkeyPatch, tmp_pa
     expect(report["manifest_sha256"] == hashlib.sha256(manifest.read_bytes()).hexdigest())
 
 
-def test_scale_workflow_retains_the_manifest_with_its_report() -> None:
+def test_scale_workflow_builds_or_accepts_and_retains_its_corpus() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "scale-benchmark.yml").read_text(encoding="utf-8")
+    build = workflow.split("- name: Build pinned corpus when no manifest is supplied", 1)[1].split(
+        "- name: Validate input paths", 1
+    )[0]
     upload = workflow.split("- name: Upload scale evidence", 1)[1]
 
-    expect("${{ inputs.manifest_path }}" in upload and "${{ runner.temp }}/scale-results.json" in upload)
+    expect("required: false" in workflow and "python scripts/build_scale_corpus.py" in build)
+    expect('cp "$EFFECTIVE_MANIFEST_PATH"' in upload)
+    expect("scale-corpus/binaries" in upload and "scale-results.json" in upload)
 
 
 def test_report_redacts_local_repository_and_binary_paths(monkeypatch: pytest.MonkeyPatch) -> None:

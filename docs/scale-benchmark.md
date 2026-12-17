@@ -91,11 +91,22 @@ processor label when available, logical CPU count, and Python version. These
 fields provide context for comparing timings; they do not normalize results
 across different hardware or operating-system configurations.
 
-When the manifest and binaries are available in the repository (or Git LFS),
-dispatch [Large Binary Scale Benchmark](../.github/workflows/scale-benchmark.yml)
-from `main`. The workflow runs on Linux x86-64 and retains the JSON report as a
-90-day Actions artifact together with the manifest. The report binds that
-manifest by SHA-256 and identifies the source commit; binaries stay at their
-repository or Git LFS paths and are retrieved from that commit for reproduction.
+`scripts/build_scale_corpus.py` checks out eight upstream projects at pinned
+source commits and builds one small and one large program in each of C, C++,
+Rust, and Go. It creates a symbol-rich binary and a `strip --strip-all` copy of
+each build, then validates ELF architecture, `.symtab`, hashes, and all 16
+language/symbol/size profiles before writing the manifest. A build that misses
+any profile stops before measurement. The builds use the upstream source
+licenses recorded in the manifest; 7-Zip's upstream unRAR restriction remains
+part of its license identifier.
+
+Dispatch [Large Binary Scale Benchmark](../.github/workflows/scale-benchmark.yml)
+from `main` and leave `manifest_path` empty to build the pinned corpus on the
+Linux x86-64 runner and measure it there. The run retains the report, manifest,
+and built binaries as a 90-day Actions artifact. Pass a repository-relative
+`manifest_path` to measure a separately prepared corpus instead. The report
+binds its manifest by SHA-256 and records the r2morph source commit. The builder
+does not download precompiled executables or add binaries to the source repo.
 Representative corpus measurements are still pending, so this workflow does
-not establish 1.0 scale readiness yet.
+not establish 1.0 scale readiness until a complete run passes and its report is
+published in the readiness evidence ledger.
