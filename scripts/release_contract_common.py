@@ -151,7 +151,7 @@ _RELEASE_BLOCKER_FRAGMENTS = (
     "VM semantic coverage is complete for the declared ELF x86-64 scope",
     "vm_semantic_gap_scope",
     "vm_semantic_blocker_totals",
-    "PE, Mach-O, ARM, and AArch64 remain preview or experimental",
+    "Cross-platform parity with Linux ELF x86-64 remains incomplete",
     "parity_evidence_blockers",
     "parity_blocker_totals",
     "Binary Ninja is optional for release signoff",

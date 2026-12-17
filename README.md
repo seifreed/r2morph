@@ -495,10 +495,10 @@ with MorphEngine() as engine:
 
 Pass maturity is tracked for each exact pass/format/architecture combination.
 The Python support report mirrors those target-specific cells from the support matrix.
-Linux ELF x86-64 remains the official target; other cells can be promoted
-individually when their own runtime, safety, and compatibility evidence meets
-the contract.
-No passes remain experimental on the official target.
+All 264 declared cells are stable within their documented runtime, safety, and
+compatibility evidence profiles. Linux ELF x86-64 remains the only official
+platform target; bounded cell support does not claim general cross-platform
+parity or unrestricted input compatibility.
 
 The pass maturity contract records bounded eligibility and safety conditions,
 including branch-flag parity, unreferenced `.rodata.*` strings, API hashing

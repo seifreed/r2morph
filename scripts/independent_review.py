@@ -43,15 +43,15 @@ _EXPECTED_VM_ADVERSARIAL_VALIDATION = {
 }
 _EXPECTED_OFFICIAL_TARGET_SCOPE = {
     "architectures": {
-        "AArch64": "experimental",
-        "ARM": "experimental",
-        "x86": "experimental",
+        "AArch64": "bounded-stable-per-target-cell",
+        "ARM": "bounded-stable-per-target-cell",
+        "x86": "bounded-stable-per-target-cell",
         "x86-64": "official-linux-elf",
     },
     "formats": {
         "ELF": "official-linux-x86-64",
-        "Mach-O": "experimental",
-        "PE": "preview-alpha",
+        "Mach-O": "bounded-stable-per-target-cell",
+        "PE": "bounded-stable-per-target-cell",
     },
     "official_target": {
         "architecture": "x86-64",
@@ -65,7 +65,7 @@ _EXPECTED_RELEASE_BLOCKER_FRAGMENTS = (
     "Per-pass maturity remains incomplete",
     "Differential corpus coverage remains incomplete",
     "VM semantic coverage is complete for the declared ELF x86-64 scope",
-    "PE, Mach-O, ARM, and AArch64 remain preview or experimental",
+    "Cross-platform parity with Linux ELF x86-64 remains incomplete",
     "Binary Ninja is optional for release signoff",
     "anti-tamper and progressive bytecode protection",
     "Independent human review records approval",
@@ -174,11 +174,19 @@ def _review_matrix(root: Path) -> dict[str, object]:
 
 def _review_official_target_scope(root: Path) -> dict[str, object]:
     document = json.loads((root / "docs" / "support-matrix.json").read_text(encoding="utf-8"))
-    passed = all(document.get(key) == value for key, value in _EXPECTED_OFFICIAL_TARGET_SCOPE.items())
+    matrix = build_matrix(document)
+    target_statuses = matrix["summary"]["target_support_status_counts"]
+    passed = (
+        all(document.get(key) == value for key, value in _EXPECTED_OFFICIAL_TARGET_SCOPE.items())
+        and target_statuses == {"supported": matrix["cell_count"]}
+    )
     return _check(
         "official_target_scope",
         passed,
-        "only Linux ELF x86-64 is supported; PE/Mach-O/ARM/AArch64 remain preview or experimental",
+        (
+            f"{matrix['cell_count']} declared target cells stable within evidence profiles; "
+            "Linux ELF x86-64 remains the sole official target"
+        ),
     )
 
 

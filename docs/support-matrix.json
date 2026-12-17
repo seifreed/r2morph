@@ -9,14 +9,14 @@
   },
   "formats": {
     "ELF": "official-linux-x86-64",
-    "PE": "preview-alpha",
-    "Mach-O": "experimental"
+    "PE": "bounded-stable-per-target-cell",
+    "Mach-O": "bounded-stable-per-target-cell"
   },
   "architectures": {
     "x86-64": "official-linux-elf",
-    "x86": "experimental",
-    "AArch64": "experimental",
-    "ARM": "experimental"
+    "x86": "bounded-stable-per-target-cell",
+    "AArch64": "bounded-stable-per-target-cell",
+    "ARM": "bounded-stable-per-target-cell"
   },
   "passes": [
     {

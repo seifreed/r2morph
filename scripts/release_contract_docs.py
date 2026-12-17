@@ -86,12 +86,6 @@ def _check_readme_cross_platform_parity(matrix: dict[str, object]) -> None:
     summary = matrix["matrix"]["summary"]
     stability_counts = summary["stability_counts"]
     stable_passes = [entry["name"] for entry in matrix["passes"] if entry["stability"] == "tier-1"]
-    experimental_count = stability_counts.get("experimental", 0)
-    experimental_scope = (
-        "No passes remain experimental on the official target."
-        if experimental_count == 0
-        else f"{experimental_count} remain experimental on the official target"
-    )
     non_official_experimental = any(
         cell["support_status"] == "experimental"
         for entry in matrix["passes"]
@@ -106,7 +100,12 @@ def _check_readme_cross_platform_parity(matrix: dict[str, object]) -> None:
         and cell["support_status"] != "supported"
     ]
     target_scope = (
-        "The remaining preview and experimental target cells are PolymorphicEngine"
+        (
+            f"All {len(matrix['matrix']['cells'])} declared cells are stable within their documented runtime, "
+            "safety, and compatibility evidence profiles."
+        )
+        if not non_official_unstable
+        else "The remaining preview and experimental target cells are PolymorphicEngine"
         if non_official_unstable
         and all(
             entry["name"] == "polymorphic-engine"
@@ -120,7 +119,6 @@ def _check_readme_cross_platform_parity(matrix: dict[str, object]) -> None:
     for fragment in (
         f"The supported baseline is {target_description}.",
         f"All {len(stable_passes)} mutation passes are Tier 1",
-        experimental_scope,
         target_scope,
         "docs/support-matrix.json",
     ):

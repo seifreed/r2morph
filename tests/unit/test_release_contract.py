@@ -85,24 +85,26 @@ def test_support_matrix_declares_linux_elf_x86_64_as_official() -> None:
     )
 
 
-def test_support_matrix_keeps_preview_targets_out_of_official_support() -> None:
+def test_support_matrix_marks_declared_target_cells_bounded_stable() -> None:
     matrix = json.loads((_ROOT / "docs" / "support-matrix.json").read_text(encoding="utf-8"))
 
     expect(
         matrix["formats"]
         == {
             "ELF": "official-linux-x86-64",
-            "PE": "preview-alpha",
-            "Mach-O": "experimental",
+            "PE": "bounded-stable-per-target-cell",
+            "Mach-O": "bounded-stable-per-target-cell",
         }
         and matrix["architectures"]
         == {
             "x86-64": "official-linux-elf",
-            "x86": "experimental",
-            "AArch64": "experimental",
-            "ARM": "experimental",
+            "x86": "bounded-stable-per-target-cell",
+            "AArch64": "bounded-stable-per-target-cell",
+            "ARM": "bounded-stable-per-target-cell",
         }
     )
+    matrix_summary = build_matrix(matrix)["summary"]
+    expect(matrix_summary["target_support_status_counts"] == {"supported": 264})
 
 
 def test_support_matrix_evidence_paths_exist() -> None:

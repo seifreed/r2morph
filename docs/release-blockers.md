@@ -2956,9 +2956,9 @@ The prior source run remains available in
 - The 1.0 compatibility contract is explicit across all 264 pass/format/
   architecture cells. Each cell records declared support, observed status, and
   evidence; unsupported cells cannot carry evidence, and generated-matrix
-  freshness is checked in CI. Only Linux ELF x86-64 is official. The other
-  formats and architectures remain preview or experimental, so this closes the
-  contract requirement without closing the separate parity criterion. Evidence:
+  freshness is checked in CI. Every declared cell is stable within its
+  documented evidence profile. Only Linux ELF x86-64 is official; this does not
+  close the separate cross-platform parity criterion. Evidence:
   [support-matrix.json](support-matrix.json),
   [compatibility-corpus.md](compatibility-corpus.md), and
   [test_support_matrix_contract.py](../tests/unit/test_support_matrix_contract.py).
@@ -3065,14 +3065,16 @@ The prior source run remains available in
 
 ## Mixed-status blockers
 
-- RB-004: PE, Mach-O, ARM, and AArch64 remain preview or experimental and do not have
-  parity with Linux ELF x86-64. Evidence map:
+- RB-004: Cross-platform parity with Linux ELF x86-64 remains incomplete.
+  Declared PE, Mach-O, ARM, and AArch64 cells are stable only within their
+  documented evidence profiles; that support does not establish parity with the
+  official target. Evidence map:
   [support-matrix.json](support-matrix.json) `parity_evidence_blockers`,
   `parity_blocker_totals`, and the native per-platform aggregation in
   `scripts/platform_evidence.py`,
-  [pass-maturity.md](pass-maturity.md). Exit criteria: preview targets either
-  reach equivalent evidence to Linux ELF x86-64 or remain explicitly
-  non-official in the support matrix.
+  [pass-maturity.md](pass-maturity.md). Exit criteria: all declared platform
+  profiles reach parity evidence equivalent to Linux ELF x86-64, or the parity
+  gap remains explicit.
 - RB-005: The required three-decompiler maturity campaign is complete, while
   the broader all-named-analyzer release gate remains open. Run
   [`42987427831`](https://github.com/seifreed/r2morph/actions/runs/42987427831)
