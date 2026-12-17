@@ -204,7 +204,15 @@ def test_elf_x86_32_or_self_to_and_self_partial_write_restores_full_image(
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aaa")
+        compute = next(
+            function for function in binary.get_functions() if str(function.get("name", "")).endswith("compute")
+        )
         target_address, original_instruction = _find_or_self(binary, register)
+        target_instruction = next(
+            instruction
+            for instruction in binary.get_function_disasm(int(compute["addr"]))
+            if int(instruction.get("addr", 0)) == target_address
+        )
         real_write = binary.write_bytes
 
         def partial_write(address: int, data: bytes) -> bool:
@@ -219,6 +227,11 @@ def test_elf_x86_32_or_self_to_and_self_partial_write_restores_full_image(
 
         monkeypatch.setattr(binary, "write_bytes", partial_write)
         mutation_pass = _new_pass()
+        monkeypatch.setattr(
+            mutation_pass,
+            "_select_candidates",
+            lambda _binary, _functions, _arch: [(compute, [target_instruction])],
+        )
         _force_or_to_and(monkeypatch, register)
         result = mutation_pass.apply(binary)
         binary.save()
