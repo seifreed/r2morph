@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import hashlib
+import importlib
 import json
 import shlex
 import shutil
@@ -1288,6 +1289,7 @@ def _measure_seed(
         "output_sha256": sha256(output),
         "output_size": output.stat().st_size,
         "transform_duration_seconds": time.perf_counter() - started,
+        "peak_rss_bytes": _peak_rss_bytes(),
         "analysis_scope": analysis_scope,
         "runtime": _runtime_artifacts(output),
         "runtime_inputs": _runtime_input_artifacts(output, runtime_inputs),
@@ -1318,6 +1320,16 @@ def _measure_seed(
     else:
         run["error"] = error
     return run
+
+
+def _peak_rss_bytes() -> int | None:
+    """Return this isolated worker's peak resident memory when the OS exposes it."""
+    try:
+        resource = importlib.import_module("resource")
+        peak = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    except (ImportError, OSError, ValueError):
+        return None
+    return peak if sys.platform == "darwin" else peak * 1024
 
 
 def _fixture_baseline(fixture: Path, runtime_inputs: tuple[tuple[str, ...], ...]) -> dict[str, object]:

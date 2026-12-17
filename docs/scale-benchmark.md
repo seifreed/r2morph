@@ -1,0 +1,57 @@
+# Scale measurements
+
+`scripts/scale_benchmark.py` runs the existing protection maturity harness once
+per binary, pass, and seed. This keeps memory samples isolated and reports p50
+and p95 transform time, peak worker RSS, output-size deltas, application,
+omission and error rates, runtime divergences, restored errors, and measurement
+failures.
+
+The current harness is limited to Linux ELF x86-64. Use benign executables from
+independent C, C++, Rust, and Go projects, and include symbol-rich and stripped
+builds both below and at/above 50 MiB. The manifest pins each binary by SHA-256
+and records the project revision and language. The harness verifies ELF
+architecture, `.symtab` presence, and each binary hash; keep the binaries and
+manifest with the published report so another person can reproduce it.
+
+Create a manifest beside the binaries:
+
+```json
+{
+  "schema_version": 1,
+  "binaries": [
+    {
+      "id": "project-c-release-symbols",
+      "project": "project-name",
+      "revision": "source-commit-or-release",
+      "language": "C",
+      "symbols": true,
+      "target": "linux-elf-x86_64",
+      "path": "./bin/program",
+      "sha256": "64-character-sha256-from-sha256sum"
+    }
+  ]
+}
+```
+
+Run the three representative passes five times by default:
+
+```bash
+python scripts/scale_benchmark.py corpus.json \
+  --repeats 5 \
+  --output docs/scale-results.json
+```
+
+Use `--passes` to select other names accepted by
+`scripts/protection_maturity_baseline.py`. Each sample records its size class,
+hash, source metadata, raw runs, and evidence coverage; the report stores only
+the binary filename, not its local absolute path. p50/p95 use linear
+interpolation; peak RSS comes from the isolated worker's OS high-water mark.
+Missing memory measurements remain null and reduce the coverage count. A
+restored-error count is reported only when a failed run's output hash matches
+its original hash; this does not assert that a particular rollback mechanism
+caused the equality.
+
+The report is descriptive evidence for its listed corpus and target. Synthetic
+or padded binaries are stress inputs, not substitutes for independent project
+binaries, and this result does not establish support for other formats or
+architectures.
