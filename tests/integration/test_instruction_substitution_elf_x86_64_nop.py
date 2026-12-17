@@ -154,7 +154,7 @@ def test_elf_x86_64_nop_equivalence_66_90_to_xchg_eax_preserves_native_state_and
     expect(original_output.returncode == mutated_output.returncode == 0, "fixture did not exit successfully")
     expect(len(original_output.stdout) == len(mutated_output.stdout) == _OUTPUT_SIZE, "fixture output size changed")
     expect(original_output.stdout == mutated_output.stdout, "NOP-group rewrite changed native output or EFLAGS")
-    before_flags, after_flags = struct.unpack("<QQ", mutated_output.stdout)
+    before_flags, after_flags = struct.unpack_from("<QQ", mutated_output.stdout)
     expect((before_flags & _STATUS_FLAGS_MASK) == (flags & _STATUS_FLAGS_MASK), "fixture flags were not established")
     expect((before_flags & _STATUS_FLAGS_MASK) == (after_flags & _STATUS_FLAGS_MASK), "XCHG changed status flags")
 
