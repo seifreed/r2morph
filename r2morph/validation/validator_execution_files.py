@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
+from typing import Any
 
 
-def collect_monitored_files(run_dir: Path, monitored_files: list[str]) -> dict[str, str]:
-    """Collect monitored file contents from the run directory."""
+def collect_monitored_files(run_dir: Path, monitored_files: list[str]) -> dict[str, dict[str, Any]]:
+    """Collect existence and content identity for monitored files."""
     root = run_dir.resolve()
-    files: dict[str, str] = {}
+    files: dict[str, dict[str, Any]] = {}
     for rel_path in monitored_files:
         if not isinstance(rel_path, str) or not rel_path:
             raise ValueError("monitored file path must be a non-empty relative path")
@@ -20,9 +22,17 @@ def collect_monitored_files(run_dir: Path, monitored_files: list[str]) -> dict[s
             file_path.relative_to(root)
         except (OSError, RuntimeError, ValueError):
             raise ValueError("monitored file path must stay within the runtime directory") from None
-        if file_path.exists() and file_path.is_file():
-            try:
-                files[rel_path] = file_path.read_bytes().hex()
-            except OSError:
-                raise ValueError("failed to read a monitored runtime file") from None
+        try:
+            exists = file_path.exists()
+            if exists and file_path.is_file():
+                content = file_path.read_bytes()
+                files[rel_path] = {
+                    "exists": True,
+                    "size": len(content),
+                    "sha256": hashlib.sha256(content).hexdigest(),
+                }
+            else:
+                files[rel_path] = {"exists": exists, "size": None, "sha256": None}
+        except OSError:
+            raise ValueError("failed to read a monitored runtime file") from None
     return files

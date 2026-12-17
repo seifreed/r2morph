@@ -180,5 +180,10 @@ def run(engine: Any, options: EngineRunOptions | None = None) -> dict[str, Any]:
     options = options or EngineRunOptions()
     if not engine.binary:
         raise RuntimeError("No binary loaded. Call load_binary() first.")
+    if options.validation_mode == "runtime":
+        if options.runtime_validator is None:
+            raise ValueError("Runtime validation requires a runtime validator")
+        if engine._original_path is None:
+            raise ValueError("Runtime validation requires the original binary path")
     with observed_operation(logger, "engine.run", event_name="engine.run"):
         return _execute_run(engine, options)

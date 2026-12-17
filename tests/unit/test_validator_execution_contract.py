@@ -43,7 +43,15 @@ def test_run_binary_with_runtime_context_returns_observed_result(tmp_path) -> No
         == {
             "stdout": f"ok{os.linesep}",
             "stderr": "",
+            "stdout_bytes": f"ok{os.linesep}".encode(),
+            "stderr_bytes": b"",
             "exitcode": 7,
-            "files": {"artifact.txt": b"payload".hex()},
+            "files": {
+                "artifact.txt": {
+                    "exists": True,
+                    "size": 7,
+                    "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+                }
+            },
         }
     )

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import shutil
+import stat
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,12 @@ from r2morph.validation.validator_runtime import ValidationTestCase
 logger = logging.getLogger(__name__)
 
 
-def run_binary(binary_path: Path, test_case: ValidationTestCase, timeout: int) -> dict[str, Any]:
+def run_binary(
+    binary_path: Path,
+    test_case: ValidationTestCase,
+    timeout: int,
+    monitored_files: list[str] | None = None,
+) -> dict[str, Any]:
     """
     Run a binary and capture output.
 
@@ -29,24 +35,18 @@ def run_binary(binary_path: Path, test_case: ValidationTestCase, timeout: int) -
         Dict with stdout, stderr, exitcode
     """
     run_dir = None
-    cleanup_dir = False
 
     try:
-        try:
-            binary_path.chmod(0o755)
-        except (OSError, PermissionError) as exc:
-            logger.debug("Could not mark runtime binary executable: %s", exc)
-
+        source_binary = binary_path.resolve()
+        run_dir = Path(tempfile.mkdtemp(prefix="r2morph_runtime_"))
         if test_case.working_dir:
-            run_dir = Path(test_case.working_dir)
-        else:
-            run_dir = Path(tempfile.mkdtemp(prefix="r2morph_runtime_"))
-            cleanup_dir = True
-
-        run_dir.mkdir(parents=True, exist_ok=True)
+            initial_dir = Path(test_case.working_dir).resolve()
+            if initial_dir.is_dir():
+                shutil.copytree(initial_dir, run_dir, dirs_exist_ok=True, symlinks=True)
 
         local_binary = run_dir / binary_path.name
-        shutil.copy2(binary_path, local_binary)
+        shutil.copy2(source_binary, local_binary)
+        local_binary.chmod((stat.S_IMODE(local_binary.stat().st_mode) & 0o777) | 0o111)
         cmd = [str(local_binary), *test_case.args]
 
         result = run_process(
@@ -62,16 +62,32 @@ def run_binary(binary_path: Path, test_case: ValidationTestCase, timeout: int) -
         return {
             "stdout": result.stdout_text,
             "stderr": result.stderr_text,
+            "stdout_bytes": result.stdout,
+            "stderr_bytes": result.stderr,
             "exitcode": result.returncode,
-            "files": collect_monitored_files(run_dir, test_case.monitored_files),
+            "files": collect_monitored_files(run_dir, monitored_files or test_case.monitored_files),
         }
 
     except ProcessTimeoutError:
-        return {"stdout": "", "stderr": "Timeout", "exitcode": -1, "files": {}}
+        return {
+            "stdout": "",
+            "stderr": "Timeout",
+            "stdout_bytes": b"",
+            "stderr_bytes": b"Timeout",
+            "exitcode": -1,
+            "files": {},
+        }
     except Exception as e:
-        return {"stdout": "", "stderr": str(e), "exitcode": -1, "files": {}}
+        return {
+            "stdout": "",
+            "stderr": str(e),
+            "stdout_bytes": b"",
+            "stderr_bytes": str(e).encode(),
+            "exitcode": -1,
+            "files": {},
+        }
     finally:
-        if cleanup_dir and run_dir and run_dir.exists():
+        if run_dir and run_dir.exists():
             try:
                 shutil.rmtree(run_dir)
             except OSError as exc:

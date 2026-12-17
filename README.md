@@ -49,6 +49,14 @@ The CLI also provides `report` for filtering or converting saved JSON reports:
 r2morph report report.json --format sarif -o report.sarif
 ```
 
+Runtime validation runs the original and candidate in separate temporary
+directories initialized from the same `working_dir`. It compares stdout and
+stderr as bytes and records monitored files by existence, size, and SHA-256;
+the source binaries and input directory are left untouched. Results expose
+`status` (`passed`, `failed`, `not_run`, or `error`) and `checks_performed`.
+The Python API requires an explicit runtime validator and original binary path
+when `validation_mode="runtime"` is selected.
+
 ## Pass maturity
 
 “Stable” applies to an individual pass on the stated target, not to every

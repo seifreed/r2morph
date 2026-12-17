@@ -55,10 +55,16 @@ class ValidationResult:
     errors: list[str]
     similarity_score: float
     compared_signals: dict[str, bool] = field(default_factory=dict)
-    file_differences: dict[str, dict[str, str]] = field(default_factory=dict)
+    file_differences: dict[str, dict[str, Any]] = field(default_factory=dict)
     output_hashes: dict[str, str] = field(default_factory=dict)
     runtime_details: list[dict[str, Any]] = field(default_factory=list)
     test_cases: list[dict[str, Any]] = field(default_factory=list)
+    status: str = ""
+    checks_performed: int = 0
+
+    def __post_init__(self) -> None:
+        if not self.status:
+            self.status = "passed" if self.passed else "failed"
 
     def __str__(self) -> str:
         status = "✅ PASSED" if self.passed else "❌ FAILED"
@@ -84,6 +90,8 @@ class ValidationResult:
             "output_hashes": dict(self.output_hashes),
             "runtime_details": list(self.runtime_details),
             "test_cases": list(self.test_cases),
+            "status": self.status,
+            "checks_performed": self.checks_performed,
         }
 
 
@@ -95,6 +103,6 @@ class ValidationObservations:
     errors: list[str]
     original_outputs: list[dict[str, Any]]
     mutated_outputs: list[dict[str, Any]]
-    file_differences: dict[str, dict[str, str]]
+    file_differences: dict[str, dict[str, Any]]
     runtime_details: list[dict[str, Any]]
     test_cases: list[ValidationTestCase]

@@ -17,6 +17,16 @@ from r2morph.validation.validator_runtime import (
 logger = logging.getLogger(__name__)
 
 
+def _streams_match(
+    original: dict[str, Any], mutated: dict[str, Any], stream: str, normalize_whitespace: bool
+) -> bool:
+    if normalize_whitespace:
+        return normalize_output(original[stream], True) == normalize_output(mutated[stream], True)
+    original_bytes = original.get(f"{stream}_bytes", original[stream].encode())
+    mutated_bytes = mutated.get(f"{stream}_bytes", mutated[stream].encode())
+    return original_bytes == mutated_bytes
+
+
 class BinaryValidator:
     """
     Validates that mutated binaries preserve semantic behavior.
@@ -98,26 +108,30 @@ class BinaryValidator:
 
         errors = []
         all_outputs_match = True
+        enabled_dimensions = (
+            self.comparison.compare_exitcode
+            or self.comparison.compare_stdout
+            or self.comparison.compare_stderr
+            or self.comparison.compare_files
+        )
+        if not enabled_dimensions:
+            errors.append("Runtime comparison has no enabled signals")
+            all_outputs_match = False
 
         if not self.test_cases:
             self.add_test_case(description="Default execution")
 
         original_outputs = []
         mutated_outputs = []
-        file_differences: dict[str, dict[str, str]] = {}
+        file_differences: dict[str, dict[str, Any]] = {}
         runtime_details: list[dict[str, Any]] = []
-
         for i, test_case in enumerate(self.test_cases):
             logger.debug(f"Running test case {i + 1}: {test_case.description}")
+            monitored_files = sorted(set(self.comparison.monitored_files) | set(test_case.monitored_files))
 
-            orig_result = run_binary(original_path, test_case, self.timeout)
+            orig_result = run_binary(original_path, test_case, self.timeout, monitored_files)
 
-            mut_result = run_binary(mutated_path, test_case, self.timeout)
-
-            orig_stdout = normalize_output(orig_result["stdout"], self.comparison.normalize_whitespace)
-            mut_stdout = normalize_output(mut_result["stdout"], self.comparison.normalize_whitespace)
-            orig_stderr = normalize_output(orig_result["stderr"], self.comparison.normalize_whitespace)
-            mut_stderr = normalize_output(mut_result["stderr"], self.comparison.normalize_whitespace)
+            mut_result = run_binary(mutated_path, test_case, self.timeout, monitored_files)
 
             original_outputs.append(orig_result)
             mutated_outputs.append(mut_result)
@@ -147,9 +161,13 @@ class BinaryValidator:
                     "working_dir": test_case.working_dir,
                     "original_exitcode": orig_result["exitcode"],
                     "mutated_exitcode": mut_result["exitcode"],
-                    "stdout_match": orig_stdout == mut_stdout,
-                    "stderr_match": orig_stderr == mut_stderr,
-                    "files_compared": sorted(set(self.comparison.monitored_files) | set(test_case.monitored_files)),
+                    "stdout_match": _streams_match(
+                        orig_result, mut_result, "stdout", self.comparison.normalize_whitespace
+                    ),
+                    "stderr_match": _streams_match(
+                        orig_result, mut_result, "stderr", self.comparison.normalize_whitespace
+                    ),
+                    "files_compared": monitored_files,
                 }
             )
 
@@ -159,22 +177,26 @@ class BinaryValidator:
                 )
                 all_outputs_match = False
 
-            if self.comparison.compare_stdout and orig_stdout != mut_stdout:
+            if self.comparison.compare_stdout and not _streams_match(
+                orig_result, mut_result, "stdout", self.comparison.normalize_whitespace
+            ):
                 errors.append(f"Test {i + 1}: stdout mismatch")
                 all_outputs_match = False
 
-            if self.comparison.compare_stderr and orig_stderr != mut_stderr:
+            if self.comparison.compare_stderr and not _streams_match(
+                orig_result, mut_result, "stderr", self.comparison.normalize_whitespace
+            ):
                 errors.append(f"Test {i + 1}: stderr mismatch")
                 all_outputs_match = False
 
             if self.comparison.compare_files:
-                expected_files = set(self.comparison.monitored_files) | set(test_case.monitored_files)
+                expected_files = set(monitored_files)
                 if not expected_files:
                     errors.append(f"Test {i + 1}: file comparison enabled but no files are monitored")
                     all_outputs_match = False
                 for rel_path in expected_files:
-                    orig_file = orig_result["files"].get(rel_path, "")
-                    mut_file = mut_result["files"].get(rel_path, "")
+                    orig_file = orig_result["files"][rel_path]
+                    mut_file = mut_result["files"][rel_path]
                     if orig_file != mut_file:
                         file_differences[rel_path] = {
                             "original": orig_file,
