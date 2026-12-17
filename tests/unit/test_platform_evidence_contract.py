@@ -371,6 +371,29 @@ def test_windows_arm64_native_nop_evidence_requires_both_fixture_cases() -> None
     expect(expected_cases <= set(_REQUIRED_CASES["windows-arm64-pe"]))
 
 
+def test_windows_arm64_register_evidence_requires_both_fixture_cases() -> None:
+    expected_cases = {
+        "test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_string_obfuscation]",
+        "test_pe_arm64_register_substitution_preserves_native_exit_code[pe_arm64_dead_code]",
+    }
+
+    expect(expected_cases <= set(_REQUIRED_CASES["windows-arm64-pe"]))
+
+
+def test_elf_arm32_short_jump_gate_uses_existing_regression_names() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    fixture_tests = (_ROOT / "tests" / "integration" / "test_short_jump_patching_elf_arm32_a32.py").read_text(
+        encoding="utf-8"
+    )
+    expected_cases = (
+        "test_elf_arm32_probability_zero_is_full_image_noop",
+        "test_elf_arm32_validator_rejection_restores_full_image",
+        "test_elf_arm32_validator_exception_restores_full_image",
+    )
+
+    expect(all(case in workflow and case in fixture_tests for case in expected_cases))
+
+
 def test_macos_x86_64_evidence_requires_native_macho_register_substitution() -> None:
     case_name = "test_macho_x86_64_register_substitution_preserves_native_observables"
     expect(

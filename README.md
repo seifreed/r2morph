@@ -64,8 +64,9 @@ when `validation_mode="runtime"` is selected.
 
 “Stable” applies to an individual pass on the stated target, not to every
 format or architecture.
-Cross-platform CI evidence contracts include the parameterized JUnit cases they
-require, so each recorded scenario must be present in the report.
+Cross-platform CI evidence contracts name the required JUnit cases, including
+each required parameter variant, and reject missing cases, failures, errors, or
+skips.
 Stable-major releases require platform evidence from the exact candidate commit.
 Release assets carry checksums bound to their package version and source commit;
 CI verifies them before testing and publishing the built package.
