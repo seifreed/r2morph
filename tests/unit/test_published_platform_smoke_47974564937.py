@@ -60,4 +60,4 @@ def test_published_smoke_closes_only_the_bounded_parity_gate() -> None:
         and test_path in parity["evidence"]
         and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
     )
-    check_one_zero_release_gate("1.0.0", _READINESS, _ROOT)
+    check_one_zero_release_gate("1.0.0", _READINESS, _ROOT, candidate_source_sha=_SOURCE_SHA)

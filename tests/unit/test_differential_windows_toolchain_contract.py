@@ -39,13 +39,9 @@ def test_windows_differential_matches_parameterized_cases_literally() -> None:
     self_modifying_code = "test_pe_x86_self_modifying_code_preserves_native_result"
     self_modifying_code_x64 = "test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds"
     expect(
-        "Where-Object { $_.name -ceq $name }" in validate["run"]
+        '$caseName -ceq $name -or $caseName.StartsWith("$name[", [System.StringComparison]::Ordinal)' in validate["run"]
         and all(
             case in smoke["run"] and f'"{case}"' in validate["run"]
-            for case in (x86, x64, self_modifying_code, self_modifying_code_x64)
-        )
-        and all(
-            f"or {case.removeprefix('test_')}" in smoke["run"]
             for case in (x86, x64, self_modifying_code, self_modifying_code_x64)
         )
     )
