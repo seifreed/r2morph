@@ -114,3 +114,7 @@ does not download precompiled executables or add binaries to the source repo.
 Representative corpus measurements are still pending, so this workflow does
 not establish 1.0 scale readiness until a complete run passes and its report is
 published in the readiness evidence ledger.
+
+When building the default corpus, the workflow adds Ubuntu's system pkg-config
+directories while preserving paths supplied by Python setup; this lets FFmpeg
+find the installed static codec development libraries.

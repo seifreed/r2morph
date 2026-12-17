@@ -104,6 +104,10 @@ def test_scale_workflow_builds_or_accepts_and_retains_its_corpus() -> None:
     upload = workflow.split("- name: Upload scale evidence", 1)[1]
 
     expect("required: false" in workflow and "python scripts/build_scale_corpus.py" in build)
+    expect(
+        'export PKG_CONFIG_PATH="/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig:${PKG_CONFIG_PATH:-}"'
+        in build
+    )
     expect("runs-on: ubuntu-24.04" in workflow)
     expect("dtolnay/rust-toolchain@1.100.1" in workflow and 'go-version: "1.27.5"' in workflow)
     expect("SCons==4.10.1" in workflow)

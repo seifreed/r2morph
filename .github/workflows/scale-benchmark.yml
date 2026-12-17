@@ -72,6 +72,7 @@ jobs:
           if [[ -n "$MANIFEST_INPUT" ]]; then
             echo "EFFECTIVE_MANIFEST_PATH=$MANIFEST_INPUT" >> "$GITHUB_ENV"
           else
+            export PKG_CONFIG_PATH="/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig:${PKG_CONFIG_PATH:-}"
             python scripts/build_scale_corpus.py "$GENERATED_DIR"
             echo "EFFECTIVE_MANIFEST_PATH=$GENERATED_DIR/manifest.json" >> "$GITHUB_ENV"
           fi

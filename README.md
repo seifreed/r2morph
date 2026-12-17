@@ -1176,6 +1176,7 @@ stripped copies from source-built binaries and verifies the symbol and size
 profiles before measurement, including projects whose build defaults strip
 their symbol table. Check the manifest's license field before
 redistributing a corpus artifact; its FFmpeg binary includes GPL codec libraries.
+The runner preserves its system pkg-config paths so FFmpeg can find those codecs.
 Scale manifests can supply `runtime_args` for non-interactive binaries; values
 are passed directly to both original and transformed executions.
 Reports omit absolute repository and binary paths on both POSIX and Windows hosts.
