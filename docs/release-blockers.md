@@ -15,6 +15,9 @@ passed all eight platform jobs. The aggregated report
 records 583 cases with zero failures, errors, or skips and is bound to source
 SHA `45fd69304ba7f27ca5ea641059d8d5588750fb89`. The one-zero release gate is
 ready for this bounded scope; general platform support remains unclaimed.
+For stable-major tags, the gate also requires that platform evidence be bound
+to the exact candidate commit; the historical readiness status alone cannot
+approve a newer release commit.
 
 `SelfModifyingCode × ELF64 AArch64` accepts the pinned static `ET_EXEC` fixture
 with a page-local straight-line leaf body. Exact-main Linux ARM64 run

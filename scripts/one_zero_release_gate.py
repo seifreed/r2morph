@@ -35,7 +35,13 @@ _PLATFORM_SMOKE_TARGETS = {
 }
 
 
-def check_one_zero_release_gate(version: str, readiness_path: Path, evidence_root: Path) -> None:
+def check_one_zero_release_gate(
+    version: str,
+    readiness_path: Path,
+    evidence_root: Path,
+    *,
+    candidate_source_sha: str | None = None,
+) -> None:
     """Reject a stable-major package version until its evidence ledger is complete."""
     report = json.loads(readiness_path.read_text(encoding="utf-8"))
     criteria = report.get("criteria")
@@ -61,6 +67,11 @@ def check_one_zero_release_gate(version: str, readiness_path: Path, evidence_roo
     major = int(version.split(".", 1)[0])
     if major >= 1 and blockers:
         raise ValueError(f"stable-major release blocked by incomplete 1.0 criteria: {', '.join(blockers)}")
+    if major >= 1:
+        if not isinstance(candidate_source_sha, str) or re.fullmatch(r"[0-9a-f]{40}", candidate_source_sha) is None:
+            raise ValueError("stable-major release needs the candidate source SHA")
+        if criteria["cross_platform_parity"].get("source_sha") != candidate_source_sha:
+            raise ValueError("cross-platform evidence source SHA does not match the release candidate")
 
 
 def _validate_criteria(criteria: dict[str, Any], evidence_root: Path) -> list[str]:

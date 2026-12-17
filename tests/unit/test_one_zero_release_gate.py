@@ -153,7 +153,7 @@ def test_stable_release_gate_ignores_resistance_evidence_marked_as_a_non_goal(tm
     path.write_text(json.dumps(readiness), encoding="utf-8")
 
     try:
-        expect(_check_one_zero_release_gate("1.0.0", path, _ROOT) is None)
+        expect(_check_one_zero_release_gate("1.0.0", path, _ROOT, candidate_source_sha=source_sha) is None)
     finally:
         summary.unlink()
 
@@ -675,7 +675,14 @@ def test_one_zero_gate_accepts_complete_linked_evidence(tmp_path: Path) -> None:
     report_path = tmp_path / "readiness.json"
     report_path.write_text(json.dumps(report), encoding="utf-8")
 
-    expect(_check_one_zero_release_gate("1.0.0", report_path, tmp_path) is None)
+    rejected = False
+    try:
+        _check_one_zero_release_gate("1.0.0", report_path, tmp_path)
+    except ValueError as error:
+        rejected = "candidate source SHA" in str(error)
+
+    expect(rejected)
+    expect(_check_one_zero_release_gate("1.0.0", report_path, tmp_path, candidate_source_sha=source_sha) is None)
 
 
 def test_one_zero_gate_rejects_platform_summary_from_a_different_source_sha(tmp_path: Path) -> None:
@@ -701,6 +708,30 @@ def test_one_zero_gate_rejects_platform_summary_from_a_different_source_sha(tmp_
     summary.unlink()
 
 
+def test_one_zero_gate_rejects_platform_evidence_stale_for_candidate_commit(tmp_path: Path) -> None:
+    readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
+    source_sha = "c" * 40
+    summary, reference = _write_repo_platform_smoke(tmp_path, source_sha)
+    readiness["criteria"]["cross_platform_parity"]["status"] = "complete"
+    readiness["criteria"]["cross_platform_parity"]["source_sha"] = source_sha
+    evidence = readiness["criteria"]["cross_platform_parity"]["evidence"]
+    evidence.remove(_PUBLISHED_PLATFORM_SUMMARY)
+    evidence.append(reference)
+    readiness["status"] = "ready"
+    readiness["blocking_criteria"] = []
+    report_path = tmp_path / "readiness.json"
+    report_path.write_text(json.dumps(readiness), encoding="utf-8")
+
+    rejected = False
+    try:
+        _check_one_zero_release_gate("1.0.0", report_path, _ROOT, candidate_source_sha="d" * 40)
+    except ValueError as error:
+        rejected = "does not match the release candidate" in str(error)
+
+    expect(rejected)
+    summary.unlink()
+
+
 def test_one_zero_gate_rejects_completed_platform_summary_with_a_skip(tmp_path: Path) -> None:
     readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
     source_sha = "e" * 40
@@ -720,7 +751,7 @@ def test_one_zero_gate_rejects_completed_platform_summary_with_a_skip(tmp_path: 
 
     rejected = False
     try:
-        _check_one_zero_release_gate("1.0.0", report_path, _ROOT)
+        _check_one_zero_release_gate("1.0.0", report_path, _ROOT, candidate_source_sha="e" * 40)
     except ValueError as error:
         rejected = "incomplete target report" in str(error)
 

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
+import subprocess
 import sys
 import tomllib
 
@@ -249,6 +252,7 @@ def main(arguments: list[str] | None = None) -> int:
             package_version,
             ROOT / "docs" / "one-zero-readiness.json",
             ROOT,
+            candidate_source_sha=_candidate_source_sha(),
         )
         matrix = _load_matrix()
         _check_matrix(matrix, package_version)
@@ -279,6 +283,19 @@ def main(arguments: list[str] | None = None) -> int:
         return 1
     print(f"release contract valid: {package_version}")
     return 0
+
+
+def _candidate_source_sha() -> str | None:
+    if source_sha := os.environ.get("GITHUB_SHA"):
+        return source_sha
+    git = shutil.which("git")
+    if git is None:
+        return None
+    try:
+        # Fixed argv with a resolved executable; no shell or user input is involved.
+        return subprocess.check_output([git, "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()  # noqa: S603
+    except (OSError, subprocess.SubprocessError):
+        return None
 
 
 if __name__ == "__main__":
