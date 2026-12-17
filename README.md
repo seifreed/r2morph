@@ -40,7 +40,7 @@ Compare original and mutated behavior when you can run both binaries in a
 controlled environment:
 
 ```bash
-r2morph validate input.elf output.elf --corpus dataset/runtime_corpus.json
+r2morph validate input.elf output.elf --corpus fixtures/dataset/runtime_corpus.json
 ```
 
 The CLI also provides `report` for filtering or converting saved JSON reports:
@@ -48,6 +48,8 @@ The CLI also provides `report` for filtering or converting saved JSON reports:
 ```bash
 r2morph report report.json --format sarif -o report.sarif
 ```
+
+For Python usage, see the [API guide](docs/API.md).
 
 Runtime validation runs the original and candidate in separate temporary
 directories initialized from the same `working_dir`. It compares stdout and

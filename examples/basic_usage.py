@@ -16,9 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-from r2morph import __version__
-from r2morph.core.config import EngineConfig
-from r2morph.core.engine import MorphEngine
+from r2morph import EngineRunOptions, MorphEngine, __version__
 
 _EXPECTED_LEN_SYS_ARGV_3 = 3
 
@@ -39,22 +37,18 @@ def main(input_path: Path, output_path: Path):
     print(f"Output: {output_path}")
     print()
 
-    # Create configuration
-    # EngineConfig.create_default() uses conservative mutation settings
-    # EngineConfig.create_aggressive() enables more mutations
-    config = EngineConfig.create_default()
-
-    # Initialize engine with configuration
-    with MorphEngine(config=config) as engine:
+    # Initialize engine with default settings
+    with MorphEngine() as engine:
         # Step 1: Load and analyze binary
         print("[1/4] Loading binary...")
         engine.load_binary(input_path)
         engine.analyze()
 
         binary = engine.binary
-        print(f"      Architecture: {binary.architecture}")
-        print(f"      Format: {binary.format}")
-        print(f"      Functions: {len(list(binary.functions))}")
+        arch_info = binary.get_arch_info()
+        print(f"      Architecture: {arch_info.get('arch', 'unknown')}")
+        print(f"      Bits: {arch_info.get('bits', 'unknown')}")
+        print(f"      Functions: {len(binary.get_functions())}")
         print()
 
         # Step 2: Add mutation passes
@@ -69,14 +63,16 @@ def main(input_path: Path, output_path: Path):
         # Step 3: Run mutation pipeline with validation
         print("[3/4] Running mutation pipeline...")
         result = engine.run(
-            validation_mode="structural",
-            rollback_policy="skip-invalid-pass",
+            EngineRunOptions(
+                validation_mode="structural",
+                rollback_policy="skip-invalid-pass",
+            )
         )
 
         # Print results
-        print(f"      Passes executed: {result.passes_executed}")
-        print(f"      Mutations applied: {result.mutations_applied}")
-        print(f"      Validation status: {result.validation_status}")
+        print(f"      Passes executed: {result['passes_run']}")
+        print(f"      Mutations applied: {result['total_mutations']}")
+        print(f"      Validation passed: {result['validation']['all_passed']}")
         print()
 
         # Step 4: Save mutated binary

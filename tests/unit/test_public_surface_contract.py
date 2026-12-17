@@ -12,7 +12,7 @@ from r2morph.cli import app
 from tests.utils.assertions import expect
 
 _ROOT = Path(__file__).resolve().parents[2]
-_PUBLIC_EXPORTS = ("Binary", "MorphEngine", "Pipeline", "__version__")
+_PUBLIC_EXPORTS = ("Binary", "EngineRunOptions", "MorphEngine", "Pipeline", "__version__")
 _PUBLIC_COMMANDS = {
     "analyze",
     "cache",

@@ -20,6 +20,7 @@ __license__ = "MIT"
 
 _LAZY_EXPORTS = {
     "Binary": ("r2morph.core.binary", "Binary"),
+    "EngineRunOptions": ("r2morph.core.engine_run", "EngineRunOptions"),
     "MorphEngine": ("r2morph.core.engine", "MorphEngine"),
     "Pipeline": ("r2morph.pipeline.pipeline", "Pipeline"),
 }
@@ -27,9 +28,10 @@ _LAZY_EXPORTS = {
 if TYPE_CHECKING:
     from r2morph.core.binary import Binary
     from r2morph.core.engine import MorphEngine
+    from r2morph.core.engine_run import EngineRunOptions
     from r2morph.pipeline.pipeline import Pipeline
 
-__all__ = ["Binary", "MorphEngine", "Pipeline", "__version__"]
+__all__ = ["Binary", "EngineRunOptions", "MorphEngine", "Pipeline", "__version__"]
 
 
 def __getattr__(name: str) -> Any:

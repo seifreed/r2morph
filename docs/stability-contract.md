@@ -9,7 +9,7 @@ claim that 1.0 criteria have already been met.
 The package root is the supported import surface:
 
 ```python
-from r2morph import Binary, MorphEngine, Pipeline
+from r2morph import Binary, EngineRunOptions, MorphEngine, Pipeline
 ```
 
 `r2morph.__all__` and the behavior of those exported classes are covered by
@@ -17,6 +17,10 @@ from r2morph import Binary, MorphEngine, Pipeline
 against the installed wheel on Linux and in the cross-platform package smoke
 job. Modules not exported by the package root remain implementation details
 unless a later version explicitly promotes them here.
+
+`EngineRunOptions` is the supported argument to `MorphEngine.run`. Results are
+plain dictionaries; run options and result fields are covered by the same
+installed-package contract and engine-run tests.
 
 ## CLI
 
