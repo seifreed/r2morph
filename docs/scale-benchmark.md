@@ -115,6 +115,6 @@ Representative corpus measurements are still pending, so this workflow does
 not establish 1.0 scale readiness until a complete run passes and its report is
 published in the readiness evidence ledger.
 
-When building the default corpus, the workflow adds Ubuntu's system pkg-config
-directories while preserving paths supplied by Python setup; this lets FFmpeg
-find the installed static codec development libraries.
+The large FFmpeg build statically links GPL-enabled x264, VPX, and AOM codec
+libraries. It omits x265 and dav1d because their static pkg-config metadata
+requires system libraries that Ubuntu 24.04 does not provide in static form.

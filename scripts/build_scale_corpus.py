@@ -138,7 +138,6 @@ def _build(source: dict[str, Any], checkout: Path, binary_dir: Path) -> Path:
             "--disable-ffprobe",
             "--enable-gpl",
             "--enable-libx264",
-            "--enable-libx265",
             "--enable-libvpx",
             "--enable-libaom",
             "--enable-static",
