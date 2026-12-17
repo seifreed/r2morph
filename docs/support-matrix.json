@@ -189,62 +189,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ]
     },
@@ -780,62 +792,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ]
     },
@@ -996,62 +1020,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ]
     },
@@ -1281,62 +1317,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ]
     },
@@ -1516,62 +1564,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ],
       "notes": [
@@ -1734,62 +1794,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ]
     },
@@ -1958,12 +2030,14 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
@@ -1975,52 +2049,62 @@
             "tests/integration/test_control_flow_flattening_elf_arm64.py::test_elf_arm64_cff_partial_write_restores_full_image",
             "tests/integration/test_control_flow_flattening_elf_arm64.py::test_elf_arm64_cff_validation_rejection_restores_full_image",
             "tests/integration/test_control_flow_flattening_elf_arm64.py::test_elf_arm64_cff_validation_exception_restores_full_image"
-          ]
+          ],
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ]
     },
@@ -2192,62 +2276,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ],
       "notes": [
@@ -2439,62 +2535,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ],
       "notes": [
@@ -2661,62 +2769,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ],
       "notes": [
@@ -2892,62 +3012,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ],
       "notes": [
@@ -3143,62 +3275,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ],
       "notes": [
@@ -3362,62 +3506,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ]
     },
@@ -3589,62 +3745,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ]
     },
@@ -3814,62 +3982,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ]
     },
@@ -4100,42 +4280,50 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
@@ -4151,22 +4339,26 @@
             "tests/unit/test_api_hashing_macho_i386_transaction.py::test_macho_i386_apply_rolls_back_when_validation_rejects_or_raises[reject]",
             "tests/unit/test_api_hashing_macho_i386_transaction.py::test_macho_i386_apply_rolls_back_when_validation_rejects_or_raises[raise]",
             "tests/unit/test_api_hashing_macho_i386_transaction.py::test_macho_i386_apply_aborts_when_partial_write_rollback_cannot_be_verified"
-          ]
+          ],
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ],
       "notes": [
@@ -4369,62 +4561,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ],
       "notes": [
@@ -4675,62 +4879,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ]
     },
@@ -4935,62 +5151,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ],
       "notes": [
@@ -5157,62 +5385,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ]
     },
@@ -5573,62 +5813,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ],
       "notes": [
@@ -5828,62 +6080,74 @@
         {
           "format": "ELF",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "native-validated"
         },
         {
           "format": "ELF",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86-64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "x86",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "PE",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "Mach-O",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "AArch64",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         },
         {
           "format": "ELF",
           "architecture": "ARM",
-          "support_status": "supported"
+          "support_status": "supported",
+          "validation_level": "fixture-validated"
         }
       ],
       "notes": [
@@ -6362,6 +6626,10 @@
       "unclaimed_cells": 0,
       "target_support_status_counts": {
         "supported": 264
+      },
+      "validation_level_counts": {
+        "fixture-validated": 242,
+        "native-validated": 22
       },
       "evidenced_cells": 264,
       "not_supported_cells": 0,
@@ -7074,6 +7342,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_protection_maturity_baseline.py::test_nop_insertion_fixture_records_a_semantic_mutation"
@@ -7085,6 +7354,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_nop_insertion_preserves_native_exit_code",
@@ -7102,6 +7372,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm64_native.py::test_elf_arm64_nop_insertion_preserves_native_exit_code",
@@ -7117,6 +7388,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_nop_insertion_preserves_emulated_exit_code",
@@ -7131,6 +7403,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_x86_64_nop_native.py::test_native_pe_x86_64_nop_preserves_execution_and_exact_recorded_write[0]",
@@ -7147,6 +7420,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution[0]",
@@ -7161,6 +7435,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_nop_insertion.py::test_pe_arm64_nop_insertion_mutates_code_and_preserves_image_structure",
@@ -7181,6 +7456,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm32_nop_insertion.py::test_pe_arm32_nop_insertion_mutates_thumb_code_and_preserves_image",
@@ -7195,6 +7471,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_nop_insertion_preserves_native_exit_code",
@@ -7211,6 +7488,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_nop_insertion.py::test_macho_x86_nop_insertion_mutates_object_code_without_changing_layout",
@@ -7228,6 +7506,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_mutation_nop_insertion_arm64.py::test_nop_insertion_arm64_preserves_native_output",
@@ -7242,6 +7521,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm32_nop_insertion.py::test_macho_arm32_nop_insertion_mutates_object_code_without_changing_layout",
@@ -7258,6 +7538,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_real_mutations.py::TestRealMutations::test_instruction_substitution_real_mutates_and_preserves_native_result",
@@ -7277,6 +7558,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_substitution_preserves_native_exit_code",
@@ -7657,6 +7939,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_substitution_preserves_native_exit_code",
@@ -7671,6 +7954,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_instruction_substitution_preserves_emulated_exit_code",
@@ -7690,6 +7974,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_instruction_substitution_pe_x86_64_preserves_native_execution",
@@ -7705,6 +7990,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_tier1_pe_x86_pass_preserves_native_observables[instruction-substitution]",
@@ -7720,6 +8006,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_instruction_substitution.py::test_pe_arm64_instruction_substitution_preserves_native_exit_code",
@@ -7734,6 +8021,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm32_instruction_substitution_thumb.py::test_pe_arm32_instruction_substitution_replaces_only_thumb_nop",
@@ -7749,6 +8037,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_instruction_substitution_preserves_native_observables",
@@ -7763,6 +8052,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_instruction_substitution.py::test_macho_x86_instruction_substitution_mutates_one_object_instruction",
@@ -7778,6 +8068,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_substitution_arm64_preserves_native_output",
@@ -7793,6 +8084,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm32_instruction_substitution.py::test_macho_arm32_instruction_substitution_mutates_one_object_instruction",
@@ -7808,6 +8100,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_protection_maturity_baseline.py::test_register_substitution_preserves_pie_live_in_arguments"
@@ -7819,6 +8112,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_register_substitution_preserves_native_exit_code",
@@ -7832,6 +8126,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_register_substitution_elf_arm64.py::test_elf_arm64_register_substitution_preserves_carry_and_multiple_inputs",
@@ -7846,6 +8141,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_register_substitution_preserves_emulated_exit_code",
@@ -7865,6 +8161,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_x86_64_register_substitution.py::test_pe_x86_64_register_substitution_preserves_live_flags_and_optimized_output",
@@ -7879,6 +8176,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_tier1_pe_x86_pass_preserves_native_observables[register-substitution]",
@@ -7894,6 +8192,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_register_substitution.py::test_pe_arm64_register_substitution_mutates_code_and_preserves_image_structure",
@@ -7910,6 +8209,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm32_register_substitution_thumb.py::test_pe_arm32_register_substitution_renames_only_local_thumb_register",
@@ -7925,6 +8225,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_register_substitution_preserves_native_observables",
@@ -7940,6 +8241,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_register_substitution.py::test_macho_x86_register_substitution_mutates_one_object_instruction",
@@ -7955,6 +8257,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_mutation_register_substitution_arm64.py::test_register_substitution_arm64_preserves_generated_native_execution",
@@ -7969,6 +8272,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm32_register_substitution.py::test_macho_arm32_register_substitution_mutates_one_object_instruction",
@@ -7984,6 +8288,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_mutations_comprehensive_real.py::TestMutationsComprehensiveReal::test_instruction_expansion_elf_x86_64_preserves_native_exit_code",
@@ -8018,6 +8323,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_instruction_expansion_preserves_native_exit_code",
@@ -8037,6 +8343,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm64_native.py::test_elf_arm64_instruction_expansion_preserves_native_exit_code",
@@ -8068,6 +8375,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_instruction_expansion_preserves_emulated_exit_code",
@@ -8108,6 +8416,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_x86_64_instruction_expansion.py::test_pe_x86_64_instruction_expansion_preserves_native_output",
@@ -8122,6 +8431,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_x86_instruction_expansion.py::test_pe_x86_instruction_expansion_preserves_native_output",
@@ -8136,6 +8446,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_instruction_expansion.py::test_pe_arm64_instruction_expansion_rewrites_one_equivalent_instruction",
@@ -8151,6 +8462,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm32_instruction_expansion_thumb.py::test_pe_arm32_instruction_expansion_preserves_thumb2_registers_and_flags",
@@ -8168,6 +8480,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_mutations_x86_compiled_binary.py::test_x86_instruction_expansion_and_register_substitution_real",
@@ -8185,6 +8498,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_instruction_expansion.py::test_macho_x86_instruction_expansion_preserves_defined_flags_and_branch",
@@ -8201,6 +8515,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_mutation_nop_insertion_arm64.py::test_instruction_expansion_arm64_preserves_native_output",
@@ -8215,6 +8530,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm32_instruction_expansion.py::test_macho_arm32_instruction_expansion_mutates_one_object_instruction",
@@ -8231,6 +8547,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_block_reordering_elf_x86_64_native.py::test_elf_x86_64_block_reordering_preserves_native_branch_outcomes",
@@ -8243,6 +8560,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_block_reordering_preserves_execution",
@@ -8257,6 +8575,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_block_reordering_elf_aarch64.py::test_elf_aarch64_block_reordering_preserves_full_emulated_state",
@@ -8274,6 +8593,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_block_reordering_elf_arm32_a32.py::test_elf_arm32_a32_reordering_preserves_full_emulated_state",
@@ -8292,6 +8612,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_64_block_reordering_preserves_native_observables",
@@ -8306,6 +8627,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_block_reordering_pe_real.py::test_pe_x86_block_reordering_preserves_native_observables",
@@ -8320,6 +8642,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_block_reordering_pe_arm64.py::test_pe_arm64_block_reordering_preserves_full_observables",
@@ -8338,6 +8661,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_block_reordering_pe_armnt_thumb.py::test_pe_armnt_thumb_block_reordering_preserves_emulated_state",
@@ -8356,6 +8680,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_block_reordering_preserves_native_observables",
@@ -8370,6 +8695,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_block_reordering.py::test_macho_x86_block_reordering_preserves_emulated_observables",
@@ -8384,6 +8710,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_block_reordering_macho_aarch64.py::test_macho_aarch64_block_reordering_mutates_real_function_and_preserves_full_state",
@@ -8400,6 +8727,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_block_reordering_macho_arm32.py::test_macho_arm32_block_reordering_preserves_emulated_state",
@@ -8416,6 +8744,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_protection_maturity_baseline.py::test_dead_code_injection_fixture_records_a_semantic_mutation",
@@ -8429,6 +8758,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_dead_code_injection_preserves_native_exit_code",
@@ -8442,6 +8772,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm64_native.py::test_elf_arm64_dead_code_injection_preserves_native_exit_code",
@@ -8456,6 +8787,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_dead_code_injection_preserves_emulated_exit_code",
@@ -8476,6 +8808,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_dead_code_injection_pe_x86_64_native.py::test_pe_x86_64_dead_code_injection_replaces_padding_and_preserves_output",
@@ -8489,6 +8822,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_dead_code_injection_pe_x86_native.py::test_pe_x86_dead_code_injection_replaces_padding_and_preserves_output",
@@ -8502,6 +8836,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_dead_code_injection.py::test_pe_arm64_dead_code_injection_replaces_only_pinned_nop_padding",
@@ -8517,6 +8852,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm32_dead_code_injection.py::test_pe_arm32_dead_code_injection_replaces_only_pinned_thumb_nop",
@@ -8533,6 +8869,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_dead_code.py::test_macho_x86_64_dead_code_injection_preserves_native_observables",
@@ -8549,6 +8886,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_dead_code_injection.py::test_macho_x86_dead_code_injection_replaces_only_object_padding",
@@ -8564,6 +8902,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm64_dead_code.py::test_macho_arm64_dead_code_injection_preserves_native_observables",
@@ -8578,6 +8917,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm32_dead_code_injection.py::test_macho_arm32_dead_code_injection_replaces_one_nop_object_instruction",
@@ -8594,6 +8934,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_protection_maturity_baseline.py::test_control_flow_flattening_fixture_records_a_semantic_mutation",
@@ -8606,6 +8947,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_control_flow_flattening_preserves_exit_code",
@@ -8620,6 +8962,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_control_flow_flattening_elf_arm64.py::test_arm64_cff_nop_sled_preserves_function_semantics",
@@ -8635,6 +8978,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_control_flow_flattening_elf_arm32_a32.py::test_elf_arm32_a32_control_flow_flattening_preserves_emulated_state",
@@ -8655,6 +8999,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_64_preserves_native_observables",
@@ -8669,6 +9014,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_preserves_native_observables",
@@ -8683,6 +9029,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_control_flow_flattening_pe_arm64.py::test_pe_arm64_control_flow_flattening_preserves_function_semantics",
@@ -8698,6 +9045,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_control_flow_flattening_pe_armnt_thumb.py::test_pe_armnt_thumb_control_flow_flattening_preserves_emulated_observables",
@@ -8713,6 +9061,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_control_flow_flattening_preserves_native_observables",
@@ -8727,6 +9076,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_control_flow_flattening.py::test_macho_x86_control_flow_flattening_preserves_emulated_observables",
@@ -8741,6 +9091,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm64_control_flow_flattening.py::test_macho_arm64_cff_nop_sled_preserves_native_observables",
@@ -8756,6 +9107,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_control_flow_flattening_macho_arm32_a32.py::test_macho_arm32_a32_control_flow_flattening_preserves_emulated_state",
@@ -8772,6 +9124,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_opaque_predicates_elf_x86_64.py::test_elf_x86_64_opaque_predicate_mutation_preserves_native_observables",
@@ -8784,6 +9137,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_opaque_predicates_preserve_exit_code",
@@ -8798,6 +9152,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_opaque_predicates_elf_arm64.py::test_elf_arm64_opaque_predicate_preserves_emulated_state_and_bounds_writes",
@@ -8814,6 +9169,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_opaque_predicates_elf_arm32_a32.py::test_elf_arm32_a32_opaque_predicate_preserves_full_emulated_state",
@@ -8832,6 +9188,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_opaque_predicates_pe_x86_64_preserves_native_observables",
@@ -8846,6 +9203,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_opaque_predicates_pe_x86_preserves_native_observables",
@@ -8860,6 +9218,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_opaque_predicates.py::test_pe_arm64_opaque_predicates_preserve_emulated_observables",
@@ -8875,6 +9234,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_armnt_thumb_opaque_predicates.py::test_pe_armnt_thumb_opaque_predicate_preserves_emulated_observables",
@@ -8893,6 +9253,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_opaque_predicates_preserves_native_observables",
@@ -8907,6 +9268,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_opaque_predicates.py::test_macho_x86_opaque_predicates_preserve_emulated_observables",
@@ -8922,6 +9284,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm64_opaque_predicates.py::test_macho_arm64_opaque_predicates_preserve_emulated_observables",
@@ -8938,6 +9301,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm32_opaque_predicates.py::test_macho_arm32_a32_opaque_predicate_preserves_emulated_observables",
@@ -8955,6 +9319,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_generic_isa_real.py::test_virtualized_compiler_generated_isa_mix_preserves_native_result[gcc-o2]"
@@ -8966,6 +9331,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
@@ -8982,6 +9348,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_elf_aarch64.py::test_public_elf64_aarch64_virtualization_preserves_unicorn_state",
@@ -8999,6 +9366,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_elf_arm32_a32.py::test_elf_arm32_a32_vm_preview_preserves_leaf_semantics_under_unicorn",
@@ -9013,6 +9381,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_pe_x64_preview.py::test_fixed_base_pe_x64_straight_line_preview_preserves_semantics",
@@ -9033,6 +9402,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
@@ -9054,6 +9424,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_aarch64_targets.py::test_generated_arm64_loader_candidate_installs_and_executes[PE]",
@@ -9069,6 +9440,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_pe_armnt_thumb.py::test_public_pass_virtualizes_only_complete_fixed_base_armnt_function",
@@ -9088,6 +9460,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_macho_x64_preview.py::test_fixed_image_macho_x64_preview_preserves_abi_observables_and_limits_writes",
@@ -9109,6 +9482,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_x86_32_backend.py::test_public_pass_proves_and_virtualizes_complete_ia32_function",
@@ -9130,6 +9504,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_aarch64_targets.py::test_generated_arm64_loader_candidate_installs_and_executes[Mach-O]",
@@ -9145,6 +9520,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_virtualization_macho_arm32_a32.py::test_public_preview_preserves_a32_leaf_semantics_under_unicorn",
@@ -9163,6 +9539,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_protection_maturity_baseline.py::test_static_anti_disassembly_campaign_produces_evidence",
@@ -9175,6 +9552,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_anti_disassembly_preserves_exit_code",
@@ -9189,6 +9567,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_anti_disassembly_elf_arm64.py::test_elf_arm64_anti_disassembly_preserves_full_state",
@@ -9206,6 +9585,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_anti_disassembly_elf_arm32_a32.py::test_elf_arm32_a32_anti_disassembly_preserves_full_state",
@@ -9228,6 +9608,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_64_preserves_native_result",
@@ -9241,6 +9622,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_anti_disassembly_pe_x86_preserves_native_result",
@@ -9254,6 +9636,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_anti_disassembly_pe_arm64.py::test_pe_arm64_anti_disassembly_preserves_full_state",
@@ -9269,6 +9652,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_anti_disassembly_pe_armnt_thumb.py::test_pe_armnt_thumb_anti_disassembly_preserves_emulated_state",
@@ -9285,6 +9669,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_anti_disassembly_preserves_native_observables",
@@ -9301,6 +9686,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_anti_disassembly.py::test_macho_x86_anti_disassembly_mutates_nop_padding_in_object",
@@ -9315,6 +9701,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm64_anti_disassembly_native.py::test_macho_arm64_anti_disassembly_preserves_native_output",
@@ -9329,6 +9716,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_anti_disassembly_macho_arm32_a32.py::test_macho_arm32_a32_anti_disassembly_preserves_full_state",
@@ -9347,6 +9735,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_data_flow_mutation_elf_x86_64.py::test_elf_x86_64_data_flow_mutates_dead_register_and_preserves_execution",
@@ -9359,6 +9748,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_data_flow_mutation_preserves_execution",
@@ -9373,6 +9763,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_data_flow_mutation_elf_arm64.py::test_elf_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
@@ -9388,6 +9779,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_data_flow_mutation_elf_arm32_a32.py::test_elf_arm32_a32_data_flow_mutates_only_supported_leaf_and_preserves_abi",
@@ -9408,6 +9800,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_data_flow_mutation_pe_x86_64.py::test_pe_x86_64_data_flow_mutates_dead_register_and_preserves_native_output",
@@ -9421,6 +9814,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_data_flow_mutation_pe_x86_preserves_native_observables",
@@ -9436,6 +9830,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_data_flow_mutation_pe_arm64.py::test_pe_arm64_data_flow_mutates_only_supported_leaf_and_preserves_semantics",
@@ -9450,6 +9845,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_data_flow_mutation_pe_arm32_thumb.py::test_pe_armnt_thumb_data_flow_mutates_only_supported_leaf_and_preserves_abi",
@@ -9466,6 +9862,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_data_flow_mutation_preserves_native_observables",
@@ -9482,6 +9879,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_data_flow_mutation.py::test_macho_x86_data_flow_mutation_preserves_emulated_observables",
@@ -9497,6 +9895,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm64_data_flow_mutation.py::test_macho_arm64_data_flow_mutation_preserves_native_observables",
@@ -9511,6 +9910,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_data_flow_mutation_macho_arm32_a32.py::test_macho_arm32_a32_data_flow_mutates_supported_leaf_and_preserves_abi",
@@ -9527,6 +9927,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_short_jump_patching_elf_x86_64.py::test_elf_x86_64_short_jump_patching_preserves_native_branch_and_flags",
@@ -9539,6 +9940,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_short_jump_patching_preserves_flags_and_exit_code",
@@ -9552,6 +9954,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_short_jump_patching_elf_aarch64.py::test_elf_aarch64_file_offset_accepts_both_radare2_address_forms",
@@ -9569,6 +9972,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_short_jump_patching_elf_arm32_a32.py::test_elf_arm32_a32_short_jump_patch_preserves_condition_and_state",
@@ -9589,6 +9993,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_64_preserves_flags",
@@ -9602,6 +10007,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_short_jump_patching_pe_x86_preserves_flags",
@@ -9615,6 +10021,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_short_jump_patching_pe_arm64.py::test_pe_arm64_short_jump_patching_preserves_native_result[zero]",
@@ -9632,6 +10039,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_short_jump_patching_pe_armnt_thumb.py::test_pe_armnt_thumb_short_jump_patch_preserves_execution_and_image_identity",
@@ -9651,6 +10059,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_short_jump_patching_preserves_flags",
@@ -9665,6 +10074,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_short_jump_patching.py::test_macho_x86_short_jump_patching_preserves_count_zero_branch",
@@ -9681,6 +10091,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm64_short_jump_patching.py::test_macho_arm64_short_jump_patching_preserves_emulated_observables",
@@ -9697,6 +10108,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_short_jump_patching_macho_arm32_thumb.py::test_macho_arm32_thumb_short_jump_patch_preserves_execution_and_mode",
@@ -9719,6 +10131,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_protection_maturity_baseline.py::test_constant_unfolding_fixture_records_a_semantic_mutation"
@@ -9730,6 +10143,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_constant_unfolding_native_evidence.py::test_elf_x86_32_constant_unfolding_preserves_multiple_native_inputs",
@@ -9744,6 +10158,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_aarch64_constant_unfolding_native.py::test_elf_aarch64_constant_unfolding_preserves_native_outputs_across_values",
@@ -9758,6 +10173,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_constant_unfolding_zero_preserves_emulated_exit_code",
@@ -9774,6 +10190,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_x86_64_constant_unfolding.py::test_pe_x86_64_constant_unfolding_matches_native_outputs_across_values",
@@ -9787,6 +10204,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_x86_constant_unfolding.py::test_pe_x86_constant_unfolding_matches_native_outputs_across_values",
@@ -9800,6 +10218,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_constant_unfolding_native.py::test_pe_arm64_constant_unfolding_preserves_native_results_across_values",
@@ -9814,6 +10233,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_armnt_constant_unfolding_thumb.py::test_pe_armnt_constant_unfolding_preserves_thumb_register_and_flags",
@@ -9829,6 +10249,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_constant_unfolding.py::test_macho_x86_64_constant_unfolding_preserves_native_observables",
@@ -9849,6 +10270,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_constant_unfolding.py::test_macho_x86_constant_unfolding_mutates_one_object_instruction",
@@ -9864,6 +10286,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm64_constant_unfolding_native.py::test_macho_arm64_constant_unfolding_preserves_native_outputs_across_values",
@@ -9878,6 +10301,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm32_constant_unfolding.py::test_macho_arm32_constant_unfolding_mutates_one_object_instruction",
@@ -9895,6 +10319,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_mobility_elf_x86_64.py::test_elf_x86_64_code_mobility_preserves_native_result",
@@ -9908,6 +10333,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_code_mobility_preserves_execution",
@@ -9921,6 +10347,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_mobility_elf_arm64.py::test_elf_arm64_code_mobility_preserves_full_emulated_state",
@@ -9937,6 +10364,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_mobility_elf_arm32_a32.py::test_elf_arm32_a32_code_mobility_preserves_machine_state",
@@ -9961,6 +10389,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_code_mobility_pe_x86_64_preserves_native_observables",
@@ -9974,6 +10403,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_code_mobility_pe_x86_preserves_native_observables",
@@ -9987,6 +10417,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_mobility_pe_arm64.py::test_pe_arm64_code_mobility_preserves_emulated_state",
@@ -10002,6 +10433,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_mobility_pe_armnt_thumb.py::test_pe_armnt_thumb_code_mobility_moves_return_block_and_preserves_state",
@@ -10021,6 +10453,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_mobility_macho_x86_64_native.py::test_macho_x86_64_code_mobility_preserves_native_observables_and_signs",
@@ -10038,6 +10471,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_code_mobility.py::test_macho_x86_code_mobility_preserves_emulated_observables",
@@ -10052,6 +10486,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_mobility_macho_arm64.py::test_macho_arm64_code_mobility_preserves_emulated_state",
@@ -10069,6 +10504,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_code_mobility_macho_arm32.py::test_macho_arm32_code_mobility_preserves_emulated_state",
@@ -10087,6 +10523,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_function_outlining_elf_x86_64.py::test_elf_x86_64_function_outlining_preserves_native_result",
@@ -10099,6 +10536,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_function_outlining_preserves_execution",
@@ -10114,6 +10552,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_function_outlining_elf_aarch64.py::test_elf_aarch64_function_outlining_preserves_full_emulated_state",
@@ -10130,6 +10569,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_function_outlining_elf_arm32.py::test_elf_arm32_function_outlining_preserves_full_modeled_state",
@@ -10148,6 +10588,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_function_outlining_pe_x86_64_preserves_native_observables",
@@ -10161,6 +10602,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_function_outlining_pe_x86_preserves_native_observables",
@@ -10176,6 +10618,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_function_outlining_pe_arm64.py::test_pe_arm64_function_outlining_preserves_emulated_state",
@@ -10194,6 +10637,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_function_outlining_pe_armnt_thumb.py::test_pe_armnt_thumb_function_outlining_preserves_emulated_state",
@@ -10210,6 +10654,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_function_outlining_preserves_native_observables",
@@ -10225,6 +10670,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_function_outlining.py::test_macho_x86_function_outlining_preserves_emulated_observables",
@@ -10240,6 +10686,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_function_outlining_macho_arm64.py::test_macho_arm64_function_outlining_preserves_emulated_state",
@@ -10258,6 +10705,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_function_outlining_macho_arm32.py::test_macho_arm32_function_outlining_preserves_emulated_state",
@@ -10277,6 +10725,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_api_hashing_elf_x86_64.py::test_elf_x86_64_api_hashing_preserves_variadic_rax_argument"
@@ -10288,6 +10737,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_api_hashing_elf_x86_32.py::test_elf_x86_32_api_hashing_preserves_real_plt_import_observables",
@@ -10303,6 +10753,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_api_hashing_elf_aarch64.py::test_elf_aarch64_api_hashing_preserves_plt_observables_and_hash_marker",
@@ -10325,6 +10776,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_api_hashing_elf_arm32_a32.py::test_elf_arm32_a32_hash_dispatch_preserves_import_calls_and_arguments",
@@ -10348,6 +10800,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_api_hashing_pe_x86_64_preserves_native_execution",
@@ -10362,6 +10815,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_api_hashing_pe_x86_direct_iat.py::test_api_hashing_pe_x86_direct_iat_fallback_preserves_native_execution",
@@ -10398,6 +10852,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_api_hashing_pe_arm64.py::test_pe_arm64_api_hashing_mutation_preserves_observable_state",
@@ -10415,6 +10870,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_api_hashing_pe_armnt_thumb.py::test_pe_armnt_thumb_api_hashing_preserves_imported_call_observables"
@@ -10426,6 +10882,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_api_hashing_preserves_native_observables",
@@ -10441,6 +10898,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_api_hashing_macho_i386.py::test_macho_i386_api_hashing_preserves_import_observables",
@@ -10460,6 +10918,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm64_api_hashing.py::test_macho_arm64_api_hashing_preserves_native_observables",
@@ -10476,6 +10935,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_api_hashing_macho_arm32_a32.py::test_macho_arm32_a32_api_hash_dispatch_preserves_calls_and_selects_imports",
@@ -10499,6 +10959,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_polymorphic_engine_real.py::test_elf_x86_64_import_obfuscation_preserves_native_output",
@@ -10511,6 +10972,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_import_obfuscation_elf_x86_32.py::test_elf_x86_32_import_obfuscation_preserves_real_plt_import_observables",
@@ -10526,6 +10988,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_import_obfuscation_elf_aarch64.py::test_elf_aarch64_import_obfuscation_preserves_plt_behavior",
@@ -10545,6 +11008,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_import_obfuscation_elf_arm32.py::test_elf_arm32_import_obfuscation_preserves_emulated_call",
@@ -10563,6 +11027,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_64_preserves_native_output",
@@ -10576,6 +11041,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_import_obfuscation_pe_x86_preserves_native_output",
@@ -10589,6 +11055,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_import_obfuscation_pe_arm64.py::test_pe_arm64_import_obfuscation_preserves_emulated_state",
@@ -10609,6 +11076,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_import_obfuscation_pe_armnt_thumb.py::test_pe_armnt_thumb_import_obfuscation_preserves_emulated_call",
@@ -10629,6 +11097,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_import_obfuscation.py::test_macho_x86_64_import_obfuscation_preserves_rosetta_observables",
@@ -10646,6 +11115,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_import_obfuscation_macho_i386.py::test_synthetic_macho_i386_import_obfuscation_preserves_emulated_call_without_dyld",
@@ -10669,6 +11139,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_import_obfuscation_macho_arm64.py::test_macho_arm64_import_obfuscation_preserves_native_import_call",
@@ -10686,6 +11157,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_import_obfuscation_macho_arm32_a32.py::test_arm32_macho_executable_check_reads_header_from_file_not_r2_address_zero",
@@ -10711,6 +11183,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_native.py::test_elf_x86_64_self_modifying_code_preserves_native_exit_code",
@@ -10723,6 +11196,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_self_modifying_code_preserves_native_exit_code",
@@ -10736,6 +11210,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_elf_aarch64.py::test_elf_aarch64_self_modifying_code_mutates_and_preserves_exit_code",
@@ -10758,6 +11233,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_elf_arm32_a32.py::test_elf_arm32_a32_self_modifying_code_decrypts_with_wx_and_preserves_state",
@@ -10775,6 +11251,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_native.py::test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds",
@@ -10788,6 +11265,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_native.py::test_pe_x86_self_modifying_code_preserves_native_result",
@@ -10801,6 +11279,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_pe_arm64.py::test_pe_arm64_self_modifying_code_executes_equivalently_at_preferred_and_rebased_bases",
@@ -10821,6 +11300,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_pe_armnt_thumb.py::test_pe_armnt_thumb_self_modification_preserves_execution_and_page_protection",
@@ -10839,6 +11319,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_macho_x86_64.py::test_macho_x86_64_decrypt_stub_normalizes_radare2_address_domains",
@@ -10865,6 +11346,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_macho_i386.py::test_synthetic_macho_i386_preview_preserves_semantics_and_models_mprotect",
@@ -10892,6 +11374,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_macho_arm64.py::test_macho_arm64_rva_normalization_accepts_relative_and_preferred_addresses[1260]",
@@ -10928,6 +11411,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_self_modifying_code_macho_arm32.py::test_macho_arm32_runtime_bias_resolves_both_radare2_address_domains[1056-4096]",
@@ -10964,6 +11448,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_elf_x86_64.py::test_elf_x86_64_stack_strings_mutates_and_preserves_native_observables",
@@ -10976,6 +11461,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_stack_strings_preserves_exit_code",
@@ -10996,6 +11482,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_elf_arm64.py::test_elf_arm64_stack_strings_preserves_exit_code_and_hides_string[xor_single]",
@@ -11014,6 +11501,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_elf_arm32.py::test_elf_arm32_a32_stack_strings_rewrites_literal_call_and_preserves_state",
@@ -11032,6 +11520,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_pe_x86_64_native.py::test_native_pe_x86_64_stack_strings_preserves_execution_and_removes_literal",
@@ -11047,6 +11536,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_stack_strings_pe_x86_preserves_native_result",
@@ -11062,6 +11552,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_pe_arm64.py::test_pe_arm64_stack_strings_mutates_secret_and_preserves_emulated_result",
@@ -11082,6 +11573,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_pe_armnt_thumb.py::test_pe_armnt_thumb_stack_strings_mutates_and_preserves_execution",
@@ -11097,6 +11589,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_stack_strings_preserves_native_observables",
@@ -11114,6 +11607,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_stack_strings.py::test_macho_x86_stack_strings_preserves_emulated_observables",
@@ -11134,6 +11628,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_macho_arm64.py::test_macho_arm64_stack_strings_mutates_literal_and_preserves_emulated_result",
@@ -11155,6 +11650,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_stack_strings_macho_arm32_a32.py::test_macho_arm32_a32_recognizer_rejects_thumb_encodings",
@@ -11177,6 +11673,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_64_string_obfuscation.py::test_elf_x86_64_string_obfuscation_preserves_native_exit_code_and_hides_unreferenced_string",
@@ -11189,6 +11686,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_string_obfuscation_preserves_native_exit_code",
@@ -11203,6 +11701,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm64_native.py::test_elf_arm64_string_obfuscation_preserves_emulated_exit_code",
@@ -11219,6 +11718,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_arm32_native.py::test_elf_arm32_string_obfuscation_preserves_emulated_exit_code",
@@ -11233,6 +11733,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_x86_64_preserves_native_execution",
@@ -11248,6 +11749,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_string_obfuscation_pe_x86_preserves_native_execution",
@@ -11263,6 +11765,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm64_string_obfuscation_mutates_only_unreferenced_data",
@@ -11278,6 +11781,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pe_arm64_string_obfuscation.py::test_pe_arm32_string_obfuscation_mutates_only_unreferenced_data",
@@ -11293,6 +11797,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_string_obfuscation_preserves_native_observables",
@@ -11308,6 +11813,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_32bit_string_obfuscation.py::test_macho_x86_string_obfuscation_mutates_unreferenced_object_data",
@@ -11323,6 +11829,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm64_string_obfuscation.py::test_macho_arm64_string_obfuscation_preserves_native_observables",
@@ -11337,6 +11844,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_32bit_string_obfuscation.py::test_macho_arm32_string_obfuscation_mutates_unreferenced_object_data",
@@ -11352,6 +11860,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_protection_maturity_baseline.py::test_pattern_substitution_fixture_records_a_semantic_mutation",
@@ -11567,6 +12076,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_pattern_substitution_preserves_execution",
@@ -11581,6 +12091,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pattern_substitution_elf_arm64.py::test_elf_arm64_pattern_substitution_rewrites_zero_move_and_preserves_results",
@@ -11596,6 +12107,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pattern_substitution_elf_arm32.py::test_elf_arm32_a32_pattern_substitution_preserves_flags_and_execution",
@@ -11610,6 +12122,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_pattern_substitution_pe_x86_64_preserves_native_observables",
@@ -11624,6 +12137,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_pattern_substitution_pe_x86_preserves_native_observables",
@@ -11638,6 +12152,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pattern_substitution_pe_arm64.py::test_pe_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
@@ -11652,6 +12167,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pattern_substitution_pe_armnt_thumb.py::test_pe_armnt_thumb_pattern_substitution_preserves_flags_and_execution",
@@ -11667,6 +12183,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_pattern_substitution_preserves_native_observables",
@@ -11682,6 +12199,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_pattern_substitution.py::test_macho_x86_pattern_substitution_mutates_one_object_instruction",
@@ -11696,6 +12214,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pattern_substitution_macho_arm64.py::test_macho_arm64_pattern_substitution_rewrites_zero_move_and_preserves_state",
@@ -11711,6 +12230,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_pattern_substitution_macho_arm32.py::test_macho_arm32_a32_pattern_substitution_preserves_flags_and_execution",
@@ -11727,6 +12247,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "native-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_polymorphic_engine_elf_x86_64_rollback.py::test_elf_x86_64_polymorphic_engine_rolls_back_a_failed_subpass"
@@ -11738,6 +12259,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_elf_x86_32_native.py::test_elf_x86_32_polymorphic_engine_preserves_execution",
@@ -11752,6 +12274,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_polymorphic_engine_elf_aarch64.py::test_elf_aarch64_polymorphic_engine_pattern_profile_preserves_observables",
@@ -11766,6 +12289,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_polymorphic_engine_elf_arm32.py::test_elf_arm32_polymorphic_engine_pattern_profile_preserves_a32_observables",
@@ -11781,6 +12305,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_polymorphic_engine_pe_x86_64_native.py::test_native_pe_x86_64_polymorphic_engine_preserves_execution",
@@ -11795,6 +12320,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_nop_insertion_pe_real.py::test_polymorphic_engine_pe_x86_preserves_native_execution",
@@ -11810,6 +12336,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_polymorphic_engine_pe_arm64.py::test_pe_arm64_polymorphic_engine_pattern_profile_preserves_observables",
@@ -11825,6 +12352,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_polymorphic_engine_pe_armnt_thumb.py::test_pe_armnt_thumb_polymorphic_engine_pattern_profile_preserves_observables",
@@ -11840,6 +12368,7 @@
         "architecture": "x86-64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_64_native.py::test_macho_x86_64_polymorphic_engine_preserves_native_observables",
@@ -11854,6 +12383,7 @@
         "architecture": "x86",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_x86_polymorphic_engine.py::test_macho_x86_polymorphic_engine_substitution_profile_preserves_observables",
@@ -11868,6 +12398,7 @@
         "architecture": "AArch64",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm64_polymorphic_engine.py::test_macho_arm64_polymorphic_engine_pattern_profile_preserves_observables",
@@ -11883,6 +12414,7 @@
         "architecture": "ARM",
         "declared_support": true,
         "support_status": "supported",
+        "validation_level": "fixture-validated",
         "status": "evidenced",
         "evidence": [
           "tests/integration/test_macho_arm32_polymorphic_engine.py::test_macho_arm32_polymorphic_engine_pattern_profile_preserves_observables",

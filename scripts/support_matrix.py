@@ -239,6 +239,13 @@ _NATIVE_EVIDENCE_PROFILES = {
 }
 FULL_EVIDENCE_PERCENT = 100.0
 _TARGET_SUPPORT_STATUSES = {"supported", "preview", "experimental"}
+_VALIDATION_LEVELS = {
+    "experimental",
+    "fixture-validated",
+    "emulation-validated",
+    "native-validated",
+    "production-supported",
+}
 
 
 def _add_count(counts: dict[str, int], value: str) -> None:
@@ -733,13 +740,14 @@ def _validated_target_support_cell(
     formats: tuple[str, ...],
     architectures: tuple[str, ...],
     official_target: tuple[object, object],
-) -> tuple[tuple[str, str], str]:
-    """Validate one exact support cell and return its normalized key and status."""
+) -> tuple[tuple[str, str], str, str]:
+    """Validate one exact support cell and return its key, status, and evidence level."""
     if not isinstance(cell, dict):
         raise ValueError(f"invalid target cell for pass {mutation_pass.get('name')}")
     binary_format = cell.get("format")
     architecture = cell.get("architecture")
     support_status = cell.get("support_status")
+    validation_level = cell.get("validation_level")
     if not isinstance(binary_format, str) or not binary_format or not isinstance(architecture, str) or not architecture:
         raise ValueError(f"invalid target cell for pass {mutation_pass.get('name')}")
     target = (binary_format, architecture)
@@ -747,12 +755,14 @@ def _validated_target_support_cell(
         raise ValueError(f"target cell is outside declared dimensions for pass {mutation_pass.get('name')}: {target}")
     if support_status not in _TARGET_SUPPORT_STATUSES:
         raise ValueError(f"invalid target support status for pass {mutation_pass.get('name')}: {target}")
+    if validation_level not in _VALIDATION_LEVELS:
+        raise ValueError(f"invalid target validation level for pass {mutation_pass.get('name')}: {target}")
     is_official = (binary_format, architecture) == official_target
     if is_official:
         expected_status = "supported" if mutation_pass.get("stability") == "tier-1" else "experimental"
         if support_status != expected_status:
             raise ValueError(f"official target status must match pass stability: {mutation_pass.get('name')}")
-    return target, support_status
+    return target, support_status, validation_level
 
 
 def _target_support_statuses(
@@ -761,14 +771,14 @@ def _target_support_statuses(
     architectures: tuple[str, ...],
     official_format: object,
     official_architecture: object,
-) -> dict[tuple[str, str], str]:
+) -> dict[tuple[str, str], tuple[str, str]]:
     """Load explicit format-architecture support without forming a product."""
-    statuses: dict[tuple[str, str], str] = {}
+    statuses: dict[tuple[str, str], tuple[str, str]] = {}
     target_cells = mutation_pass.get("target_cells")
     if not isinstance(target_cells, list) or not target_cells:
         raise ValueError(f"pass needs explicit target_cells: {mutation_pass.get('name')}")
     for cell in target_cells:
-        target, support_status = _validated_target_support_cell(
+        target, support_status, validation_level = _validated_target_support_cell(
             cell,
             mutation_pass,
             formats,
@@ -777,7 +787,7 @@ def _target_support_statuses(
         )
         if target in statuses:
             raise ValueError(f"duplicate target cell for pass {mutation_pass.get('name')}: {target}")
-        statuses[target] = support_status
+        statuses[target] = (support_status, validation_level)
 
     expected_formats = {binary_format for binary_format, _architecture in statuses}
     expected_architectures = {architecture for _format, architecture in statuses}
@@ -789,6 +799,15 @@ def _target_support_statuses(
     if not evidence_targets.issubset(statuses):
         raise ValueError(f"evidence cell is not a declared target for pass {mutation_pass.get('name')}")
     return statuses
+
+
+def _validation_level_counts(cells: list[dict[str, Any]]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for cell in cells:
+        level = cell["validation_level"]
+        if isinstance(level, str):
+            counts[level] = counts.get(level, 0) + 1
+    return dict(sorted(counts.items()))
 
 
 def build_matrix(document: dict[str, Any]) -> dict[str, Any]:
@@ -816,7 +835,8 @@ def build_matrix(document: dict[str, Any]) -> dict[str, Any]:
         for binary_format in formats:
             for architecture in architectures:
                 target = (binary_format, architecture)
-                support_status = target_statuses.get(target)
+                declared_target = target_statuses.get(target)
+                support_status, validation_level = declared_target if declared_target else (None, None)
                 declared_support = support_status is not None
                 cell_is_evidenced = target in evidence_cells
                 references = evidence_cells.get(target, [])
@@ -832,6 +852,7 @@ def build_matrix(document: dict[str, Any]) -> dict[str, Any]:
                         "architecture": architecture,
                         "declared_support": declared_support,
                         "support_status": support_status,
+                        "validation_level": validation_level,
                         "status": "evidenced" if cell_is_evidenced else "not-supported",
                         "evidence": references if cell_is_evidenced else [],
                     }
@@ -892,6 +913,7 @@ def build_matrix(document: dict[str, Any]) -> dict[str, Any]:
             "declared_support_cells": declared_support_cells,
             "unclaimed_cells": len(cells) - declared_support_cells,
             "target_support_status_counts": dict(sorted(target_support_status_counts.items())),
+            "validation_level_counts": _validation_level_counts(cells),
             "evidenced_cells": evidenced,
             "not_supported_cells": len(cells) - evidenced,
             "official_evidenced_cells": official_evidenced,

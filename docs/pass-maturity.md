@@ -14,12 +14,31 @@ measurements remain informational, do not establish general resistance to
 professional reverse engineering, and do not require new human review.
 
 `target_cells` is the canonical support contract for each pass. Each entry
-names one exact format and architecture pair and its `support_status`
-(`supported`, `preview`, or `experimental`). The legacy `formats` and
-`architectures` lists are projections of those cells; they must not be
-cross-multiplied to infer additional combinations. Evidence is tracked
-separately: a declared target without evidence remains unevidenced, and a pair
-without a `target_cells` entry makes no support claim.
+names one exact format and architecture pair, its `support_status`
+(`supported`, `preview`, or `experimental`), and its `validation_level`.
+`native-validated` is used for the official Linux ELF x86-64 cells, whose
+contract includes native tests and runtime validation. Other cells are
+conservatively labeled `fixture-validated`; stronger native or emulation
+evidence remains described per profile below and does not imply general parity.
+No cell is `production-supported` while the 1.0 readiness gate is blocked on
+representative scale evidence. The legacy `formats` and `architectures` lists
+are projections of the cells; they must not be cross-multiplied to infer
+additional combinations. Evidence is tracked separately: a declared target
+without evidence remains unevidenced, and a pair without a `target_cells`
+entry makes no support claim.
+
+| Validation level | Meaning |
+|---|---|
+| `experimental` | Implementation exists; validation is preliminary. |
+| `fixture-validated` | Concrete fixtures and their stated test cases pass. |
+| `emulation-validated` | Behavior passes under the named emulator and fixture profile. |
+| `native-validated` | Behavior passes on the named native OS and architecture. |
+| `production-supported` | Stable contract, representative corpus, and release regressions are complete. |
+
+The level is per exact target cell and independent of `support_status`. The
+matrix uses conservative `fixture-validated` labels where its cell schema does
+not encode a single stronger execution mode; profile-specific native and
+emulation evidence remains in the pass contract.
 Probability gates use one half-open selection rule: a draw is selected only
 when it is strictly below the configured probability. Probability zero is
 therefore a no-op even if the random draw is exactly zero.

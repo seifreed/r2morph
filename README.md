@@ -64,6 +64,11 @@ when `validation_mode="runtime"` is selected.
 
 “Stable” applies to an individual pass on the stated target, not to every
 format or architecture.
+The support matrix records a validation level for each exact pass/format/
+architecture cell. Its 22 official Linux ELF x86-64 cells are
+`native-validated`; other cells are conservatively `fixture-validated`, with
+native and emulation limits described in the maturity contract. No cell is
+`production-supported` while the 1.0 readiness gate remains blocked.
 Cross-platform CI evidence contracts name the required JUnit cases, including
 each required parameter variant, and reject missing cases, failures, errors, or
 skips.

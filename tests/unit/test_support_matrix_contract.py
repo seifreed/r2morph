@@ -45,6 +45,8 @@ _EXPECTED_MACHO_ARM32_IMPORT_OBFUSCATION_EVIDENCE = 15
 _POLYMORPHIC_ENGINE_TRANSACTION_CASES = 4
 _POLYMORPHIC_ENGINE_PATTERN_CASES = 5
 _EXPECTED_EVIDENCED_CELLS = 264
+_EXPECTED_OFFICIAL_TARGET_CELLS = 22
+_EXPECTED_BOUNDED_TARGET_CELLS = 242
 _EXPECTED_NOT_SUPPORTED_CELLS = 0
 _EXPECTED_DECLARED_SUPPORT_CELLS = 264
 _EXPECTED_UNCLAIMED_CELLS = 0
@@ -97,6 +99,36 @@ def test_support_matrix_has_one_cell_per_declared_combination() -> None:
 
     expected_count = len(dimensions["passes"]) * len(dimensions["formats"]) * len(dimensions["architectures"])
     expect(matrix["cell_count"] == expected_count and len(matrix["cells"]) == expected_count)
+
+
+def test_target_cells_publish_conservative_validation_levels() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    matrix = build_matrix(document)
+    official_cells = [cell for cell in matrix["cells"] if (cell["format"], cell["architecture"]) == ("ELF", "x86-64")]
+
+    expect(
+        matrix["summary"]["validation_level_counts"]
+        == {
+            "fixture-validated": _EXPECTED_BOUNDED_TARGET_CELLS,
+            "native-validated": _EXPECTED_OFFICIAL_TARGET_CELLS,
+        }
+        and len(official_cells) == _EXPECTED_OFFICIAL_TARGET_CELLS
+        and all(cell["validation_level"] == "native-validated" for cell in official_cells)
+        and all(
+            cell["validation_level"] == "fixture-validated"
+            for cell in matrix["cells"]
+            if cell["declared_support"] and (cell["format"], cell["architecture"]) != ("ELF", "x86-64")
+        )
+        and not any(cell["validation_level"] == "production-supported" for cell in matrix["cells"])
+    )
+
+
+def test_target_cells_reject_unknown_validation_levels() -> None:
+    document = json.loads(_MATRIX.read_text(encoding="utf-8"))
+    document["passes"][0]["target_cells"][0]["validation_level"] = "trust-me"
+
+    with pytest.raises(ValueError, match="invalid target validation level"):
+        build_matrix(document)
 
 
 def test_non_official_target_can_be_supported_independently() -> None:
@@ -5573,7 +5605,14 @@ def test_support_matrix_honors_explicit_evidence_cells() -> None:
                 "name": "nop",
                 "formats": ["PE"],
                 "architectures": ["AArch64"],
-                "target_cells": [{"format": "PE", "architecture": "AArch64", "support_status": "experimental"}],
+                "target_cells": [
+                    {
+                        "format": "PE",
+                        "architecture": "AArch64",
+                        "support_status": "experimental",
+                        "validation_level": "experimental",
+                    }
+                ],
                 "evidence_cells": [
                     {
                         "format": "PE",
@@ -5601,9 +5640,24 @@ def test_support_matrix_does_not_expand_target_cells_cartesianly() -> None:
                 "formats": ["ELF", "PE"],
                 "architectures": ["x86-64", "AArch64"],
                 "target_cells": [
-                    {"format": "ELF", "architecture": "x86-64", "support_status": "supported"},
-                    {"format": "PE", "architecture": "x86-64", "support_status": "preview"},
-                    {"format": "ELF", "architecture": "AArch64", "support_status": "experimental"},
+                    {
+                        "format": "ELF",
+                        "architecture": "x86-64",
+                        "support_status": "supported",
+                        "validation_level": "native-validated",
+                    },
+                    {
+                        "format": "PE",
+                        "architecture": "x86-64",
+                        "support_status": "preview",
+                        "validation_level": "fixture-validated",
+                    },
+                    {
+                        "format": "ELF",
+                        "architecture": "AArch64",
+                        "support_status": "experimental",
+                        "validation_level": "fixture-validated",
+                    },
                 ],
                 "evidence_cells": [
                     {
@@ -5649,8 +5703,18 @@ def test_support_matrix_uses_target_specific_evidence_without_inheriting_other_t
                 "formats": ["ELF", "PE"],
                 "architectures": ["x86-64"],
                 "target_cells": [
-                    {"format": "ELF", "architecture": "x86-64", "support_status": "supported"},
-                    {"format": "PE", "architecture": "x86-64", "support_status": "preview"},
+                    {
+                        "format": "ELF",
+                        "architecture": "x86-64",
+                        "support_status": "supported",
+                        "validation_level": "native-validated",
+                    },
+                    {
+                        "format": "PE",
+                        "architecture": "x86-64",
+                        "support_status": "preview",
+                        "validation_level": "fixture-validated",
+                    },
                 ],
                 "evidence": ["tests/integration/test_linux_nop.py::test_linux_execution"],
                 "evidence_cells": [
@@ -5704,7 +5768,14 @@ def test_support_matrix_does_not_turn_declared_support_into_evidence() -> None:
                 "stability": "tier-1",
                 "formats": ["ELF"],
                 "architectures": ["x86-64"],
-                "target_cells": [{"format": "ELF", "architecture": "x86-64", "support_status": "supported"}],
+                "target_cells": [
+                    {
+                        "format": "ELF",
+                        "architecture": "x86-64",
+                        "support_status": "supported",
+                        "validation_level": "native-validated",
+                    }
+                ],
                 "evidence_cells": [],
                 "evidence": ["tests/integration"],
             }
