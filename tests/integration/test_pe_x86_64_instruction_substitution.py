@@ -135,6 +135,13 @@ def test_pe_x86_64_substitution_preserves_live_carry_and_optimized_outputs(tmp_p
         changed_offsets <= recorded_offsets,
         f"unrecorded PE writes occurred: {changed_offsets - recorded_offsets}",
     )
+    for record in records:
+        file_offset = _file_offset(sections, record.start_address)
+        recorded_bytes = bytes.fromhex(record.mutated_bytes)
+        expect(
+            after[file_offset : file_offset + len(recorded_bytes)] == recorded_bytes,
+            f"PE write at 0x{record.start_address:x} differs from its mutation record",
+        )
 
     handler = PEHandler(binary_path)
     expect(handler.fix_checksum() and handler.validate_integrity()[0], "mutated PE integrity check failed")
