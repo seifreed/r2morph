@@ -89,6 +89,8 @@ across different hardware or operating-system configurations.
 When the manifest and binaries are available in the repository (or Git LFS),
 dispatch [Large Binary Scale Benchmark](../.github/workflows/scale-benchmark.yml)
 from `main`. The workflow runs on Linux x86-64 and retains the JSON report as a
-90-day Actions artifact; it does not add corpus binaries or the report to Git.
+90-day Actions artifact together with the manifest. The report binds that
+manifest by SHA-256 and identifies the source commit; binaries stay at their
+repository or Git LFS paths and are retrieved from that commit for reproduction.
 Representative corpus measurements are still pending, so this workflow does
 not establish 1.0 scale readiness yet.

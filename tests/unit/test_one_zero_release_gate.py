@@ -127,6 +127,7 @@ def _write_complete_scale_report(path: Path) -> None:
         "schema_version": 1,
         "measurement": "r2morph-large-binary-scale",
         "source_commit": "b" * 40,
+        "manifest_sha256": "c" * 64,
         "environment": {
             "os": "Linux",
             "os_release": "test",

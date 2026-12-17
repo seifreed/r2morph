@@ -89,6 +89,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: scale-benchmark-${{ github.run_id }}
-          path: ${{ runner.temp }}/scale-results.json
+          path: |
+            ${{ inputs.manifest_path }}
+            ${{ runner.temp }}/scale-results.json
           if-no-files-found: warn
           retention-days: 90

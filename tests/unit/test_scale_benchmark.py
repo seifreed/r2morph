@@ -3,7 +3,9 @@ from __future__ import annotations
 import hashlib
 import json
 import struct
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,6 +14,7 @@ from scripts.protection_maturity_baseline import _peak_rss_bytes
 from scripts.scale_benchmark import SIZE_THRESHOLD_BYTES, compare_reports, load_manifest, percentile, summarize_runs
 from tests.utils.assertions import expect
 
+_ROOT = Path(__file__).resolve().parents[2]
 _EXPECTED_MEDIAN = 3.0
 _BENCHMARK_ENVIRONMENT = {
     "os": "Linux",
@@ -70,6 +73,32 @@ def test_scale_environment_records_host_and_runtime_context() -> None:
     expect(environment["os"] and environment["os_release"] and environment["machine"])
     expect(environment["python"] and (environment["logical_cpu_count"] is None or environment["logical_cpu_count"] > 0))
     expect("processor" in environment)
+
+
+def test_scale_report_pins_manifest_hash(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    manifest = tmp_path / "corpus.json"
+    manifest.write_text('{"schema_version": 1}', encoding="utf-8")
+    output = tmp_path / "report.json"
+    monkeypatch.setattr(scale_benchmark, "load_manifest", lambda _: [{"id": "fixture", "path": str(tmp_path)}])
+    monkeypatch.setattr(scale_benchmark, "measure", lambda *_: {"pass": "FixturePass"})
+    monkeypatch.setattr(scale_benchmark.subprocess, "run", lambda *_args, **_kwargs: SimpleNamespace(stdout="a" * 40))
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["scale_benchmark.py", str(manifest), "--output", str(output), "--passes", "FixturePass"],
+    )
+
+    scale_benchmark.main()
+    report = json.loads(output.read_text(encoding="utf-8"))
+
+    expect(report["manifest_sha256"] == hashlib.sha256(manifest.read_bytes()).hexdigest())
+
+
+def test_scale_workflow_retains_the_manifest_with_its_report() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "scale-benchmark.yml").read_text(encoding="utf-8")
+    upload = workflow.split("- name: Upload scale evidence", 1)[1]
+
+    expect("${{ inputs.manifest_path }}" in upload and "${{ runner.temp }}/scale-results.json" in upload)
 
 
 def test_report_redacts_local_repository_and_binary_paths(monkeypatch: pytest.MonkeyPatch) -> None:

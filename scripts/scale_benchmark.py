@@ -456,6 +456,7 @@ def main() -> None:
             capture_output=True,
             text=True,
         ).stdout.strip(),
+        "manifest_sha256": sha256(args.manifest.resolve()),
         "environment": environment_metadata(),
         "threshold_bytes": SIZE_THRESHOLD_BYTES,
         "method": "one isolated baseline worker per pass and seed; p50/p95 use linear interpolation",

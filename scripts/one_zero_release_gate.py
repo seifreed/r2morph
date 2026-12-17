@@ -151,6 +151,8 @@ def _validate_scale_evidence(  # noqa: PLR0912, PLR0915 - explicit report trust-
         )
         or not isinstance(report.get("source_commit"), str)
         or re.fullmatch(r"[0-9a-f]{40}", report["source_commit"]) is None
+        or not isinstance(report.get("manifest_sha256"), str)
+        or re.fullmatch(r"[0-9a-f]{64}", report["manifest_sha256"]) is None
         or not isinstance(results, list)
     ):
         raise ValueError("scale benchmark report has invalid metadata")
