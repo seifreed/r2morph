@@ -4,7 +4,7 @@ r2morph applies selected, reproducible mutations to executable files and checks
 the resulting binary. It uses radare2 to analyze code and can write JSON or
 SARIF reports.
 
-> **Current package:** `0.4.0-alpha.3` · **Python:** 3.12–3.15 ·
+> **Current package candidate:** `0.4.0-beta.1` · **Python:** 3.12–3.15 ·
 > **radare2:** 6.2.6. The supported baseline is Linux ELF x86-64.
 > All 22 mutation passes are Tier 1 on that baseline. Other targets are
 > supported only within the evidence boundaries documented in the

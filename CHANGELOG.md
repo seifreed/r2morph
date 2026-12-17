@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0-beta.1 (candidate)
+
+- Updates the candidate package identity after the published alpha.3 release.
+- Fixes runtime validation of file output, binary output hashes, work-directory
+  isolation, source permissions, and incomplete runtime checks.
+- Adds release artifact identity checks and an opt-in scale measurement workflow.
+
 ## 0.4.0-alpha.3
 
 - Clarifies campaign-specific IDA and Triton availability and limits VM resistance
