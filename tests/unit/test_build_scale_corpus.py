@@ -45,3 +45,25 @@ def test_ffmpeg_scale_build_uses_the_unstripped_linker_output(tmp_path: Path, mo
     configure = commands[0]
     expect("--enable-gpl" in configure and "--enable-libaom" in configure)
     expect("--disable-debug" not in configure)
+
+
+def test_7zip_scale_build_overrides_upstream_stripping(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    checkout = tmp_path / "7zip"
+    bundled = checkout / "CPP" / "7zip" / "Bundles" / "Alone2"
+    bundled.mkdir(parents=True)
+    binary_dir = tmp_path / "binaries"
+    binary_dir.mkdir()
+    built = bundled / "b" / "g" / "7zz"
+    built.parent.mkdir(parents=True)
+    built.write_bytes(b"not parsed by this build-command contract test")
+    source = next(source for source in build_scale_corpus._SOURCES if source["project"] == "7-Zip")
+    commands = []
+
+    def record_command(*args, **kwargs):
+        commands.append(args)
+
+    monkeypatch.setattr(build_scale_corpus, "_run", record_command)
+
+    result = build_scale_corpus._build(source, checkout, binary_dir)
+
+    expect(result == built and "LFLAGS_STRIP=" in commands[0])
