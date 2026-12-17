@@ -76,6 +76,11 @@ or padded binaries are stress inputs, not substitutes for independent project
 binaries, and this result does not establish support for other formats or
 architectures.
 
+Each report also records the runner OS and release, machine architecture,
+processor label when available, logical CPU count, and Python version. These
+fields provide context for comparing timings; they do not normalize results
+across different hardware or operating-system configurations.
+
 When the manifest and binaries are available in the repository (or Git LFS),
 dispatch [Large Binary Scale Benchmark](../.github/workflows/scale-benchmark.yml)
 from `main`. The workflow runs on Linux x86-64 and retains the JSON report as a

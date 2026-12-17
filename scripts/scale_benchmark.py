@@ -7,6 +7,8 @@ import argparse
 import hashlib
 import json
 import math
+import os
+import platform
 import struct
 import subprocess
 import sys
@@ -34,6 +36,18 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def environment_metadata() -> dict[str, Any]:
+    """Record host details needed to interpret timing and RSS measurements."""
+    return {
+        "os": platform.system(),
+        "os_release": platform.release(),
+        "machine": platform.machine(),
+        "processor": platform.processor() or None,
+        "logical_cpu_count": os.cpu_count(),
+        "python": platform.python_version(),
+    }
 
 
 def _redact_local_paths(value: Any, binary_path: str) -> Any:
@@ -408,6 +422,7 @@ def main() -> None:
             capture_output=True,
             text=True,
         ).stdout.strip(),
+        "environment": environment_metadata(),
         "threshold_bytes": SIZE_THRESHOLD_BYTES,
         "method": "one isolated baseline worker per pass and seed; p50/p95 use linear interpolation",
         "results": results,

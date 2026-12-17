@@ -54,6 +54,14 @@ def test_percentile_interpolates_and_handles_empty_samples() -> None:
     expect(percentile([1.0, 3.0, 5.0], 0.95) == pytest.approx(4.8))
 
 
+def test_scale_environment_records_host_and_runtime_context() -> None:
+    environment = scale_benchmark.environment_metadata()
+
+    expect(environment["os"] and environment["os_release"] and environment["machine"])
+    expect(environment["python"] and (environment["logical_cpu_count"] is None or environment["logical_cpu_count"] > 0))
+    expect("processor" in environment)
+
+
 def test_report_redacts_local_repository_and_binary_paths(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(scale_benchmark, "ROOT", Path("/work/repo"))
     result = scale_benchmark._redact_local_paths(
