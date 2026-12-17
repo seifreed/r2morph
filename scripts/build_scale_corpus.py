@@ -163,6 +163,7 @@ def _build(source: dict[str, Any], checkout: Path, binary_dir: Path) -> Path:
             "--enable-libx265",
             "--enable-libvpx",
             "--enable-libaom",
+            "--enable-libopenjpeg",
             "--enable-static",
             "--disable-shared",
             "--pkg-config-flags=--static",
@@ -207,6 +208,13 @@ def _build(source: dict[str, Any], checkout: Path, binary_dir: Path) -> Path:
     return built
 
 
+def _build_symbol_variants(built: Path, symbol_path: Path, stripped_path: Path) -> None:
+    shutil.copy2(built, symbol_path)
+    shutil.copy2(built, stripped_path)
+    _run("strip", "--strip-debug", str(symbol_path))
+    _run("strip", "--strip-all", str(stripped_path))
+
+
 def build_corpus(output_dir: Path) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     work_dir = output_dir / "build"
@@ -220,9 +228,7 @@ def build_corpus(output_dir: Path) -> Path:
         built = _build(source, checkout, binary_dir)
         symbol_path = binary_dir / f"{source['project'].lower().replace('-', '_')}-{source['size']}-symbols"
         stripped_path = binary_dir / f"{source['project'].lower().replace('-', '_')}-{source['size']}-stripped"
-        shutil.copy2(built, symbol_path)
-        shutil.copy2(built, stripped_path)
-        _run("strip", "--strip-all", str(stripped_path))
+        _build_symbol_variants(built, symbol_path, stripped_path)
         if not _elf_has_static_symbols(symbol_path) or _elf_has_static_symbols(stripped_path):
             raise ValueError(f"{source['project']} symbol variants do not match their declared form")
 

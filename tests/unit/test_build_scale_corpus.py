@@ -56,7 +56,13 @@ def test_ffmpeg_scale_build_uses_the_unstripped_linker_output(tmp_path: Path, mo
     configure, options = commands[0]
     expect(
         "--enable-gpl" in configure
-        and {"--enable-libx264", "--enable-libx265", "--enable-libvpx", "--enable-libaom"}.issubset(configure)
+        and {
+            "--enable-libx264",
+            "--enable-libx265",
+            "--enable-libvpx",
+            "--enable-libaom",
+            "--enable-libopenjpeg",
+        }.issubset(configure)
         and "--enable-libdav1d" not in configure
     )
     expect("--disable-debug" not in configure)
@@ -107,3 +113,22 @@ def test_godot_scale_build_keeps_symbols_without_dev_build(tmp_path: Path, monke
 
     expect(result == built)
     expect("dev_build=no" in commands[0] and "debug_symbols=yes" in commands[0])
+
+
+def test_symbol_variants_keep_static_symbols_without_dwarf(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    built = tmp_path / "built"
+    symbols = tmp_path / "symbols"
+    stripped = tmp_path / "stripped"
+    built.write_bytes(b"ELF fixture")
+    commands = []
+
+    def record_command(*args, **kwargs):
+        commands.append(args)
+
+    monkeypatch.setattr(build_scale_corpus, "_run", record_command)
+
+    build_scale_corpus._build_symbol_variants(built, symbols, stripped)
+
+    expect(symbols.read_bytes() == built.read_bytes())
+    expect(stripped.read_bytes() == built.read_bytes())
+    expect(commands == [("strip", "--strip-debug", str(symbols)), ("strip", "--strip-all", str(stripped))])
