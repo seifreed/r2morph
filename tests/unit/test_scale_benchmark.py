@@ -114,11 +114,11 @@ def test_report_redacts_local_repository_and_binary_paths(monkeypatch: pytest.Mo
 def test_report_redacts_windows_paths_with_mixed_separators(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(scale_benchmark, "ROOT", Path(r"C:\work\repo"))
     result = scale_benchmark._redact_local_paths(
-        {"error": r"c:/WORK/repo/input.elf: access denied"},
+        {"error": r"c:/WORK/repo: C:\WORK\repo\input.elf failed"},
         r"C:\work\repo\input.elf",
     )
 
-    expect(result == {"error": "<binary>: access denied"})
+    expect(result == {"error": "<repo>: <binary> failed"})
 
 
 def test_manifest_pins_binary_hash_and_records_size_class(tmp_path: Path) -> None:
