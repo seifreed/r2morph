@@ -259,7 +259,7 @@ def test_rejection_of_any_record_rolls_back_the_whole_predicate_batch() -> None:
         ),
     ],
 )
-def test_arm32_and_thumb_insertion_branches_recover_partial_writes(  # noqa: PLR0913, PLR0917
+def test_arm32_and_thumb_insertion_branches_recover_partial_writes(  # noqa: PLR0913
     monkeypatch: pytest.MonkeyPatch,
     insert_name: str,
     safe_name: str,
