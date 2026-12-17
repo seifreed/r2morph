@@ -1163,6 +1163,9 @@ rollback.
 
 ## More information
 
+Scale benchmark inputs are pinned to source URLs and license metadata;
+representative large-corpus measurements are still pending.
+
 - [Support matrix](docs/support-matrix.json)
 - [Pass maturity and evidence](docs/pass-maturity.md)
 - [Scale benchmark method](docs/scale-benchmark.md) (records and checks runner environment)

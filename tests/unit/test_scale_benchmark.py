@@ -44,6 +44,8 @@ def _manifest(path: Path, binary: Path, *, symbols: bool = True) -> None:
                         "id": "fixture-c-o2",
                         "project": "independent-fixture",
                         "revision": "abc123",
+                        "source_url": "https://example.org/project",
+                        "license": "MIT",
                         "language": "C",
                         "symbols": symbols,
                         "path": binary.name,
@@ -91,6 +93,7 @@ def test_manifest_pins_binary_hash_and_records_size_class(tmp_path: Path) -> Non
     expect(entry["size_bytes"] == len(_elf(symbols=True)))
     expect(entry["size_class"] == "below-50-MiB")
     expect(entry["path"] == str(binary.resolve()))
+    expect(entry["source_url"] == "https://example.org/project" and entry["license"] == "MIT")
 
     binary.write_bytes(_elf(symbols=False))
     with pytest.raises(ValueError, match="sha256 mismatch"):
@@ -126,6 +129,27 @@ def test_manifest_rejects_mismatched_symbol_metadata(tmp_path: Path) -> None:
     manifest.write_text(json.dumps(content), encoding="utf-8")
 
     with pytest.raises(ValueError, match="symbol-table metadata"):
+        load_manifest(manifest)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("source_url", "http://example.org/project"),
+        ("source_url", "https://user:pass@example.org/project"),
+        ("license", ""),
+    ],
+)
+def test_manifest_requires_safe_source_and_license_metadata(tmp_path: Path, field: str, value: str) -> None:
+    binary = tmp_path / "sample"
+    binary.write_bytes(_elf(symbols=True))
+    manifest = tmp_path / "manifest.json"
+    _manifest(manifest, binary)
+    content = json.loads(manifest.read_text(encoding="utf-8"))
+    content["binaries"][0][field] = value
+    manifest.write_text(json.dumps(content), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=r"source_url|license"):
         load_manifest(manifest)
 
 

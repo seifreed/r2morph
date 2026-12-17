@@ -17,6 +17,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / "scripts" / "protection_maturity_baseline.py"
@@ -89,7 +90,9 @@ def _elf_has_static_symbols(path: Path) -> bool:
     return False
 
 
-def load_manifest(path: Path) -> list[dict[str, Any]]:  # noqa: PLR0912 - manifest trust-boundary checks stay explicit.
+def load_manifest(  # noqa: PLR0912, PLR0915 - manifest trust-boundary checks stay explicit.
+    path: Path,
+) -> list[dict[str, Any]]:
     manifest = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(manifest, Mapping) or manifest.get("schema_version") != 1:
         raise ValueError("manifest schema_version must be 1")
@@ -101,7 +104,17 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:  # noqa: PLR0912 - manife
     for row in binaries:
         if not isinstance(row, Mapping):
             raise ValueError("each binary entry must be an object")
-        for field in ("id", "project", "revision", "language", "symbols", "path", "sha256"):
+        for field in (
+            "id",
+            "project",
+            "revision",
+            "source_url",
+            "license",
+            "language",
+            "symbols",
+            "path",
+            "sha256",
+        ):
             if field not in row:
                 raise ValueError(f"binary entry is missing {field}")
         identifier = row["id"]
@@ -115,6 +128,18 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:  # noqa: PLR0912 - manife
             raise ValueError(f"project must be a non-empty string for {identifier}")
         if not isinstance(row["revision"], str) or not row["revision"]:
             raise ValueError(f"revision must be a non-empty string for {identifier}")
+        source_url = row["source_url"]
+        parsed_source_url = urlparse(source_url) if isinstance(source_url, str) else None
+        if (
+            parsed_source_url is None
+            or parsed_source_url.scheme != "https"
+            or not parsed_source_url.netloc
+            or parsed_source_url.username is not None
+            or parsed_source_url.password is not None
+        ):
+            raise ValueError(f"source_url must be an HTTPS URL without embedded credentials for {identifier}")
+        if not isinstance(row["license"], str) or not row["license"].strip():
+            raise ValueError(f"license must be a non-empty string for {identifier}")
         expected_hash = row["sha256"]
         if (
             not isinstance(expected_hash, str)

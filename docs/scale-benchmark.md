@@ -9,9 +9,11 @@ failures.
 The current harness is limited to Linux ELF x86-64. Use benign executables from
 independent C, C++, Rust, and Go projects, and include symbol-rich and stripped
 builds both below and at/above 50 MiB. The manifest pins each binary by SHA-256
-and records the project revision and language. The harness verifies ELF
-architecture, `.symtab` presence, and each binary hash; keep the binaries and
-manifest with the published report so another person can reproduce it.
+and records the project revision, source URL, license, and language. The harness
+requires HTTPS source URLs without embedded credentials and a non-empty license
+identifier. It verifies ELF architecture, `.symtab` presence, and each binary
+hash; keep the binaries and manifest with the published report so another
+person can reproduce it.
 
 Create a manifest beside the binaries:
 
@@ -23,6 +25,8 @@ Create a manifest beside the binaries:
       "id": "project-c-release-symbols",
       "project": "project-name",
       "revision": "source-commit-or-release",
+      "source_url": "https://example.org/project",
+      "license": "MIT",
       "language": "C",
       "symbols": true,
       "target": "linux-elf-x86_64",
@@ -86,3 +90,5 @@ When the manifest and binaries are available in the repository (or Git LFS),
 dispatch [Large Binary Scale Benchmark](../.github/workflows/scale-benchmark.yml)
 from `main`. The workflow runs on Linux x86-64 and retains the JSON report as a
 90-day Actions artifact; it does not add corpus binaries or the report to Git.
+Representative corpus measurements are still pending, so this workflow does
+not establish 1.0 scale readiness yet.
