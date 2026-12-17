@@ -160,6 +160,7 @@ markers = [
     "slow: marks tests that take longer than 10 seconds",
     "unit: marks unit tests",
     "integration: marks integration tests",
+    "large_binary: opt-in performance measurements for a verified large ELF corpus",
     "property: marks property-based (Hypothesis) tests",
 ]
 filterwarnings = [

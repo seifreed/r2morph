@@ -51,6 +51,19 @@ restored-error count is reported only when a failed run's output hash matches
 its original hash; this does not assert that a particular rollback mechanism
 caused the equality.
 
+The opt-in integration checks require a complete manifest covering all four
+languages, both symbol states, and both size classes for each language. Run
+them on Linux with:
+
+```bash
+R2MORPH_SCALE_MANIFEST=corpus.json pytest -m large_binary \
+  tests/integration/test_large_binary_scale.py
+```
+
+They exercise ControlFlowFlattening, RegisterSubstitution, and DeadCodeInjection
+and require successful runtime comparisons and at least one applied mutation
+per pass. They are skipped when the manifest variable is not set.
+
 The report is descriptive evidence for its listed corpus and target. Synthetic
 or padded binaries are stress inputs, not substitutes for independent project
 binaries, and this result does not establish support for other formats or
