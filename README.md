@@ -67,6 +67,8 @@ format or architecture.
 Cross-platform CI evidence contracts include the parameterized JUnit cases they
 require, so each recorded scenario must be present in the report.
 Stable-major releases require platform evidence from the exact candidate commit.
+Release assets carry checksums bound to their package version and source commit;
+CI verifies them before testing and publishing the built package.
 On x86, rewrites preserve every defined status-flag effect, including
 operation-dependent shift flags. A replacement may define AF when the original
 logical instruction leaves it undefined.

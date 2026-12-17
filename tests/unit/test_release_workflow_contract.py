@@ -88,6 +88,16 @@ def test_release_artifacts_are_attested_before_pypi_publish() -> None:
         and attest["permissions"]["attestations"] == "write"
         and attest["permissions"]["id-token"] == "write"
         and attestation_step["uses"] == "actions/attest-build-provenance@v4"
+        and all(
+            path in attestation_step["with"]["subject-path"]
+            for path in (
+                "dist/*.whl",
+                "dist/*.tar.gz",
+                "dist/sbom.cdx.json",
+                "dist/release-manifest.json",
+                "dist/SHA256SUMS",
+            )
+        )
         and "attest" in jobs["publish-pypi"]["needs"]
         and "Attest release artifacts" not in [step.get("name") for step in jobs["create-release"]["steps"]]
     )
@@ -128,3 +138,36 @@ def test_release_wheel_review_contract_reads_source_without_shadowing_installed_
         and 'cp r2morph/mutations/code_virtualization.py "$test_root/r2morph/mutations/"' in run_script
         and "r2morph/__init__.py" not in run_script
     )
+
+
+def test_release_manifest_is_created_after_sbom_and_verified_before_use() -> None:
+    workflow: dict[str, Any] = yaml.safe_load((_ROOT / ".github" / "workflows" / "release.yml").read_text())
+    jobs = workflow["jobs"]
+    build_steps = jobs["build"]["steps"]
+    sbom_index = next(index for index, step in enumerate(build_steps) if step.get("name") == "Generate SBOM")
+    manifest_index = next(
+        index for index, step in enumerate(build_steps) if step.get("name") == "Create release artifact manifest"
+    )
+
+    expect(manifest_index > sbom_index)
+    for job_name, later_step_name in (
+        ("test", "Install package"),
+        ("attest", "Attest release artifacts"),
+        ("publish-pypi", "Publish to PyPI"),
+        ("create-release", "Verify release checksums"),
+    ):
+        steps = jobs[job_name]["steps"]
+        dependency_index = next(
+            index for index, step in enumerate(steps) if step.get("name") == "Install release manifest dependency"
+        )
+        verify_index = next(
+            index for index, step in enumerate(steps) if step.get("name") == "Verify release artifact manifest"
+        )
+        use_index = next(index for index, step in enumerate(steps) if step.get("name") == later_step_name)
+        verify_step = steps[verify_index]
+        expect(
+            dependency_index < verify_index < use_index
+            and steps[dependency_index]["run"] == "python -m pip install packaging"
+            and "scripts/release_manifest.py verify" in verify_step["run"]
+            and '--source-sha "$GITHUB_SHA"' in verify_step["run"]
+        )

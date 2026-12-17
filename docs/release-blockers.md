@@ -18,6 +18,9 @@ ready for this bounded scope; general platform support remains unclaimed.
 For stable-major tags, the gate also requires that platform evidence be bound
 to the exact candidate commit; the historical readiness status alone cannot
 approve a newer release commit.
+The release workflow records SHA-256 values for the wheel, source archive, and
+SBOM in a manifest bound to the tag version and commit, then verifies that
+manifest before wheel tests, attestations, or publication.
 
 `SelfModifyingCode × ELF64 AArch64` accepts the pinned static `ET_EXEC` fixture
 with a page-local straight-line leaf body. Exact-main Linux ARM64 run
