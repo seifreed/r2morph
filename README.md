@@ -1173,7 +1173,8 @@ projects, then archive the binaries, manifest, and report. It covers C, C++,
 Rust, and Go with and without symbols, below and above 50 MiB. Representative
 measurements are still pending and block 1.0 readiness. The builder creates
 stripped copies from source-built binaries and verifies the symbol and size
-profiles before measurement.
+profiles before measurement. Check the manifest's license field before
+redistributing a corpus artifact; its FFmpeg binary includes GPL codec libraries.
 Scale manifests can supply `runtime_args` for non-interactive binaries; values
 are passed directly to both original and transformed executions.
 Reports omit absolute repository and binary paths on both POSIX and Windows hosts.

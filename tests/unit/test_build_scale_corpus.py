@@ -32,8 +32,16 @@ def test_ffmpeg_scale_build_uses_the_unstripped_linker_output(tmp_path: Path, mo
     debug_binary = checkout / "ffmpeg_g"
     debug_binary.write_bytes(b"not parsed by this build-command contract test")
     source = next(source for source in build_scale_corpus._SOURCES if source["project"] == "FFmpeg")
-    monkeypatch.setattr(build_scale_corpus, "_run", lambda *_args, **_kwargs: None)
+    commands = []
+
+    def record_command(*args, **kwargs):
+        commands.append(args)
+
+    monkeypatch.setattr(build_scale_corpus, "_run", record_command)
 
     built = build_scale_corpus._build(source, checkout, binary_dir)
 
     expect(built == debug_binary)
+    configure = commands[0]
+    expect("--enable-gpl" in configure and "--enable-libaom" in configure)
+    expect("--disable-debug" not in configure)

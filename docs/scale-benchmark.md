@@ -98,7 +98,9 @@ each build, then validates ELF architecture, `.symtab`, hashes, and all 16
 language/symbol/size profiles before writing the manifest. A build that misses
 any profile stops before measurement. The builds use the upstream source
 licenses recorded in the manifest; 7-Zip's upstream unRAR restriction remains
-part of its license identifier.
+part of its license identifier. The large FFmpeg build enables GPL codec
+libraries and links them statically, so both symbol variants measure a binary
+at the declared size class without padding its file.
 
 Dispatch [Large Binary Scale Benchmark](../.github/workflows/scale-benchmark.yml)
 from `main` and leave `manifest_path` empty to build the pinned corpus on the
