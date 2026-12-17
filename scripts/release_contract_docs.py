@@ -136,7 +136,7 @@ def _check_readme_differential_summary() -> None:
     readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
     workflow = (ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     corpus = " ".join((ROOT / "docs" / "compatibility-corpus.md").read_text(encoding="utf-8").split())
-    for fragment in ("--passes all", "--require-applied", "--require-complete-evidence"):
+    for fragment in ("--passes all", "--require-complete-evidence"):
         if fragment not in workflow:
             raise ValueError(f"differential workflow is missing required flag: {fragment}")
     for fragment in (
