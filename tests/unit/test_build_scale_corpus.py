@@ -43,7 +43,11 @@ def test_ffmpeg_scale_build_uses_the_unstripped_linker_output(tmp_path: Path, mo
 
     expect(built == debug_binary)
     configure = commands[0]
-    expect("--enable-gpl" in configure and "--enable-libaom" in configure)
+    expect(
+        "--enable-gpl" in configure
+        and {"--enable-libx264", "--enable-libx265", "--enable-libaom"}.issubset(configure)
+        and "--enable-libdav1d" not in configure
+    )
     expect("--disable-debug" not in configure)
 
 

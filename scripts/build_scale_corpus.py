@@ -141,7 +141,6 @@ def _build(source: dict[str, Any], checkout: Path, binary_dir: Path) -> Path:
             "--enable-libx265",
             "--enable-libvpx",
             "--enable-libaom",
-            "--enable-libdav1d",
             "--enable-static",
             "--disable-shared",
             "--pkg-config-flags=--static",
