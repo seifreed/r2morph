@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -114,6 +115,26 @@ def _tool_version(*command: str) -> str:
     return " | ".join(line.strip() for line in (result.stdout + result.stderr).splitlines() if line.strip())
 
 
+def _static_x265_pkgconfig_env(pkgconfig_dir: Path) -> dict[str, str]:
+    result = subprocess.run(
+        ("pkg-config", "--variable=pcfiledir", "x265"),
+        capture_output=True,
+        check=True,
+        text=True,
+    )
+    source = Path(result.stdout.strip()) / "x265.pc"
+    metadata = source.read_text(encoding="utf-8")
+    if "-lgcc_s" not in metadata:
+        raise ValueError(f"unexpected x265 pkg-config metadata: {source}")
+    pkgconfig_dir.mkdir(parents=True, exist_ok=True)
+    (pkgconfig_dir / "x265.pc").write_text(metadata.replace("-lgcc_s", ""), encoding="utf-8")
+    env = os.environ.copy()
+    env["PKG_CONFIG_PATH"] = os.pathsep.join(
+        value for value in (str(pkgconfig_dir), env.get("PKG_CONFIG_PATH", "")) if value
+    )
+    return env
+
+
 def _checkout(source: dict[str, Any], work_dir: Path) -> Path:
     checkout = work_dir / source["project"].lower().replace("-", "_")
     checkout.mkdir(parents=True)
@@ -131,6 +152,7 @@ def _build(source: dict[str, Any], checkout: Path, binary_dir: Path) -> Path:
         _run("make", "-j2", "sqlite3", cwd=checkout)
         built = checkout / "sqlite3"
     elif project == "FFmpeg":
+        env = _static_x265_pkgconfig_env(checkout.parent / "pkgconfig")
         _run(
             "./configure",
             "--disable-doc",
@@ -138,6 +160,7 @@ def _build(source: dict[str, Any], checkout: Path, binary_dir: Path) -> Path:
             "--disable-ffprobe",
             "--enable-gpl",
             "--enable-libx264",
+            "--enable-libx265",
             "--enable-libvpx",
             "--enable-libaom",
             "--enable-static",
@@ -146,6 +169,7 @@ def _build(source: dict[str, Any], checkout: Path, binary_dir: Path) -> Path:
             "--extra-cflags=-g",
             "--extra-ldflags=-static",
             cwd=checkout,
+            env=env,
         )
         _run("make", "-j2", "ffmpeg", cwd=checkout)
         built = checkout / "ffmpeg_g"

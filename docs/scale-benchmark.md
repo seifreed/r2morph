@@ -115,6 +115,7 @@ Representative corpus measurements are still pending, so this workflow does
 not establish 1.0 scale readiness until a complete run passes and its report is
 published in the readiness evidence ledger.
 
-The large FFmpeg build statically links GPL-enabled x264, VPX, and AOM codec
-libraries. It omits x265 and dav1d because their static pkg-config metadata
-requires system libraries that Ubuntu 24.04 does not provide in static form.
+The large FFmpeg build statically links GPL-enabled x264, x265, VPX, and AOM
+codec libraries. The builder removes x265's `-lgcc_s` entry in a temporary
+pkg-config overlay because Ubuntu 24.04 does not ship a static `libgcc_s`.
+It omits dav1d because Ubuntu's development package provides no static archive.

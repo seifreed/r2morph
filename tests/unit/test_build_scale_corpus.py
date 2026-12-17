@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -33,23 +34,36 @@ def test_ffmpeg_scale_build_uses_the_unstripped_linker_output(tmp_path: Path, mo
     debug_binary.write_bytes(b"not parsed by this build-command contract test")
     source = next(source for source in build_scale_corpus._SOURCES if source["project"] == "FFmpeg")
     commands = []
+    pkgconfig_source = tmp_path / "system-pkgconfig"
+    pkgconfig_source.mkdir()
+    (pkgconfig_source / "x265.pc").write_text("Libs.private: -lgcc_s -lgcc -lnuma\n", encoding="utf-8")
 
     def record_command(*args, **kwargs):
-        commands.append(args)
+        commands.append((args, kwargs))
+
+    monkeypatch.setattr(
+        build_scale_corpus.subprocess,
+        "run",
+        lambda *_args, **_kwargs: SimpleNamespace(stdout=str(pkgconfig_source)),
+    )
+    monkeypatch.setenv("PKG_CONFIG_PATH", "existing-pkgconfig")
 
     monkeypatch.setattr(build_scale_corpus, "_run", record_command)
 
     built = build_scale_corpus._build(source, checkout, binary_dir)
 
     expect(built == debug_binary)
-    configure = commands[0]
+    configure, options = commands[0]
     expect(
         "--enable-gpl" in configure
-        and {"--enable-libx264", "--enable-libvpx", "--enable-libaom"}.issubset(configure)
-        and "--enable-libx265" not in configure
+        and {"--enable-libx264", "--enable-libx265", "--enable-libvpx", "--enable-libaom"}.issubset(configure)
         and "--enable-libdav1d" not in configure
     )
     expect("--disable-debug" not in configure)
+    overlay = checkout.parent / "pkgconfig" / "x265.pc"
+    expect("-lgcc_s" not in overlay.read_text(encoding="utf-8"))
+    expect(str(overlay.parent) in options["env"]["PKG_CONFIG_PATH"])
+    expect("existing-pkgconfig" in options["env"]["PKG_CONFIG_PATH"])
 
 
 def test_7zip_scale_build_overrides_upstream_stripping(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

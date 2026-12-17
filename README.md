@@ -1176,8 +1176,8 @@ stripped copies from source-built binaries and verifies the symbol and size
 profiles before measurement, including projects whose build defaults strip
 their symbol table. Check the manifest's license field before
 redistributing a corpus artifact; its FFmpeg binary includes GPL codec libraries.
-The FFmpeg build statically links x264, VPX, and AOM; it omits x265 and dav1d,
-whose static dependencies are unavailable on the Ubuntu runner.
+The FFmpeg build statically links x264, x265, VPX, and AOM. It omits dav1d
+because Ubuntu's development package does not include a static library.
 Scale manifests can supply `runtime_args` for non-interactive binaries; values
 are passed directly to both original and transformed executions.
 Reports omit absolute repository and binary paths on both POSIX and Windows hosts.
