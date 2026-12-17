@@ -1082,7 +1082,7 @@ zero-probability behavior, call-containing functions, and validator rollback;
 the native Windows ARM64 run [49045701395](https://github.com/seifreed/r2morph/actions/runs/49045701395) passed these checks and two executable fixtures. Stable support skips functions containing calls.
 PE x86-64 instruction substitution now checks live carry, optimized output,
 zero-probability no-op, validation rollback, and partial-write rollback; all four
-native Windows cases passed in run [49055810266](https://github.com/seifreed/r2morph/actions/runs/49055810266).
+native Windows cases passed in run [49055810266](https://github.com/seifreed/r2morph/actions/runs/49055810266). The width-safe x86-64 NOP-equivalent selection also passed all four cases on native Windows in [run 49940939469, job 153928670344](https://github.com/seifreed/r2morph/actions/runs/49940939469/job/153928670344).
 Failed or partial writes restore and verify the original instruction bytes;
 focused transaction tests also cover write rejection, write exceptions, and an
 unverifiable rollback.
