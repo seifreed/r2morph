@@ -770,7 +770,7 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @classmethod
-    def _write_transformation_macho_arm32(  # noqa: PLR0913
+    def _write_transformation_macho_arm32(  # noqa: PLR0913, PLR0917
         cls,
         binary: Any,
         func_addr: int,
@@ -1282,7 +1282,7 @@ class SelfModifyingCodePass(MutationPass):
         return None
 
     @classmethod
-    def _write_transformation_elf_arm32(  # noqa: PLR0913
+    def _write_transformation_elf_arm32(  # noqa: PLR0913, PLR0917
         cls,
         binary: Any,
         func_addr: int,
@@ -1651,7 +1651,7 @@ class SelfModifyingCodePass(MutationPass):
         return None
 
     @classmethod
-    def _write_transformation_elf_arm64(  # noqa: PLR0913
+    def _write_transformation_elf_arm64(  # noqa: PLR0913, PLR0917
         cls,
         binary: Any,
         func_addr: int,
@@ -1931,7 +1931,7 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @classmethod
-    def _write_transformation_pe_arm64(  # noqa: PLR0913
+    def _write_transformation_pe_arm64(  # noqa: PLR0913, PLR0917
         cls,
         binary: Any,
         func_addr: int,
@@ -1964,7 +1964,7 @@ class SelfModifyingCodePass(MutationPass):
         return branch if cls._install_transactional_writes(binary, writes) else None
 
     @classmethod
-    def _write_transformation_macho_arm64(  # noqa: PLR0913
+    def _write_transformation_macho_arm64(  # noqa: PLR0913, PLR0917
         cls,
         binary: Any,
         func_addr: int,
@@ -2995,7 +2995,7 @@ class SelfModifyingCodePass(MutationPass):
         return struct.pack("<HH", first, second)
 
     @classmethod
-    def _write_transformation_pe_armnt(  # noqa: PLR0913
+    def _write_transformation_pe_armnt(  # noqa: PLR0913, PLR0917
         cls,
         binary: Any,
         func_addr: int,
@@ -3148,7 +3148,7 @@ class SelfModifyingCodePass(MutationPass):
             and cls._fixed_x64_pages_are_read_execute(binary, function_address, function_size)
         )
 
-    def _build_xor_decrypt_stub(  # noqa: PLR0913, PLR0915
+    def _build_xor_decrypt_stub(  # noqa: PLR0913, PLR0915, PLR0917
         self,
         cave_addr: int,
         func_addr: int,
@@ -3675,7 +3675,7 @@ class SelfModifyingCodePass(MutationPass):
         return bytes(stub)
 
     @staticmethod
-    def _write_transformation(  # noqa: PLR0913
+    def _write_transformation(  # noqa: PLR0913, PLR0917
         binary: Any,
         func_addr: int,
         cave_addr: int,

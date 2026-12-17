@@ -43,7 +43,7 @@ def assert_disabled_profile_is_full_file_noop(fixture: Path, tmp_path: Path, ana
     expect(mutation_pass.get_records() == [])
 
 
-def assert_partial_write_restores_full_file(  # noqa: PLR0913
+def assert_partial_write_restores_full_file(  # noqa: PLR0913, PLR0917
     fixture: Path,
     tmp_path: Path,
     config: dict[str, Any],
@@ -105,7 +105,7 @@ def assert_partial_write_restores_full_file(  # noqa: PLR0913
     expect(mutation_pass.get_records() == [])
 
 
-def assert_validation_rejection_restores_full_file(  # noqa: PLR0913
+def assert_validation_rejection_restores_full_file(  # noqa: PLR0913, PLR0917
     fixture: Path,
     tmp_path: Path,
     config: dict[str, Any],
@@ -143,7 +143,7 @@ def assert_validation_rejection_restores_full_file(  # noqa: PLR0913
     expect(mutation_pass.get_records() == [])
 
 
-def assert_validator_exception_restores_full_file(  # noqa: PLR0913
+def assert_validator_exception_restores_full_file(  # noqa: PLR0913, PLR0917
     fixture: Path,
     tmp_path: Path,
     config: dict[str, Any],
