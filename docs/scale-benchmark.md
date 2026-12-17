@@ -56,7 +56,8 @@ threshold is applied.
 Use `--passes` to select other names accepted by
 `scripts/protection_maturity_baseline.py`. Each sample records its size class,
 hash, source metadata, raw runs, and evidence coverage; the report stores only
-the binary filename, not its local absolute path. p50/p95 use linear
+the binary filename, not local absolute repository or binary paths. Redaction
+handles POSIX and Windows separators and case differences. p50/p95 use linear
 interpolation; peak RSS comes from the isolated worker's OS high-water mark.
 Missing memory measurements remain null and reduce the coverage count. A
 restored-error count is reported only when a failed run's output hash matches

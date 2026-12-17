@@ -9,6 +9,7 @@ import json
 import math
 import os
 import platform
+import re
 import struct
 import subprocess
 import sys
@@ -53,7 +54,12 @@ def environment_metadata() -> dict[str, Any]:
 
 def _redact_local_paths(value: Any, binary_path: str) -> Any:
     if isinstance(value, str):
-        return value.replace(binary_path, "<binary>").replace(str(ROOT), "<repo>")
+        for path, replacement in ((binary_path, "<binary>"), (str(ROOT), "<repo>")):
+            variants = {path, path.replace("\\", "/"), path.replace("/", "\\")}
+            for variant in sorted(variants, key=len, reverse=True):
+                if variant:
+                    value = re.sub(re.escape(variant), replacement, value, flags=re.IGNORECASE)
+        return value
     if isinstance(value, list):
         return [_redact_local_paths(item, binary_path) for item in value]
     if isinstance(value, dict):

@@ -1172,6 +1172,7 @@ Scale benchmark inputs are pinned to source URLs and license metadata;
 representative large-corpus measurements are still pending and block 1.0
 readiness. Benchmark artifacts include the manifest, and each report records
 its SHA-256 and source commit.
+Reports omit absolute repository and binary paths on both POSIX and Windows hosts.
 
 - [Support matrix](docs/support-matrix.json)
 - [Pass maturity and evidence](docs/pass-maturity.md)
