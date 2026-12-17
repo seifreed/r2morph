@@ -1165,7 +1165,7 @@ rollback.
 
 - [Support matrix](docs/support-matrix.json)
 - [Pass maturity and evidence](docs/pass-maturity.md)
-- [Scale benchmark method](docs/scale-benchmark.md) (includes runner environment details)
+- [Scale benchmark method](docs/scale-benchmark.md) (records and checks runner environment)
 - [Compatibility corpus](docs/compatibility-corpus.md)
 - [JSON report schema](r2morph/reporting/report_schema.json)
 - [Changelog](CHANGELOG.md)

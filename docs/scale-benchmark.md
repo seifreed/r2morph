@@ -44,9 +44,10 @@ python scripts/scale_benchmark.py corpus.json \
 For a later run over the same binary hashes and pass set, add
 `--baseline docs/scale-results.json`. The report records percentage changes
 in p50 time and peak RSS, plus output-size, application/omission, error, and
-runtime-divergence changes. It rejects comparisons when corpus hashes or
-binary/pass coverage differ; it does not apply a noisy universal pass/fail
-threshold.
+runtime-divergence changes. Comparisons require matching recorded runner
+environments and reject reports without environment metadata. They also reject
+different corpus hashes or binary/pass coverage; no noisy universal pass/fail
+threshold is applied.
 
 Use `--passes` to select other names accepted by
 `scripts/protection_maturity_baseline.py`. Each sample records its size class,

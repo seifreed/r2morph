@@ -247,6 +247,12 @@ def _relative_change(current: Any, baseline: Any) -> float | None:
 def compare_reports(current: Mapping[str, Any], baseline: Mapping[str, Any]) -> dict[str, Any]:
     if baseline.get("schema_version") != 1 or baseline.get("measurement") != "r2morph-large-binary-scale":
         raise ValueError("baseline is not an r2morph scale report with schema version 1")
+    current_environment = current.get("environment")
+    baseline_environment = baseline.get("environment")
+    if not isinstance(current_environment, Mapping) or not isinstance(baseline_environment, Mapping):
+        raise ValueError("scale reports must include runner environment metadata for baseline comparison")
+    if current_environment != baseline_environment:
+        raise ValueError("scale baseline must use the same runner environment")
 
     def rows(report: Mapping[str, Any]) -> dict[tuple[str, str], tuple[Mapping[str, Any], Mapping[str, Any]]]:
         indexed: dict[tuple[str, str], tuple[Mapping[str, Any], Mapping[str, Any]]] = {}

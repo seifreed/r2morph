@@ -13,6 +13,14 @@ from scripts.scale_benchmark import SIZE_THRESHOLD_BYTES, compare_reports, load_
 from tests.utils.assertions import expect
 
 _EXPECTED_MEDIAN = 3.0
+_BENCHMARK_ENVIRONMENT = {
+    "os": "Linux",
+    "os_release": "6.8.0",
+    "machine": "x86_64",
+    "processor": "Generic",
+    "logical_cpu_count": 8,
+    "python": "3.15.3",
+}
 
 
 def _elf(symbols: bool) -> bytes:
@@ -195,6 +203,7 @@ def test_baseline_comparison_reports_deltas_for_the_same_hashed_inputs() -> None
         return {
             "schema_version": 1,
             "measurement": "r2morph-large-binary-scale",
+            "environment": dict(_BENCHMARK_ENVIRONMENT),
             "source_commit": commit,
             "results": [
                 {
@@ -245,6 +254,7 @@ def test_baseline_comparison_rejects_different_binary_hashes() -> None:
     report = {
         "schema_version": 1,
         "measurement": "r2morph-large-binary-scale",
+        "environment": dict(_BENCHMARK_ENVIRONMENT),
         "results": [
             {
                 "binary": {"id": "sample", "sha256": "a"},
@@ -266,6 +276,33 @@ def test_baseline_comparison_rejects_different_binary_hashes() -> None:
                 ],
             },
         )
+
+
+def test_baseline_comparison_rejects_different_runner_environments() -> None:
+    report = {
+        "schema_version": 1,
+        "measurement": "r2morph-large-binary-scale",
+        "environment": dict(_BENCHMARK_ENVIRONMENT),
+        "results": [],
+    }
+    baseline = {
+        **report,
+        "environment": {**_BENCHMARK_ENVIRONMENT, "machine": "arm64"},
+    }
+
+    with pytest.raises(ValueError, match="same runner environment"):
+        compare_reports(report, baseline)
+
+
+def test_baseline_comparison_rejects_reports_without_runner_environment() -> None:
+    report = {
+        "schema_version": 1,
+        "measurement": "r2morph-large-binary-scale",
+        "results": [],
+    }
+
+    with pytest.raises(ValueError, match="must include runner environment"):
+        compare_reports(report, report)
 
 
 def test_baseline_worker_exposes_peak_rss_on_supported_hosts() -> None:
