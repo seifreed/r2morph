@@ -224,6 +224,90 @@ def summarize_runs(runs: Sequence[Mapping[str, Any]], input_size: int) -> dict[s
     }
 
 
+def _relative_change(current: Any, baseline: Any) -> float | None:
+    if not isinstance(current, int | float) or not isinstance(baseline, int | float) or baseline == 0:
+        return None
+    return 100 * (current - baseline) / abs(baseline)
+
+
+def compare_reports(current: Mapping[str, Any], baseline: Mapping[str, Any]) -> dict[str, Any]:
+    if baseline.get("schema_version") != 1 or baseline.get("measurement") != "r2morph-large-binary-scale":
+        raise ValueError("baseline is not an r2morph scale report with schema version 1")
+
+    def rows(report: Mapping[str, Any]) -> dict[tuple[str, str], tuple[Mapping[str, Any], Mapping[str, Any]]]:
+        indexed: dict[tuple[str, str], tuple[Mapping[str, Any], Mapping[str, Any]]] = {}
+        for result in report.get("results", []):
+            binary = result["binary"]
+            for measurement in result["measurements"]:
+                key = (str(binary["id"]), str(measurement["pass"]))
+                if key in indexed:
+                    raise ValueError(f"duplicate scale report result: {key}")
+                indexed[key] = (binary, measurement["summary"])
+        return indexed
+
+    current_rows = rows(current)
+    baseline_rows = rows(baseline)
+    if current_rows.keys() != baseline_rows.keys():
+        raise ValueError("scale baseline must cover the same binary and pass combinations")
+    comparisons: list[dict[str, Any]] = []
+    for key in sorted(current_rows):
+        current_binary, current_metrics = current_rows[key]
+        baseline_binary, baseline_metrics = baseline_rows[key]
+        if current_binary.get("sha256") != baseline_binary.get("sha256"):
+            raise ValueError(f"scale baseline binary hash differs for {key[0]}")
+        current_duration = current_metrics.get("duration_seconds", {}).get("p50")
+        baseline_duration = baseline_metrics.get("duration_seconds", {}).get("p50")
+        current_memory = current_metrics.get("peak_rss_bytes", {}).get("max")
+        baseline_memory = baseline_metrics.get("peak_rss_bytes", {}).get("max")
+        current_size = current_metrics.get("output_size_delta_bytes", {}).get("median")
+        baseline_size = baseline_metrics.get("output_size_delta_bytes", {}).get("median")
+        current_applied = current_metrics.get("applied_percent")
+        baseline_applied = baseline_metrics.get("applied_percent")
+        current_omitted = current_metrics.get("omitted_percent")
+        baseline_omitted = baseline_metrics.get("omitted_percent")
+        current_errors = current_metrics.get("error_runs")
+        baseline_errors = baseline_metrics.get("error_runs")
+        current_divergences = current_metrics.get("runtime_divergence_runs")
+        baseline_divergences = baseline_metrics.get("runtime_divergence_runs")
+        comparisons.append(
+            {
+                "binary_id": key[0],
+                "pass": key[1],
+                "duration_p50_change_percent": _relative_change(current_duration, baseline_duration),
+                "peak_rss_change_percent": _relative_change(current_memory, baseline_memory),
+                "output_size_delta_change_bytes": (
+                    current_size - baseline_size
+                    if isinstance(current_size, int | float) and isinstance(baseline_size, int | float)
+                    else None
+                ),
+                "application_rate_change_percentage_points": (
+                    current_applied - baseline_applied
+                    if isinstance(current_applied, int | float) and isinstance(baseline_applied, int | float)
+                    else None
+                ),
+                "omission_rate_change_percentage_points": (
+                    current_omitted - baseline_omitted
+                    if isinstance(current_omitted, int | float) and isinstance(baseline_omitted, int | float)
+                    else None
+                ),
+                "error_run_change": (
+                    current_errors - baseline_errors
+                    if isinstance(current_errors, int) and isinstance(baseline_errors, int)
+                    else None
+                ),
+                "runtime_divergence_run_change": (
+                    current_divergences - baseline_divergences
+                    if isinstance(current_divergences, int) and isinstance(baseline_divergences, int)
+                    else None
+                ),
+            }
+        )
+    return {
+        "baseline_source_commit": baseline.get("source_commit"),
+        "comparisons": comparisons,
+    }
+
+
 def measure(binary: Mapping[str, Any], pass_name: str, repeats: int, timeout: float) -> dict[str, Any]:
     runs: list[dict[str, Any]] = []
     failures: list[dict[str, Any]] = []
@@ -296,6 +380,7 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--passes", default=",".join(DEFAULT_PASSES))
     parser.add_argument("--timeout-seconds", type=float, default=1800)
+    parser.add_argument("--baseline", type=Path, help="compare against a prior report for the identical corpus")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.repeats < 1 or args.timeout_seconds <= 0:
@@ -327,6 +412,14 @@ def main() -> None:
         "method": "one isolated baseline worker per pass and seed; p50/p95 use linear interpolation",
         "results": results,
     }
+    if args.baseline:
+        try:
+            baseline = json.loads(args.baseline.read_text(encoding="utf-8"))
+            if not isinstance(baseline, Mapping):
+                raise ValueError("baseline report must contain a JSON object")
+            report["baseline_comparison"] = compare_reports(report, baseline)
+        except (OSError, ValueError, json.JSONDecodeError) as error:
+            parser.error(str(error))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 

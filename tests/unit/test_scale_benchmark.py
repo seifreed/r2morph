@@ -9,7 +9,7 @@ import pytest
 
 from scripts import scale_benchmark
 from scripts.protection_maturity_baseline import _peak_rss_bytes
-from scripts.scale_benchmark import SIZE_THRESHOLD_BYTES, load_manifest, percentile, summarize_runs
+from scripts.scale_benchmark import SIZE_THRESHOLD_BYTES, compare_reports, load_manifest, percentile, summarize_runs
 from tests.utils.assertions import expect
 
 _EXPECTED_MEDIAN = 3.0
@@ -180,6 +180,84 @@ def test_scale_summary_counts_outcomes_and_reports_missing_measurements() -> Non
     expect(result["comparable_runtime_runs"] == 1)
     expect(result["restored_after_error_runs"] == 1)
     expect(result["evidence_coverage"] == {"duration_runs": 2, "peak_rss_runs": 1, "output_size_runs": 2})
+
+
+def test_baseline_comparison_reports_deltas_for_the_same_hashed_inputs() -> None:
+    def report(commit: str, digest: str, duration: float, memory: int, applied: float) -> dict[str, object]:
+        return {
+            "schema_version": 1,
+            "measurement": "r2morph-large-binary-scale",
+            "source_commit": commit,
+            "results": [
+                {
+                    "binary": {"id": "sample", "sha256": digest},
+                    "measurements": [
+                        {
+                            "pass": "RegisterSubstitution",
+                            "summary": {
+                                "duration_seconds": {"p50": duration},
+                                "peak_rss_bytes": {"max": memory},
+                                "output_size_delta_bytes": {"median": 20.0},
+                                "applied_percent": applied,
+                                "omitted_percent": 100 - applied,
+                                "error_runs": 0,
+                                "runtime_divergence_runs": 0,
+                            },
+                        }
+                    ],
+                }
+            ],
+        }
+
+    result = compare_reports(
+        report("new", "a" * 64, 12.0, 1200, 75.0),
+        report("old", "a" * 64, 10.0, 1000, 50.0),
+    )
+
+    expect(result["baseline_source_commit"] == "old")
+    expect(
+        result["comparisons"]
+        == [
+            {
+                "binary_id": "sample",
+                "pass": "RegisterSubstitution",
+                "duration_p50_change_percent": 20.0,
+                "peak_rss_change_percent": 20.0,
+                "output_size_delta_change_bytes": 0.0,
+                "application_rate_change_percentage_points": 25.0,
+                "omission_rate_change_percentage_points": -25.0,
+                "error_run_change": 0,
+                "runtime_divergence_run_change": 0,
+            }
+        ]
+    )
+
+
+def test_baseline_comparison_rejects_different_binary_hashes() -> None:
+    report = {
+        "schema_version": 1,
+        "measurement": "r2morph-large-binary-scale",
+        "results": [
+            {
+                "binary": {"id": "sample", "sha256": "a"},
+                "measurements": [{"pass": "RegisterSubstitution", "summary": {}}],
+            }
+        ],
+    }
+
+    with pytest.raises(ValueError, match="binary hash differs"):
+        compare_reports(
+            report,
+            {
+                **report,
+                "results": [
+                    {
+                        "binary": {"id": "sample", "sha256": "b"},
+                        "measurements": [{"pass": "RegisterSubstitution", "summary": {}}],
+                    }
+                ],
+            },
+        )
 
 
 def test_baseline_worker_exposes_peak_rss_on_supported_hosts() -> None:
