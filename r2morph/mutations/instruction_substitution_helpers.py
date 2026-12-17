@@ -158,6 +158,8 @@ _CONDITIONAL_MNEMONIC_PREFIXES = ("fcmov", "cmov", "set", "j")
 _ROTATE_MNEMONICS = frozenset({"rol", "ror"})
 _SHIFT_COUNT_MASK = 0x1F
 _MIN_SHIFT_OPERAND_COUNT = 2
+_X86_32_BITS = 32
+_X86_64_BITS = 64
 
 
 def instruction_flags_written(disasm: str) -> frozenset[str]:
@@ -301,6 +303,7 @@ def get_equivalents(
     arch: str,
     pattern_to_group: dict[str, dict[str, int]],
     equivalence_groups: dict[str, list[list[str]]],
+    bits: int | None = None,
 ) -> tuple[str, list[str], int | None]:
     """Return the equivalence group for an instruction if one exists."""
     if arch not in pattern_to_group:
@@ -312,6 +315,15 @@ def get_equivalents(
     if normalized in pattern_to_group[arch]:
         group_idx = pattern_to_group[arch][normalized]
         equivalents = equivalence_groups[arch][group_idx]
+        if arch == "x86" and normalized == "nop":
+            safe_exchange = (
+                "xchg eax, eax" if bits == _X86_32_BITS else "xchg rax, rax" if bits == _X86_64_BITS else None
+            )
+            equivalents = [
+                pattern
+                for pattern in equivalents
+                if pattern not in {"xchg eax, eax", "xchg rax, rax"} or pattern == safe_exchange
+            ]
         return (normalized, equivalents, group_idx)
 
     return ("", [], None)
@@ -325,6 +337,10 @@ def select_candidates(
     equivalence_groups: dict[str, list[list[str]]],
 ) -> list[tuple[dict[str, Any], list[dict[str, Any]]]]:
     """Select functions that contain substitution candidates."""
+    try:
+        bits = binary.get_arch_family()[1]
+    except AttributeError:
+        bits = None
     result = []
     for func in functions:
         if func.get("size", 0) < MINIMUM_FUNCTION_SIZE:
@@ -341,7 +357,7 @@ def select_candidates(
         candidates = []
         for index, insn in enumerate(instructions):
             _original_pattern, equivalents, _group_idx = get_equivalents(
-                insn, arch_family, pattern_to_group, equivalence_groups
+                insn, arch_family, pattern_to_group, equivalence_groups, bits
             )
             if equivalents and len(equivalents) > 1:
                 insn["flags_live_after"] = flags_live_after(disasms, index)

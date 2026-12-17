@@ -134,7 +134,9 @@ class InstructionSubstitutionPass(MutationPass):
     def _init_substitution_rules(self) -> None:
         self.equivalence_groups, self.pattern_to_group = init_substitution_rules()
 
-    def _get_equivalents(self, instruction: dict[str, Any], arch: str) -> tuple[str, list[str], int | None]:
+    def _get_equivalents(
+        self, instruction: dict[str, Any], arch: str, bits: int | None = None
+    ) -> tuple[str, list[str], int | None]:
         """
         Get all equivalent patterns for an instruction.
 
@@ -145,7 +147,7 @@ class InstructionSubstitutionPass(MutationPass):
         Returns:
             Tuple of (original_pattern, list of equivalent patterns)
         """
-        return get_equivalents(instruction, arch, self.pattern_to_group, self.equivalence_groups)
+        return get_equivalents(instruction, arch, self.pattern_to_group, self.equivalence_groups, bits)
 
     def _select_candidates(
         self, binary: Any, functions: list[dict[str, Any]], arch_family: str
@@ -383,7 +385,7 @@ class InstructionSubstitutionPass(MutationPass):
         for func, func_candidates in self._select_candidates(binary, functions_to_process, arch_family):
             func_mutations = 0
             for insn in func_candidates:
-                original_pattern, equivalents, group_idx = self._get_equivalents(insn, arch_family)
+                original_pattern, equivalents, group_idx = self._get_equivalents(insn, arch_family, bits)
                 if len(equivalents) <= 1:
                     continue
                 candidates_found += 1

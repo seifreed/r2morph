@@ -20,8 +20,8 @@ _LINUX_X86_64 = platform.system() == "Linux" and platform.machine().lower() in {
 _INITIAL_FLAGS = (0x2, 0x3, 0x46, 0x892)
 _STATUS_FLAGS_MASK = 0xCD5
 _ORIGINAL_BYTES = bytes((0x66, 0x90))
-_MUTATED_BYTES = bytes((0x87, 0xC0))
-_OUTPUT_SIZE = 16
+_MUTATED_BYTES = bytes((0x48, 0x90))
+_OUTPUT_SIZE = 32
 
 
 def _require_native() -> str:
@@ -61,10 +61,13 @@ compute:
     pushfq
     pop %r10
     mov %r10, observed(%rip)
+    movabs $0x1122334455667788, %rax
+    mov %rax, observed+16(%rip)
     .byte 0x66, 0x90
     pushfq
     pop %r10
     mov %r10, observed+8(%rip)
+    mov %rax, observed+24(%rip)
     mov $42, %eax
     ret
 .size compute, .-compute
@@ -116,8 +119,9 @@ def _new_pass(probability: float = 1.0) -> InstructionSubstitutionPass:
 
 def _select_nop(monkeypatch: pytest.MonkeyPatch) -> None:
     def choose(equivalents: list[str]) -> str:
-        expect("xchg eax, eax" in equivalents, f"NOP equivalence group was not selected: {equivalents!r}")
-        return "xchg eax, eax"
+        expect("xchg rax, rax" in equivalents, f"NOP equivalence group was not selected: {equivalents!r}")
+        expect("xchg eax, eax" not in equivalents, f"32-bit XCHG would clear upper RAX: {equivalents!r}")
+        return "xchg rax, rax"
 
     monkeypatch.setattr("r2morph.mutations.instruction_substitution.random.choice", choose)
 
@@ -139,7 +143,7 @@ def test_elf_x86_64_nop_equivalence_66_90_to_xchg_eax_preserves_native_state_and
         expect(len(records) == 1, f"expected one NOP equivalence record, got {records!r}")
         record = records[0]
         expect(
-            record.metadata["equivalence_replacement_pattern"] == "xchg eax, eax"
+            record.metadata["equivalence_replacement_pattern"] == "xchg rax, rax"
             and bytes.fromhex(record.original_bytes) == _ORIGINAL_BYTES
             and bytes.fromhex(record.mutated_bytes) == _MUTATED_BYTES,
             f"rewrite escaped the exact NOP-group profile: {record.to_dict()!r}",
@@ -221,7 +225,7 @@ def test_elf_x86_64_nop_equivalence_validation_rejection_restores_full_image(
         binary.save()
     expect(bool(validation_calls), "NOP equivalence did not reach validation")
     expect(
-        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == "xchg eax, eax",
+        validation_calls[0]["metadata"]["equivalence_replacement_pattern"] == "xchg rax, rax",
         f"validator observed an unrelated rewrite: {validation_calls!r}",
     )
     expect(result["mutations_applied"] == 0 and not mutation_pass.get_records(), result)

@@ -189,6 +189,21 @@ def test_x86_equivalence_rules_exclude_stack_side_effects() -> None:
     expect(not stack_effects)
 
 
+def test_x86_nop_equivalents_preserve_upper_rax() -> None:
+    equivalence_groups, pattern_to_group = init_substitution_rules()
+    _, patterns, _ = get_equivalents({"disasm": "nop"}, "x86", pattern_to_group, equivalence_groups, 64)
+
+    expect("xchg rax, rax" in patterns)
+    expect("xchg eax, eax" not in patterns)
+
+    _, patterns, _ = get_equivalents({"disasm": "nop"}, "x86", pattern_to_group, equivalence_groups, 32)
+    expect("xchg eax, eax" in patterns)
+    expect("xchg rax, rax" not in patterns)
+
+    _, patterns, _ = get_equivalents({"disasm": "nop"}, "x86", pattern_to_group, equivalence_groups)
+    expect(not ("xchg eax, eax" in patterns or "xchg rax, rax" in patterns))
+
+
 def test_instruction_substitution_applies_function_budget_before_disassembly() -> None:
     binary = _FunctionBudgetBinary()
 
