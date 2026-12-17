@@ -1,20 +1,39 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
-from scripts.build_scale_corpus import _SOURCES
+import pytest
+
+from scripts import build_scale_corpus
 from tests.utils.assertions import expect
 
 _EXPECTED_SOURCE_COUNT = 8
 
 
 def test_scale_corpus_sources_cover_each_language_and_size_with_pinned_provenance() -> None:
-    expect(len(_SOURCES) == _EXPECTED_SOURCE_COUNT)
+    sources = build_scale_corpus._SOURCES
+    expect(len(sources) == _EXPECTED_SOURCE_COUNT)
     expect(
-        {(source["language"], source["size"]) for source in _SOURCES}
+        {(source["language"], source["size"]) for source in sources}
         == {(language, size) for language in ("C", "C++", "Rust", "Go") for size in ("small", "large")}
     )
-    expect(len({source["project"] for source in _SOURCES}) == len(_SOURCES))
-    expect(all(re.fullmatch(r"[0-9a-f]{40}", source["revision"]) for source in _SOURCES))
-    expect(all(source["source_url"].startswith("https://github.com/") for source in _SOURCES))
-    expect(all(source["license"].strip() and source["runtime_args"] for source in _SOURCES))
+    expect(len({source["project"] for source in sources}) == len(sources))
+    expect(all(re.fullmatch(r"[0-9a-f]{40}", source["revision"]) for source in sources))
+    expect(all(source["source_url"].startswith("https://github.com/") for source in sources))
+    expect(all(source["license"].strip() and source["runtime_args"] for source in sources))
+
+
+def test_ffmpeg_scale_build_uses_the_unstripped_linker_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    checkout = tmp_path / "ffmpeg"
+    checkout.mkdir()
+    binary_dir = tmp_path / "binaries"
+    binary_dir.mkdir()
+    debug_binary = checkout / "ffmpeg_g"
+    debug_binary.write_bytes(b"not parsed by this build-command contract test")
+    source = next(source for source in build_scale_corpus._SOURCES if source["project"] == "FFmpeg")
+    monkeypatch.setattr(build_scale_corpus, "_run", lambda *_args, **_kwargs: None)
+
+    built = build_scale_corpus._build(source, checkout, binary_dir)
+
+    expect(built == debug_binary)

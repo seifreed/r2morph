@@ -145,7 +145,7 @@ def _build(source: dict[str, Any], checkout: Path, binary_dir: Path) -> Path:
             cwd=checkout,
         )
         _run("make", "-j2", "ffmpeg", cwd=checkout)
-        built = checkout / "ffmpeg"
+        built = checkout / "ffmpeg_g"
     elif project == "7-Zip":
         bundled = checkout / "CPP" / "7zip" / "Bundles" / "Alone2"
         _run("make", "-j2", "-f", "makefile.gcc", cwd=bundled)
