@@ -5,6 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 
+def junit_case_matches(case_name: str, required: str) -> bool:
+    return case_name == required or case_name.startswith(f"{required}[")
+
+
 def require_evidence_files(root: str | Path, expected_count: int) -> list[Path]:
     """Find evidence files whether one artifact is flattened or many are nested."""
     directory = Path(root)

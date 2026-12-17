@@ -63,6 +63,8 @@ when `validation_mode="runtime"` is selected.
 
 “Stable” applies to an individual pass on the stated target, not to every
 format or architecture.
+Cross-platform CI evidence contracts include the parameterized JUnit cases they
+require, so each recorded scenario must be present in the report.
 On x86, rewrites preserve every defined status-flag effect, including
 operation-dependent shift flags. A replacement may define AF when the original
 logical instruction leaves it undefined.

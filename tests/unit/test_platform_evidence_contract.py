@@ -341,6 +341,34 @@ def test_windows_pe_smoke_checks_required_cases_without_a_fixed_total() -> None:
     )[0]
     expect("foreach ($name in $required)" in validation)
     expect("$cases.Count -ne $required.Count" not in validation)
+    expect('$caseName.StartsWith("$name["' in validation)
+
+
+def test_windows_pe_smoke_runs_its_required_virtualization_cases() -> None:
+    workflow = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "differential-corpus.yml"
+    text = workflow.read_text(encoding="utf-8")
+    smoke = text.split("- name: Run Windows PE format differential smoke", maxsplit=1)[1].split(
+        "- name: Validate Windows PE format differential evidence", maxsplit=1
+    )[0]
+    expected_cases = (
+        "test_public_pass_probability_zero_is_full_image_noop",
+        "test_public_pass_rejects_relocatable_or_referenced_cave_images",
+        "test_public_pass_rolls_back_after_trampoline_write_failure",
+    )
+
+    expect(
+        "tests/integration/test_code_virtualization_x86_32_backend.py" in smoke
+        and all(case.removeprefix("test_") in smoke for case in expected_cases)
+    )
+
+
+def test_windows_arm64_native_nop_evidence_requires_both_fixture_cases() -> None:
+    expected_cases = {
+        "test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]",
+        "test_pe_arm64_nop_insertion_preserves_native_exit_code[nop-and-multiple-self-moves]",
+    }
+
+    expect(expected_cases <= set(_REQUIRED_CASES["windows-arm64-pe"]))
 
 
 def test_macos_x86_64_evidence_requires_native_macho_register_substitution() -> None:

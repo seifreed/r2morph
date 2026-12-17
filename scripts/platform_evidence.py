@@ -369,7 +369,8 @@ _REQUIRED_CASES = {
         "test_elf_x86_64_control_flow_flattening_fails_closed_for_live_red_zone_data",
     ),
     "windows-arm64-pe": (
-        "test_pe_arm64_nop_insertion_preserves_native_exit_code",
+        "test_pe_arm64_nop_insertion_preserves_native_exit_code[rdata-self-move]",
+        "test_pe_arm64_nop_insertion_preserves_native_exit_code[nop-and-multiple-self-moves]",
         "test_pe_arm64_nop_insertion_zero_probability_is_a_noop[rdata-self-move]",
         "test_pe_arm64_nop_insertion_zero_probability_is_a_noop[nop-and-multiple-self-moves]",
         "test_pe_arm64_nop_insertion_leaves_unsupported_branch_unchanged",

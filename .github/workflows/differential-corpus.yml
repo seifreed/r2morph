@@ -1830,6 +1830,7 @@ jobs:
           python - <<'PY'
           import xml.etree.ElementTree as ET
           from pathlib import Path
+          from scripts.differential_evidence import junit_case_matches
           from scripts.platform_evidence import _REQUIRED_CASES
 
           suite = ET.parse("macos-x86-64-differential.xml").getroot()
@@ -1897,8 +1898,11 @@ jobs:
           }
           if suite.findall(".//failure") or suite.findall(".//error") or suite.findall(".//skipped"):
               raise SystemExit("native x86-64 Mach-O smoke contains incomplete evidence")
-          if not required <= names:
-              raise SystemExit(f"native x86-64 Mach-O smoke coverage drift: {sorted(required - names)}")
+          missing_required = [
+              case for case in required if not any(junit_case_matches(name, case) for name in names)
+          ]
+          if missing_required:
+              raise SystemExit(f"native x86-64 Mach-O smoke coverage drift: {sorted(missing_required)}")
           Path("macos-x86-64-differential.xml").stat()
           PY
 
@@ -1990,6 +1994,7 @@ jobs:
             tests/integration/test_platform_handlers_deeper_real_more.py `
             tests/integration/test_platform_handlers_extended.py `
             tests/integration/test_platform_handlers_real.py `
+            tests/integration/test_code_virtualization_x86_32_backend.py `
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_64_preserves_repaired_integrity `
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_preserves_native_execution `
             tests/integration/test_nop_insertion_pe_real.py::test_nop_insertion_pe_x86_probability_zero_is_a_noop `
@@ -2183,7 +2188,10 @@ jobs:
             "test_pe_x64_self_modifying_code_preserves_native_result_and_text_bounds"
           )
           foreach ($name in $required) {
-            if (-not ($cases | Where-Object { $_.name -ceq $name })) {
+            if (-not ($cases | Where-Object {
+              $caseName = $_.GetAttribute("name")
+              $caseName -ceq $name -or $caseName.StartsWith("$name[", [System.StringComparison]::Ordinal)
+            })) {
               throw "Windows PE smoke is missing $name"
             }
           }
