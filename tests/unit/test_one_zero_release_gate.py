@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib
 import importlib.abc
 import json
@@ -26,6 +27,7 @@ _CRITERIA = (
     "documented_resistance_scope",
     "published_cost_results",
     "published_correctness_results",
+    "scale_representativeness",
     "stable_api_cli",
 )
 _EXPECTED_DECLARED_PASSES = 22
@@ -42,6 +44,9 @@ _PLATFORM_SMOKE_TARGETS = (
     "windows-arm64-pe",
     "windows-pe",
 )
+_SCALE_LANGUAGES = ("C", "C++", "Rust", "Go")
+_SCALE_PASSES = ("ControlFlowFlattening", "RegisterSubstitution", "DeadCodeInjection")
+_SCALE_THRESHOLD = 50 * 1024 * 1024
 
 
 def _write_complete_platform_smoke(path: Path, source_sha: str) -> None:
@@ -80,6 +85,79 @@ def _write_repo_platform_smoke(tmp_path: Path, source_sha: str) -> tuple[Path, s
     return path, reference
 
 
+def _write_complete_scale_report(path: Path) -> None:
+    results = []
+    for language in _SCALE_LANGUAGES:
+        for symbols in (True, False):
+            for large in (False, True):
+                profile_index = len(results)
+                size_bytes = _SCALE_THRESHOLD if large else _SCALE_THRESHOLD - 1
+                binary = {
+                    "id": f"profile-{profile_index}",
+                    "project": f"{language.lower()}-project-{profile_index}",
+                    "revision": "a" * 40,
+                    "source_url": f"https://example.org/project-{profile_index}",
+                    "license": "MIT",
+                    "language": language,
+                    "symbols": symbols,
+                    "target": "linux-elf-x86_64",
+                    "size_bytes": size_bytes,
+                    "size_class": "at-or-above-50-MiB" if large else "below-50-MiB",
+                    "sha256": hashlib.sha256(f"binary-{profile_index}".encode()).hexdigest(),
+                }
+                measurements = [
+                    {
+                        "pass": pass_name,
+                        "runs": [{"status": "passed"}] * 3,
+                        "measurement_errors": [],
+                        "summary": {
+                            "sample_count": 3,
+                            "requested_runs": 3,
+                            "measurement_error_runs": 0,
+                            "error_runs": 0,
+                            "runtime_divergence_runs": 0,
+                            "comparable_runtime_runs": 3,
+                            "applied_runs": 1,
+                        },
+                    }
+                    for pass_name in _SCALE_PASSES
+                ]
+                results.append({"binary": binary, "measurements": measurements})
+    report = {
+        "schema_version": 1,
+        "measurement": "r2morph-large-binary-scale",
+        "source_commit": "b" * 40,
+        "environment": {
+            "os": "Linux",
+            "os_release": "test",
+            "machine": "x86_64",
+            "python": "3.15.3",
+            "logical_cpu_count": 8,
+        },
+        "threshold_bytes": _SCALE_THRESHOLD,
+        "results": results,
+    }
+    path.write_text(json.dumps(report), encoding="utf-8")
+
+
+def _complete_scale_criterion(readiness: dict[str, Any], tmp_path: Path, *, repository_evidence: bool = False) -> Path:
+    scale_report = (
+        _ROOT / "docs" / f".scale-report-{tmp_path.name}.json"
+        if repository_evidence
+        else tmp_path / "scale-report.json"
+    )
+    _write_complete_scale_report(scale_report)
+    reference = scale_report.relative_to(_ROOT).as_posix() if repository_evidence else scale_report.name
+    readiness["criteria"]["scale_representativeness"].update(
+        {
+            "status": "complete",
+            "scope": "independent-linux-elf-x86_64-corpus",
+            "evidence": [reference],
+        }
+    )
+    return scale_report
+
+
 def test_release_gate_import_does_not_require_keystone() -> None:
     process = multiprocessing.get_context("spawn").Process(target=_import_release_gate_without_keystone)
     process.start()
@@ -105,10 +183,27 @@ def test_one_zero_gate_allows_alpha_with_complete_readiness() -> None:
     expect(_check_one_zero_release_gate("0.4.0-alpha.3", _READINESS, _ROOT) is None)
 
 
+def test_one_zero_gate_blocks_stable_major_without_scale_corpus() -> None:
+    readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
+
+    expect(
+        readiness["status"] == "blocked"
+        and readiness["blocking_criteria"] == ["scale_representativeness"]
+        and readiness["criteria"]["scale_representativeness"]["status"] == "open"
+    )
+    rejected = False
+    try:
+        _check_one_zero_release_gate("1.0.0", _READINESS, _ROOT)
+    except ValueError as error:
+        rejected = "scale_representativeness" in str(error)
+
+    expect(rejected)
+
+
 def test_one_zero_gate_blocks_stable_major_with_open_readiness(tmp_path: Path) -> None:
     readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
     readiness["status"] = "blocked"
-    readiness["blocking_criteria"] = ["cross_platform_parity"]
+    readiness["blocking_criteria"] = ["cross_platform_parity", "scale_representativeness"]
     readiness["criteria"]["cross_platform_parity"]["status"] = "open"
     readiness_path = tmp_path / "readiness.json"
     readiness_path.write_text(json.dumps(readiness), encoding="utf-8")
@@ -140,6 +235,7 @@ def test_readiness_keeps_resistance_results_informational_and_out_of_scope() -> 
 
 def test_stable_release_gate_ignores_resistance_evidence_marked_as_a_non_goal(tmp_path: Path) -> None:
     readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
+    scale_report = _complete_scale_criterion(readiness, tmp_path, repository_evidence=True)
     source_sha = "a" * 40
     summary, reference = _write_repo_platform_smoke(tmp_path, source_sha)
     readiness["criteria"]["cross_platform_parity"]["status"] = "complete"
@@ -156,6 +252,7 @@ def test_stable_release_gate_ignores_resistance_evidence_marked_as_a_non_goal(tm
         expect(_check_one_zero_release_gate("1.0.0", path, _ROOT, candidate_source_sha=source_sha) is None)
     finally:
         summary.unlink()
+        scale_report.unlink()
 
 
 def test_readiness_tracks_host_shard_without_closing_open_criteria() -> None:
@@ -167,8 +264,8 @@ def test_readiness_tracks_host_shard_without_closing_open_criteria() -> None:
         and _HOST_ADVERSARIAL_SHARD in criteria["published_resistance_results"]["evidence"]
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "ready"
-        and readiness["blocking_criteria"] == []
+        and readiness["status"] == "blocked"
+        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -182,8 +279,8 @@ def test_readiness_tracks_thirteenth_host_shard_without_closing_open_criteria() 
         and report in criteria["published_resistance_results"]["evidence"]
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "ready"
-        and readiness["blocking_criteria"] == []
+        and readiness["status"] == "blocked"
+        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -203,8 +300,8 @@ def test_readiness_tracks_current_host_shard_without_closing_open_criteria() -> 
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "ready"
-        and readiness["blocking_criteria"] == []
+        and readiness["status"] == "blocked"
+        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -224,8 +321,8 @@ def test_readiness_tracks_current_all_pass_host_shard_without_closing_open_crite
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "ready"
-        and readiness["blocking_criteria"] == []
+        and readiness["status"] == "blocked"
+        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -245,8 +342,8 @@ def test_readiness_tracks_fourteenth_all_pass_host_shard_without_closing_open_cr
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "ready"
-        and readiness["blocking_criteria"] == []
+        and readiness["status"] == "blocked"
+        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -266,8 +363,8 @@ def test_readiness_tracks_fifteenth_all_pass_host_shard_without_closing_open_cri
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "ready"
-        and readiness["blocking_criteria"] == []
+        and readiness["status"] == "blocked"
+        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -287,8 +384,8 @@ def test_readiness_tracks_new_32_shard_ida_evidence_without_closing_open_criteri
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "ready"
-        and readiness["blocking_criteria"] == []
+        and readiness["status"] == "blocked"
+        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -308,8 +405,8 @@ def test_readiness_tracks_sixteenth_all_pass_host_shard_without_closing_open_cri
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "ready"
-        and readiness["blocking_criteria"] == []
+        and readiness["status"] == "blocked"
+        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -329,8 +426,8 @@ def test_readiness_tracks_seventeenth_all_pass_host_shard_without_closing_open_c
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "ready"
-        and readiness["blocking_criteria"] == []
+        and readiness["status"] == "blocked"
+        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -647,6 +744,14 @@ def test_one_zero_gate_accepts_complete_linked_evidence(tmp_path: Path) -> None:
             "evidence": [platform_summary.name],
         }
     )
+    scale_report = tmp_path / "scale-report.json"
+    _write_complete_scale_report(scale_report)
+    criteria["scale_representativeness"].update(
+        {
+            "scope": "independent-linux-elf-x86_64-corpus",
+            "evidence": [scale_report.name],
+        }
+    )
     resistance_evidence = tmp_path / "resistance-results.md"
     resistance_evidence.write_text("informational evidence\n", encoding="utf-8")
     criteria["published_resistance_results"] = {"status": "not-in-scope", "evidence": [resistance_evidence.name]}
@@ -685,8 +790,30 @@ def test_one_zero_gate_accepts_complete_linked_evidence(tmp_path: Path) -> None:
     expect(_check_one_zero_release_gate("1.0.0", report_path, tmp_path, candidate_source_sha=source_sha) is None)
 
 
+def test_one_zero_gate_rejects_scale_report_missing_a_required_profile(tmp_path: Path) -> None:
+    readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
+    scale_report = _complete_scale_criterion(readiness, tmp_path, repository_evidence=True)
+    report = json.loads(scale_report.read_text(encoding="utf-8"))
+    report["results"].pop()
+    scale_report.write_text(json.dumps(report), encoding="utf-8")
+    readiness["status"] = "ready"
+    readiness["blocking_criteria"] = []
+    report_path = tmp_path / "readiness.json"
+    report_path.write_text(json.dumps(readiness), encoding="utf-8")
+
+    rejected = False
+    try:
+        _check_one_zero_release_gate("1.0.0", report_path, _ROOT)
+    except ValueError as error:
+        rejected = "all 16" in str(error)
+
+    expect(rejected)
+    scale_report.unlink()
+
+
 def test_one_zero_gate_rejects_platform_summary_from_a_different_source_sha(tmp_path: Path) -> None:
     readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
+    scale_report = _complete_scale_criterion(readiness, tmp_path, repository_evidence=True)
     summary, reference = _write_repo_platform_smoke(tmp_path, "c" * 40)
     readiness["criteria"]["cross_platform_parity"]["status"] = "complete"
     readiness["criteria"]["cross_platform_parity"]["source_sha"] = "d" * 40
@@ -706,10 +833,12 @@ def test_one_zero_gate_rejects_platform_summary_from_a_different_source_sha(tmp_
 
     expect(rejected)
     summary.unlink()
+    scale_report.unlink()
 
 
 def test_one_zero_gate_rejects_platform_evidence_stale_for_candidate_commit(tmp_path: Path) -> None:
     readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
+    scale_report = _complete_scale_criterion(readiness, tmp_path, repository_evidence=True)
     source_sha = "c" * 40
     summary, reference = _write_repo_platform_smoke(tmp_path, source_sha)
     readiness["criteria"]["cross_platform_parity"]["status"] = "complete"
@@ -730,10 +859,12 @@ def test_one_zero_gate_rejects_platform_evidence_stale_for_candidate_commit(tmp_
 
     expect(rejected)
     summary.unlink()
+    scale_report.unlink()
 
 
 def test_one_zero_gate_rejects_completed_platform_summary_with_a_skip(tmp_path: Path) -> None:
     readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
+    scale_report = _complete_scale_criterion(readiness, tmp_path, repository_evidence=True)
     source_sha = "e" * 40
     summary, reference = _write_repo_platform_smoke(tmp_path, source_sha)
     report = json.loads(summary.read_text(encoding="utf-8"))
@@ -757,6 +888,7 @@ def test_one_zero_gate_rejects_completed_platform_summary_with_a_skip(tmp_path: 
 
     expect(rejected)
     summary.unlink()
+    scale_report.unlink()
 
 
 def test_binary_ninja_is_optional_and_never_a_release_blocker() -> None:

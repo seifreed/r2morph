@@ -98,7 +98,7 @@ def test_published_ghidra_evidence_keeps_release_gates_open() -> None:
     analyzer_evidence = criteria["all_named_adversarial_analyzers"]["evidence"]
 
     expect(
-        readiness["status"] == "ready"
+        readiness["status"] == "blocked"
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["cross_platform_parity"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"

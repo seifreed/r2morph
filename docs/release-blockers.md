@@ -14,7 +14,11 @@ passed all eight platform jobs. The aggregated report
 [`platform-evidence-summary-47974564937.json`](platform-evidence-summary-47974564937.json)
 records 583 cases with zero failures, errors, or skips and is bound to source
 SHA `45fd69304ba7f27ca5ea641059d8d5588750fb89`. The one-zero release gate is
-ready for this bounded scope; general platform support remains unclaimed.
+blocked by the separate `scale_representativeness` criterion. It requires a
+reproducible report covering all 16 language, symbol, and size profiles; the
+benchmark workflow exists, but representative corpus measurements are not yet
+available. The bounded platform smoke does not establish general platform
+support.
 For stable-major tags, the gate also requires that platform evidence be bound
 to the exact candidate commit; the historical readiness status alone cannot
 approve a newer release commit.

@@ -129,7 +129,10 @@ def load_manifest(  # noqa: PLR0912, PLR0915 - manifest trust-boundary checks st
         if not isinstance(row["revision"], str) or not row["revision"]:
             raise ValueError(f"revision must be a non-empty string for {identifier}")
         source_url = row["source_url"]
-        parsed_source_url = urlparse(source_url) if isinstance(source_url, str) else None
+        try:
+            parsed_source_url = urlparse(source_url) if isinstance(source_url, str) else None
+        except ValueError:
+            parsed_source_url = None
         if (
             parsed_source_url is None
             or parsed_source_url.scheme != "https"

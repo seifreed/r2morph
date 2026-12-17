@@ -1164,7 +1164,8 @@ rollback.
 ## More information
 
 Scale benchmark inputs are pinned to source URLs and license metadata;
-representative large-corpus measurements are still pending.
+representative large-corpus measurements are still pending and block 1.0
+readiness.
 
 - [Support matrix](docs/support-matrix.json)
 - [Pass maturity and evidence](docs/pass-maturity.md)

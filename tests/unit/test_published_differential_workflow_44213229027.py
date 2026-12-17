@@ -79,5 +79,5 @@ def test_published_differential_workflow_44213229027_keeps_unclosed_gates_open()
         and readiness["criteria"]["all_named_adversarial_analyzers"]["status"] == "complete"
         and readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
         and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["blocking_criteria"] == []
+        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )

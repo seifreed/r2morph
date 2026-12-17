@@ -51,8 +51,8 @@ def test_published_smoke_closes_only_the_bounded_parity_gate() -> None:
     report_path = _REPORT.relative_to(_ROOT).as_posix()
     test_path = Path(__file__).relative_to(_ROOT).as_posix()
     expect(
-        readiness["status"] == "ready"
-        and readiness["blocking_criteria"] == []
+        readiness["status"] == "blocked"
+        and readiness["blocking_criteria"] == ["scale_representativeness"]
         and parity["status"] == "complete"
         and parity["scope"] == "bounded-eight-group-platform-smoke"
         and parity["source_sha"] == _SOURCE_SHA
@@ -60,4 +60,10 @@ def test_published_smoke_closes_only_the_bounded_parity_gate() -> None:
         and test_path in parity["evidence"]
         and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
     )
-    check_one_zero_release_gate("1.0.0", _READINESS, _ROOT, candidate_source_sha=_SOURCE_SHA)
+    rejected = False
+    try:
+        check_one_zero_release_gate("1.0.0", _READINESS, _ROOT, candidate_source_sha=_SOURCE_SHA)
+    except ValueError as error:
+        rejected = "scale_representativeness" in str(error)
+
+    expect(rejected)

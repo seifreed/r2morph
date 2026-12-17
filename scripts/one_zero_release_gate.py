@@ -6,6 +6,7 @@ import json
 import re
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 try:
     from scripts.release_contract_common import OPTIONAL_ADVERSARIAL_TOOL_SLOTS, REQUIRED_ADVERSARIAL_TOOL_SLOTS
@@ -14,6 +15,7 @@ except ModuleNotFoundError:
 
 _REQUIRED_CRITERIA = {
     "cross_platform_parity",
+    "scale_representativeness",
     "all_named_adversarial_analyzers",
     "documented_resistance_scope",
     "stable_api_cli",
@@ -33,6 +35,12 @@ _PLATFORM_SMOKE_TARGETS = {
     "windows-arm64-pe",
     "windows-pe",
 }
+_SCALE_LANGUAGES = {"C", "C++", "Rust", "Go"}
+_SCALE_SIZE_CLASSES = {"below-50-MiB", "at-or-above-50-MiB"}
+_SCALE_PASSES = {"ControlFlowFlattening", "RegisterSubstitution", "DeadCodeInjection"}
+_SCALE_TARGET = "linux-elf-x86_64"
+_SCALE_THRESHOLD_BYTES = 50 * 1024 * 1024
+_MIN_SCALE_REPEATS = 3
 
 
 def check_one_zero_release_gate(
@@ -74,7 +82,7 @@ def check_one_zero_release_gate(
             raise ValueError("cross-platform evidence source SHA does not match the release candidate")
 
 
-def _validate_criteria(criteria: dict[str, Any], evidence_root: Path) -> list[str]:
+def _validate_criteria(criteria: dict[str, Any], evidence_root: Path) -> list[str]:  # noqa: PLR0912
     blockers: list[str] = []
     for name in sorted(_REQUIRED_CRITERIA):
         criterion = criteria[name]
@@ -89,6 +97,11 @@ def _validate_criteria(criteria: dict[str, Any], evidence_root: Path) -> list[st
                 raise ValueError("cross-platform parity must declare the bounded eight-group smoke scope")
             if criterion["status"] == "complete":
                 _validate_platform_smoke_evidence(criterion, evidence_root)
+        if name == "scale_representativeness":
+            if criterion.get("scope") != "independent-linux-elf-x86_64-corpus":
+                raise ValueError("scale evidence must declare the independent Linux ELF x86-64 corpus scope")
+            if criterion["status"] == "complete":
+                _validate_scale_evidence(evidence, evidence_root)
         if name in _REQUIRED_CRITERIA and criterion["status"] != "complete":
             blockers.append(name)
         if name == "all_named_adversarial_analyzers":
@@ -99,6 +112,143 @@ def _validate_criteria(criteria: dict[str, Any], evidence_root: Path) -> list[st
             if not isinstance(required, list) or set(required) != REQUIRED_ADVERSARIAL_TOOL_SLOTS:
                 raise ValueError("adversarial analyzer policy must require every non-optional analyzer")
     return blockers
+
+
+def _validate_scale_evidence(  # noqa: PLR0912, PLR0915 - explicit report trust-boundary checks.
+    evidence: list[Any], evidence_root: Path
+) -> None:
+    reports = []
+    for reference in evidence:
+        if not isinstance(reference, str) or not reference.endswith(".json"):
+            continue
+        try:
+            report = json.loads((evidence_root / reference).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(report, dict) and report.get("measurement") == "r2morph-large-binary-scale":
+            reports.append(report)
+    if len(reports) != 1:
+        raise ValueError("completed scale evidence needs exactly one scale benchmark report")
+
+    report = reports[0]
+    results = report.get("results")
+    profiles: set[tuple[str, bool, str]] = set()
+    binary_hashes: set[str] = set()
+    projects: set[str] = set()
+    seen_ids: set[str] = set()
+    environment = report.get("environment")
+    if (
+        report.get("schema_version") != 1
+        or report.get("threshold_bytes") != _SCALE_THRESHOLD_BYTES
+        or not isinstance(environment, dict)
+        or any(
+            not isinstance(environment.get(key), str) or not environment[key]
+            for key in ("os", "os_release", "machine", "python")
+        )
+        or (
+            environment.get("logical_cpu_count") is not None
+            and (type(environment["logical_cpu_count"]) is not int or environment["logical_cpu_count"] < 1)
+        )
+        or not isinstance(report.get("source_commit"), str)
+        or re.fullmatch(r"[0-9a-f]{40}", report["source_commit"]) is None
+        or not isinstance(results, list)
+    ):
+        raise ValueError("scale benchmark report has invalid metadata")
+
+    for result in results:
+        binary = result.get("binary") if isinstance(result, dict) else None
+        measurements = result.get("measurements") if isinstance(result, dict) else None
+        if not isinstance(binary, dict) or not isinstance(measurements, list):
+            raise ValueError("scale benchmark result has invalid binary or measurement metadata")
+        language = binary.get("language")
+        symbols = binary.get("symbols")
+        size_bytes = binary.get("size_bytes")
+        size_class = binary.get("size_class")
+        project = binary.get("project")
+        identifier = binary.get("id")
+        revision = binary.get("revision")
+        source_url = binary.get("source_url")
+        license_name = binary.get("license")
+        binary_hash = binary.get("sha256")
+        try:
+            parsed_source_url = urlparse(source_url) if isinstance(source_url, str) else None
+        except ValueError:
+            parsed_source_url = None
+        if (
+            not isinstance(language, str)
+            or language not in _SCALE_LANGUAGES
+            or type(symbols) is not bool
+            or type(size_bytes) is not int
+            or size_bytes < 0
+            or size_class != ("at-or-above-50-MiB" if size_bytes >= _SCALE_THRESHOLD_BYTES else "below-50-MiB")
+            or binary.get("target", _SCALE_TARGET) != _SCALE_TARGET
+            or not isinstance(project, str)
+            or not project
+            or not isinstance(identifier, str)
+            or not identifier
+            or identifier in seen_ids
+            or not isinstance(revision, str)
+            or not revision
+            or parsed_source_url is None
+            or parsed_source_url.scheme != "https"
+            or not parsed_source_url.netloc
+            or parsed_source_url.username is not None
+            or parsed_source_url.password is not None
+            or not isinstance(license_name, str)
+            or not license_name.strip()
+            or not isinstance(binary_hash, str)
+            or re.fullmatch(r"[0-9a-f]{64}", binary_hash) is None
+            or binary_hash in binary_hashes
+        ):
+            raise ValueError("scale benchmark corpus metadata is incomplete or duplicated")
+        binary_hashes.add(binary_hash)
+        seen_ids.add(identifier)
+        projects.add(project)
+        profiles.add((language, symbols, size_class))
+
+        measured_passes: set[str] = set()
+        for measurement in measurements:
+            if not isinstance(measurement, dict):
+                raise ValueError("scale benchmark measurement is invalid")
+            pass_name = measurement.get("pass")
+            runs = measurement.get("runs")
+            summary = measurement.get("summary")
+            if (
+                not isinstance(pass_name, str)
+                or pass_name not in _SCALE_PASSES
+                or pass_name in measured_passes
+                or not isinstance(runs, list)
+                or len(runs) < _MIN_SCALE_REPEATS
+                or not isinstance(summary, dict)
+                or type(summary.get("sample_count")) is not int
+                or summary["sample_count"] != len(runs)
+                or type(summary.get("requested_runs")) is not int
+                or summary["requested_runs"] < _MIN_SCALE_REPEATS
+                or measurement.get("measurement_errors") != []
+                or type(summary.get("measurement_error_runs")) is not int
+                or summary["measurement_error_runs"] != 0
+                or type(summary.get("error_runs")) is not int
+                or summary["error_runs"] != 0
+                or type(summary.get("runtime_divergence_runs")) is not int
+                or summary["runtime_divergence_runs"] != 0
+                or type(summary.get("comparable_runtime_runs")) is not int
+                or summary["comparable_runtime_runs"] < 1
+                or type(summary.get("applied_runs")) is not int
+                or summary["applied_runs"] < 1
+            ):
+                raise ValueError("scale benchmark measurements are incomplete or contain errors")
+            measured_passes.add(pass_name)
+        if measured_passes != _SCALE_PASSES:
+            raise ValueError("scale benchmark must cover all three representative mutation passes")
+
+    expected_profiles = {
+        (language, symbols, size_class)
+        for language in _SCALE_LANGUAGES
+        for symbols in (True, False)
+        for size_class in _SCALE_SIZE_CLASSES
+    }
+    if profiles != expected_profiles or len(results) != len(expected_profiles) or len(projects) < len(_SCALE_LANGUAGES):
+        raise ValueError("scale benchmark must cover all 16 language, symbol, and size profiles")
 
 
 def _validate_platform_smoke_evidence(criterion: dict[str, Any], evidence_root: Path) -> None:

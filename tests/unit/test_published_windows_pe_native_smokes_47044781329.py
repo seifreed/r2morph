@@ -80,7 +80,7 @@ def test_native_windows_preview_keeps_full_parity_gate_open() -> None:
     evidence = set(readiness["criteria"]["cross_platform_parity"]["evidence"])
 
     expect(
-        readiness["status"] == "ready"
+        readiness["status"] == "blocked"
         and readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
         and _MANIFEST.relative_to(_ROOT).as_posix() in evidence
         and all(row["junit_path"] in evidence for row in manifest["report"]["cases"])

@@ -1,7 +1,9 @@
 {
   "schema_version": 1,
-  "status": "ready",
-  "blocking_criteria": [],
+  "status": "blocked",
+  "blocking_criteria": [
+    "scale_representativeness"
+  ],
   "criteria": {
     "all_named_adversarial_analyzers": {
       "status": "complete",
@@ -676,23 +678,6 @@
         "docs/protection-independent-analysis-2026-11-10.json"
       ]
     },
-    "published_cost_results": {
-      "status": "complete",
-      "evidence": [
-        "docs/pass-maturity.md",
-        "docs/compatibility-corpus.md",
-        "docs/protection-differential-2026-11-11-019a0551.json",
-        "docs/protection-extended-differential-2026-11-11-019a0551.json",
-        "docs/protection-differential-run-2026-11-12-43177927462.json",
-        "docs/protection-differential-run-2026-11-12-43225790149.json",
-        "docs/protection-differential-run-2026-11-13-43390828239.json",
-        "docs/protection-public-compatibility-2026-11-12-43225790149.json",
-        "docs/protection-vm-semantic-2026-11-12-43225790149.json",
-        "docs/protection-differential-run-2026-11-13-43498875302.json",
-        "docs/protection-differential-run-2026-11-14-43534838628.json",
-        "docs/current-main-validation-2026-11-18-0491ba06.json"
-      ]
-    },
     "published_correctness_results": {
       "status": "complete",
       "evidence": [
@@ -836,6 +821,23 @@
         "docs/platform-macos-x86-64-47548016561.xml.gz",
         "docs/platform-windows-pe-47548016561.xml.gz",
         "tests/unit/test_published_platform_run_47548016561.py"
+      ]
+    },
+    "published_cost_results": {
+      "status": "complete",
+      "evidence": [
+        "docs/pass-maturity.md",
+        "docs/compatibility-corpus.md",
+        "docs/protection-differential-2026-11-11-019a0551.json",
+        "docs/protection-extended-differential-2026-11-11-019a0551.json",
+        "docs/protection-differential-run-2026-11-12-43177927462.json",
+        "docs/protection-differential-run-2026-11-12-43225790149.json",
+        "docs/protection-differential-run-2026-11-13-43390828239.json",
+        "docs/protection-public-compatibility-2026-11-12-43225790149.json",
+        "docs/protection-vm-semantic-2026-11-12-43225790149.json",
+        "docs/protection-differential-run-2026-11-13-43498875302.json",
+        "docs/protection-differential-run-2026-11-14-43534838628.json",
+        "docs/current-main-validation-2026-11-18-0491ba06.json"
       ]
     },
     "published_resistance_results": {
@@ -1013,6 +1015,17 @@
         "tests/unit/test_published_ida_replay_47372144101_all_shards.py",
         "docs/differential-run-2026-12-05-47483552811.json",
         "tests/unit/test_published_differential_run_47483552811.py"
+      ]
+    },
+    "scale_representativeness": {
+      "status": "open",
+      "scope": "independent-linux-elf-x86_64-corpus",
+      "evidence": [
+        "docs/scale-benchmark.md",
+        "scripts/scale_benchmark.py",
+        "tests/integration/test_large_binary_scale.py",
+        "tests/unit/test_scale_benchmark.py",
+        ".github/workflows/scale-benchmark.yml"
       ]
     },
     "stable_api_cli": {

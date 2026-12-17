@@ -89,7 +89,7 @@ def test_published_ghidra_evidence_preserves_open_release_gates() -> None:
     evidence = analyzer["evidence"]
 
     expect(
-        readiness["status"] == "ready"
+        readiness["status"] == "blocked"
         and analyzer["status"] == "complete"
         and _REPORT_PATH.relative_to(_ROOT).as_posix() in evidence
         and _SUMMARY_PATH.relative_to(_ROOT).as_posix() in evidence

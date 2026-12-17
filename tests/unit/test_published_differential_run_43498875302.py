@@ -170,7 +170,7 @@ def test_differential_campaign_updates_evidence_without_claiming_parity() -> Non
         and readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
         and readiness["criteria"]["published_cost_results"]["status"] == "complete"
         and readiness["criteria"]["published_correctness_results"]["status"] == "complete"
-        and readiness["status"] == "ready"
+        and readiness["status"] == "blocked"
     )
 
 

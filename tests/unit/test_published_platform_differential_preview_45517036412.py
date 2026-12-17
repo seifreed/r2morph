@@ -78,7 +78,7 @@ def test_bounded_preview_snapshot_keeps_full_parity_gate_open() -> None:
     report_reference = _REPORT_PATH.relative_to(_ROOT).as_posix()
 
     expect(
-        readiness["status"] == "ready"
+        readiness["status"] == "blocked"
         and criterion["status"] == "complete"
         and report_reference in criterion["evidence"]
         and "full pass-by-platform parity" in " ".join(report["limitations"])

@@ -74,5 +74,5 @@ def test_windows_pe_preview_keeps_full_parity_gate_open() -> None:
         and _JUNIT.relative_to(_ROOT).as_posix() in evidence
         and Path(__file__).relative_to(_ROOT).as_posix() in evidence
         and report["limitations"]
-        and readiness["status"] == "ready"
+        and readiness["status"] == "blocked"
     )

@@ -147,7 +147,7 @@ def test_differential_run_is_linked_without_closing_open_release_gates() -> None
         and readiness["criteria"]["cross_platform_parity"]["status"] == "complete"
         and readiness["criteria"]["published_cost_results"]["status"] == "complete"
         and readiness["criteria"]["published_correctness_results"]["status"] == "complete"
-        and readiness["status"] == "ready"
+        and readiness["status"] == "blocked"
     )
 
 

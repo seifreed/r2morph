@@ -137,6 +137,7 @@ def test_manifest_rejects_mismatched_symbol_metadata(tmp_path: Path) -> None:
     [
         ("source_url", "http://example.org/project"),
         ("source_url", "https://user:pass@example.org/project"),
+        ("source_url", "https://[::broken"),
         ("license", ""),
     ],
 )

@@ -1539,7 +1539,7 @@ def test_current_human_review_is_not_a_release_blocker() -> None:
     readiness = json.loads((_ROOT / "docs" / "one-zero-readiness.json").read_text(encoding="utf-8"))
 
     expect(
-        readiness["status"] == "ready"
+        readiness["status"] == "blocked"
         and "cross_platform_parity" not in readiness["blocking_criteria"]
         and readiness["criteria"]["published_resistance_results"]["status"] == "not-in-scope"
         and not any("review" in criterion for criterion in readiness["blocking_criteria"])
