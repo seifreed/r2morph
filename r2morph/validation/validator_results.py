@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from r2morph.validation.validator_execution_text import normalize_output
 from r2morph.validation.validator_results_artifacts import build_compared_signals, build_output_hashes
 from r2morph.validation.validator_runtime import RuntimeComparisonConfig, ValidationObservations, ValidationResult
 
@@ -47,9 +48,13 @@ def calculate_similarity(
 
 
 def _output_value(output: dict[str, Any], stream: str, comparison: RuntimeComparisonConfig) -> bytes | str:
+    text = output.get(stream, "")
+    if not isinstance(text, str):
+        text = str(text)
     if comparison.normalize_whitespace:
-        return output[stream]
-    return output.get(f"{stream}_bytes", output[stream].encode("utf-8"))
+        return normalize_output(text, True)
+    raw = output.get(f"{stream}_bytes")
+    return raw if isinstance(raw, bytes) else text.encode("utf-8")
 
 
 def build_validation_result(
@@ -70,17 +75,15 @@ def build_validation_result(
     orig_exitcode = original_outputs[0]["exitcode"] if original_outputs else 0
     mut_exitcode = mutated_outputs[0]["exitcode"] if mutated_outputs else 0
 
-    execution_error = any(
-        output.get("exitcode") == -1 for output in (*original_outputs, *mutated_outputs)
-    )
+    execution_error = any(output.get("exitcode") == -1 for output in (*original_outputs, *mutated_outputs))
     status = (
         "not_run"
         if checks_performed == 0
-        else "error"
-        if execution_error
-        else "passed"
-        if observations.all_outputs_match and not observations.errors
-        else "failed"
+        else (
+            "error"
+            if execution_error
+            else "passed" if observations.all_outputs_match and not observations.errors else "failed"
+        )
     )
 
     return ValidationResult(

@@ -31,6 +31,18 @@ def test_calculate_similarity_respects_enabled_signals() -> None:
     expect(similarity == _EXPECTED_SIMILARITY_50_0)
 
 
+def test_calculate_similarity_uses_normalized_text_when_configured() -> None:
+    similarity = calculate_similarity(
+        [{"exitcode": 0, "stdout": "result  \n", "stderr": ""}],
+        [{"exitcode": 0, "stdout": "result\n", "stderr": ""}],
+        RuntimeComparisonConfig(
+            compare_exitcode=False, compare_stdout=True, compare_stderr=False, normalize_whitespace=True
+        ),
+    )
+
+    expect(similarity == _EXPECTED_RESULT_SIMILARITY_SCORE_100_0)
+
+
 def test_build_validation_result_serializes_runtime_details() -> None:
     comparison = RuntimeComparisonConfig(
         compare_exitcode=True,

@@ -17,14 +17,14 @@ from r2morph.validation.validator_runtime import (
 logger = logging.getLogger(__name__)
 
 
-def _streams_match(
-    original: dict[str, Any], mutated: dict[str, Any], stream: str, normalize_whitespace: bool
-) -> bool:
+def _streams_match(original: dict[str, Any], mutated: dict[str, Any], stream: str, normalize_whitespace: bool) -> bool:
     if normalize_whitespace:
-        return normalize_output(original[stream], True) == normalize_output(mutated[stream], True)
-    original_bytes = original.get(f"{stream}_bytes", original[stream].encode())
-    mutated_bytes = mutated.get(f"{stream}_bytes", mutated[stream].encode())
-    return original_bytes == mutated_bytes
+        return normalize_output(str(original[stream]), True) == normalize_output(str(mutated[stream]), True)
+    original_raw = original.get(f"{stream}_bytes")
+    mutated_raw = mutated.get(f"{stream}_bytes")
+    original_bytes = original_raw if isinstance(original_raw, bytes) else str(original[stream]).encode()
+    mutated_bytes = mutated_raw if isinstance(mutated_raw, bytes) else str(mutated[stream]).encode()
+    return bool(original_bytes == mutated_bytes)
 
 
 class BinaryValidator:

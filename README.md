@@ -53,7 +53,8 @@ For Python usage, see the [API guide](docs/API.md).
 
 Runtime validation runs the original and candidate in separate temporary
 directories initialized from the same `working_dir`. It compares stdout and
-stderr as bytes and records monitored files by existence, size, and SHA-256;
+stderr as bytes (or normalized text when configured) and records monitored
+files by existence, size, and SHA-256;
 the source binaries and input directory are left untouched. Results expose
 `status` (`passed`, `failed`, `not_run`, or `error`) and `checks_performed`.
 The Python API requires an explicit runtime validator and original binary path
