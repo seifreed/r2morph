@@ -1175,6 +1175,8 @@ its SHA-256 and source commit.
 Scale manifests can supply `runtime_args` for non-interactive binaries; values
 are passed directly to both original and transformed executions.
 Reports omit absolute repository and binary paths on both POSIX and Windows hosts.
+The differential campaign reports pass applicability separately from semantic
+failures; bounded profiles are also checked by dedicated fixtures.
 
 - [Support matrix](docs/support-matrix.json)
 - [Pass maturity and evidence](docs/pass-maturity.md)

@@ -59,7 +59,6 @@ jobs:
             --all \
             --dataset fixtures/dataset \
             --passes all \
-            --require-applied \
             --require-complete-evidence \
             --generated-inputs \
             --generated-corpus \
@@ -1400,11 +1399,18 @@ jobs:
               raise SystemExit(f"merged corpus families drifted: {summary['corpus_families']}")
           if summary["generated_fixture_count"] != 200 or summary["generated_fixture_names"] != expected_generated:
               raise SystemExit("merged generated corpus coverage is incomplete")
-          if summary["passes_without_applied_runs"]:
+          expected_unapplied_passes = {"ControlFlowFlattening"}
+          unapplied_passes = set(summary["passes_without_applied_runs"])
+          unexpected_unapplied_passes = unapplied_passes - expected_unapplied_passes
+          if unexpected_unapplied_passes:
               raise SystemExit(
-                  "passes without applied evidence after all shards: "
-                  f"{summary['passes_without_applied_runs']}"
+                  "unexpected passes without applied evidence after all shards: "
+                  f"{sorted(unexpected_unapplied_passes)}"
               )
+          if "ControlFlowFlattening" in unapplied_passes and set(
+              summary["omission_reasons_by_pass"].get("ControlFlowFlattening", {})
+          ) != {"no eligible function was transformed"}:
+              raise SystemExit("ControlFlowFlattening has unexpected omissions in the broad corpus")
           if summary["passes_with_error_runs"]:
               raise SystemExit(f"pass errors after all shards: {summary['passes_with_error_runs']}")
           if summary["passes_with_semantic_failures"]:

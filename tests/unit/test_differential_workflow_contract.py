@@ -445,6 +445,21 @@ def test_full_differential_corpus_runs_on_schedule_or_manual_dispatch() -> None:
     expect('"on":\n  schedule:' in triggers and "workflow_dispatch:" in triggers and "\n  push:" not in triggers)
 
 
+def test_full_differential_gate_separates_applicability_from_correctness() -> None:
+    workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
+    run_step = _workflow_step(workflow, "Run full differential corpus")
+    aggregate = _workflow_step(workflow, "Merge and validate campaign evidence")
+
+    expect(
+        "--require-complete-evidence" in run_step
+        and "--require-applied" not in run_step
+        and 'expected_unapplied_passes = {"ControlFlowFlattening"}' in aggregate
+        and 'summary["omission_reasons_by_pass"]' in aggregate
+        and 'summary["passes_with_semantic_failures"]' in aggregate
+        and 'summary["passes_with_runtime_observable_failures"]' in aggregate
+    )
+
+
 def test_differential_fuzz_validators_cover_high_level_rewriter_target() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
 
