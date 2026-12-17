@@ -952,10 +952,17 @@ partial-write rollback, and validator rejection or exception. Local Rosetta
 evidence is not used as Intel CI evidence.
 PE x86-64 CodeVirtualization is bounded stable only for its pinned fixed-base
 register-only fixture under Unicorn. CI run
-[49479993773, job 152322568666](https://github.com/seifreed/r2morph/actions/runs/49479993773/job/152322568666)
+[49945074991, job 153942895983](https://github.com/seifreed/r2morph/actions/runs/49945074991/job/153942895983)
 passed nine exact cases for state parity, relocation/unwind and unsafe-cave
 rejection, probability-zero identity, partial-write rollback, and validator
 rollback. Native Windows execution and other PE layouts are not claimed.
+Mach-O x86-64 CodeVirtualization is bounded stable only for its pinned
+fixed-image fixture under Unicorn. Its CI gate requires all 11 exact cases for
+ABI state parity, unsupported-image and cave-reference rejection,
+probability-zero identity, write rollback, and validator rejection or exception.
+The latest run [49945074991, job 153942894154](https://github.com/seifreed/r2morph/actions/runs/49945074991/job/153942894154)
+passed the full gate. Native macOS execution and other image layouts are not
+claimed.
 Mach-O i386 `CodeVirtualization` is bounded stable only for its pinned fixture
 under Linux Unicorn. [CI run 49487099525, job
 152346891632](https://github.com/seifreed/r2morph/actions/runs/49487099525/job/152346891632)

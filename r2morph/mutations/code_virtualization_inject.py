@@ -1128,7 +1128,7 @@ def _macho_preview_cave(binary: Any) -> tuple[int, int] | None:
 
 
 def is_macho_x64_fixed_image_preview_target(binary: Any) -> bool:
-    """Whether the image meets the narrow fixed-base Mach-O x86-64 preview contract."""
+    """Whether the image meets the bounded fixed-base Mach-O x86-64 support contract."""
     info = binary.get_arch_info()
     return (
         str(info.get("format", "")).lower().startswith("mach")
@@ -1231,7 +1231,7 @@ def _pe_preview_cave(binary: Any) -> tuple[int, int] | None:  # noqa: PLR0911, P
 
 
 def is_pe_fixed_base_preview_target(binary: Any) -> bool:
-    """Whether ``binary`` meets the deliberately narrow PE preview contract."""
+    """Whether ``binary`` meets the bounded fixed-base PE x86-64 support contract."""
     info = binary.get_arch_info()
     if info.get("format") != "PE32+" or info.get("bits") != _PE_ADDRESS_BITS:
         return False

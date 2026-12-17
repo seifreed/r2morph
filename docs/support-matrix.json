@@ -6234,7 +6234,7 @@
         ],
         "performance": "Transform and runtime durations are recorded in docs/protection-maturity-corpus.json.",
         "decompiler_effectiveness": "Comparable radare2, angr, and Ghidra evidence is recorded in scheduled adversarial benchmark run 36381653200 for all 22 declared passes; optional analyzer slots remain explicit.",
-        "compatibility": "General CodeVirtualization targets Linux ELF x86-64. PE32+ and Mach-O x86-64 are bounded experimental previews restricted to the documented fixtures and fixed-image profiles."
+        "compatibility": "General CodeVirtualization targets Linux ELF x86-64. PE32+ and Mach-O x86-64 have bounded stable support only for the documented fixed-base fixtures and profiles; other layouts remain unverified."
       },
       "corpus-selected-native": {
         "formats": [
@@ -6575,7 +6575,7 @@
       },
       "compatibility_counts": {
         "A real ELF x86-64 composition matrix records successful child-pass sequencing and exit-code parity on two fixtures; arbitrary pass combinations remain unsupported.": 1,
-        "General CodeVirtualization targets Linux ELF x86-64. PE32+ and Mach-O x86-64 are bounded experimental previews restricted to the documented fixtures and fixed-image profiles.": 1,
+        "General CodeVirtualization targets Linux ELF x86-64. PE32+ and Mach-O x86-64 have bounded stable support only for the documented fixed-base fixtures and profiles; other layouts remain unverified.": 1,
         "Pass combinations are not exhaustively covered.": 5,
         "Scoped composition with NopInsertion is contractually supported on the ELF x86-64 real-fixture matrix in both orders; arbitrary pass combinations remain unsupported.": 11,
         "Selected-pass composition is measured by scheduled corpus campaigns; arbitrary pass combinations remain unsupported.": 4

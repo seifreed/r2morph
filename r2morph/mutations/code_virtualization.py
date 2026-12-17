@@ -1014,8 +1014,8 @@ class CodeVirtualizationPass(MutationPass):
                 "translates 64-bit register runs to VM bytecode",
                 "injects a generated interpreter into an extended segment",
                 (
-                    "PE/Mach-O x86-64 previews require fixed-base images and a file-backed, unreferenced "
-                    "executable code cave; unsupported images are left unchanged"
+                    "PE/Mach-O x86-64 bounded stable profiles require fixed-base images and a file-backed, "
+                    "unreferenced executable code cave; unsupported images are left unchanged"
                 ),
                 (
                     "PE32/Mach-O i386 previews only virtualize complete one-block functions of MOV EAX, imm32 "
@@ -4019,7 +4019,7 @@ class CodeVirtualizationPass(MutationPass):
         )
 
     def _apply_fixed_base_cave_preview(self, binary: Any) -> dict[str, Any]:  # noqa: PLR0912
-        """Apply one straight-line non-entry run to a strict fixed-image preview."""
+        """Apply one straight-line non-entry run to a strict fixed-image profile."""
         self._reset_random()
         image_format = str(binary.get_arch_info().get("format", "")).lower()
         supported_image = (
