@@ -415,3 +415,15 @@ def test_implicit_operand_pins_skips_two_operand_imul() -> None:
 
 def test_implicit_operand_pins_empty_without_implicit_instructions() -> None:
     expect(implicit_operand_pins([{"disasm": "mov rax, rbx"}, {"disasm": "add rcx, 1"}]) == set())
+
+
+def test_implicit_operand_pins_xlat_and_cmpxchg_register_families() -> None:
+    expect({"rax", "rbx"}.issubset(implicit_operand_pins([{"disasm": "xlatb"}])))
+    expect({"rax", "rbx", "rcx", "rdx"}.issubset(implicit_operand_pins([{"disasm": "cmpxchg16b [rsi]"}])))
+
+
+def test_find_substitution_candidates_pins_xlat_and_cmpxchg_accumulators() -> None:
+    for instruction, pinned in (("xlatb", {"rax", "rbx"}), ("cmpxchg [rsi], rcx", {"rax"})):
+        window = [{"disasm": "mov rax, rbx"}, {"disasm": instruction}]
+        sources = {original for original, _ in find_substitution_candidates(window, "x64")}
+        expect(not sources.intersection(pinned))

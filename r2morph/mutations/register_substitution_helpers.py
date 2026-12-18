@@ -639,6 +639,11 @@ _IMPLICIT_FIXED_REGISTERS = {
     "rdtsc": ("rax", "rdx"),
     "rdtscp": ("rax", "rdx", "rcx"),
     "cpuid": ("rax", "rbx", "rcx", "rdx"),
+    "xlat": ("rax", "rbx"),
+    "xlatb": ("rax", "rbx"),
+    "cmpxchg": ("rax",),
+    "cmpxchg8b": ("rax", "rbx", "rcx", "rdx"),
+    "cmpxchg16b": ("rax", "rbx", "rcx", "rdx"),
     "ret": ("x30",),
 }
 _REGISTER_CONTROL_TRANSFER_MNEMONICS = frozenset({"br", "blr", "blx", "jmp", "call"})

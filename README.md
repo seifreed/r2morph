@@ -69,7 +69,8 @@ runtime validation only with binaries you trust.
 “Stable” applies to an individual pass on the stated target, not to every
 format or architecture.
 Register substitution skips x86 conditional moves because they preserve the
-destination when the condition is false.
+destination when the condition is false. It also pins register families used
+implicitly by `xlat` and `cmpxchg` instructions.
 The support matrix records a validation level for each exact pass/format/
 architecture cell. Its 22 official Linux ELF x86-64 cells are
 `native-validated`; other cells are conservatively `fixture-validated`, with
