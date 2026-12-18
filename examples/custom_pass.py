@@ -45,9 +45,7 @@ class CustomNopPass(NopInsertionPass):
             config: Pass configuration options
         """
         selected = config or CustomNopConfig()
-        super().__init__(
-            config={"max_nops_per_function": selected.max_nops, "probability": selected.probability}
-        )
+        super().__init__(config={"max_nops_per_function": selected.max_nops, "probability": selected.probability})
         self.name = "custom_nop"
 
 
@@ -85,7 +83,7 @@ def demo_custom_pass(input_path: Path, output_path: Path):
         print(f"  Mutations: {result['total_mutations']}")
 
         # Show records
-        for record in custom_pass._records[:3]:
+        for record in custom_pass.get_records()[:3]:
             print(f"  - 0x{record.start_address:x}: {record.mutated_disasm}")
 
         engine.save(output_path)

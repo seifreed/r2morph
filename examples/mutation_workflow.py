@@ -84,9 +84,7 @@ def demo_aggressive_mode(input_path: Path):
         engine.add_mutation(
             InstructionSubstitutionPass(config={"max_substitutions_per_function": 20, "probability": 1.0})
         )
-        engine.add_mutation(
-            RegisterSubstitutionPass(config={"max_substitutions_per_function": 20, "probability": 1.0})
-        )
+        engine.add_mutation(RegisterSubstitutionPass(config={"max_substitutions_per_function": 20, "probability": 1.0}))
 
         result = engine.run(EngineRunOptions(validation_mode="structural"))
 
@@ -135,24 +133,27 @@ def demo_mutation_records(input_path: Path):
 
     with MorphEngine() as engine:
         engine.load_binary(input_path).analyze()
-        engine.add_mutation("nop")
+        engine.add_mutation(NopInsertionPass(config={"max_nops_per_function": 1, "probability": 1.0}))
 
-        result = engine.run(EngineRunOptions(validation_mode="off"))
+        result = engine.run(EngineRunOptions(validation_mode="off", seed=1337))
 
         # Access mutation records
         report = engine.build_report(result)
 
         print("\nMutation Records:")
         for pass_name, pass_data in report.get("passes", {}).items():
-            records = pass_data.get("records", [])
+            records = pass_data.get("mutations", [])
             print(f"\n  Pass: {pass_name}")
             print(f"  Record count: {len(records)}")
 
             # Show first few records
             for i, record in enumerate(records[:3]):
-                addr = record.get("address", "N/A")
-                desc = record.get("description", "N/A")
-                print(f"    [{i}] 0x{addr:x}: {desc}")
+                addr = record.get("start_address")
+                desc = record.get("mutated_disasm") or record.get("original_disasm", "mutation")
+                if addr is None:
+                    print(f"    [{i}] {desc}")
+                else:
+                    print(f"    [{i}] 0x{addr:x}: {desc}")
 
             if len(records) > _EXPECTED_LEN_RECORDS_3:
                 print(f"    ... and {len(records) - 3} more")

@@ -50,8 +50,8 @@ r2morph report report.json --format sarif -o report.sarif
 ```
 
 For Python usage, see the [API guide](docs/API.md). Examples configure each
-mutation pass with its own options, use `EngineRunOptions`, and read the
-dictionary returned by `MorphEngine.run()`.
+mutation pass with its own options, use `EngineRunOptions`, read the dictionary
+returned by `MorphEngine.run()`, and access pass records through `get_records()`.
 
 Runtime validation runs the original and candidate in separate temporary
 directories initialized from the same `working_dir`. It compares stdout and
