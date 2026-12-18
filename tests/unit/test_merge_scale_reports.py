@@ -114,6 +114,7 @@ def test_merged_full_matrix_report_passes_the_scale_release_gate(tmp_path: Path)
                                         "runtime_divergence_runs": 0,
                                         "comparable_runtime_runs": 3,
                                         "applied_runs": 1,
+                                        "omitted_runs": 2,
                                     },
                                 }
                             ],

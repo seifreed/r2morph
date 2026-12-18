@@ -194,7 +194,8 @@ jobs:
           REPORT_PATH: ${{ runner.temp }}/scale-shard-${{ matrix.shard_id }}.json
         run: |
           python scripts/scale_benchmark.py "$EFFECTIVE_MANIFEST_PATH" \
-            --repeats "$REPEATS" --passes "$PASS_NAME" --binary-id "$BINARY_ID" --output "$REPORT_PATH"
+            --repeats "$REPEATS" --timeout-seconds 3600 --passes "$PASS_NAME" \
+            --binary-id "$BINARY_ID" --output "$REPORT_PATH"
 
       - name: Store measurement shard
         if: always()

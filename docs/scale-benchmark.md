@@ -6,6 +6,12 @@ and p95 transform time, peak worker RSS, output-size deltas, application,
 omission and error rates, runtime divergences, restored errors, and measurement
 failures.
 
+Each repeat is capped at 3600 seconds by default. The workflow gives each
+binary/pass shard a 360-minute job limit, allowing five full repeats plus
+startup overhead. The harness prints repeat start and completion messages,
+writes its report before returning failure for measurement errors, and the
+workflow retains that report artifact for diagnosis.
+
 The current harness is limited to Linux ELF x86-64. Use benign executables from
 independent C, C++, Rust, and Go projects, and include symbol-rich and stripped
 builds both below and at/above 50 MiB. The manifest pins each binary by SHA-256
@@ -43,6 +49,7 @@ Run the three representative passes five times by default:
 ```bash
 python scripts/scale_benchmark.py corpus.json \
   --repeats 5 \
+  --timeout-seconds 3600 \
   --output docs/scale-results.json
 ```
 

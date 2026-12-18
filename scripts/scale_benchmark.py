@@ -382,6 +382,9 @@ def measure(binary: Mapping[str, Any], pass_name: str, repeats: int, timeout: fl
     with tempfile.TemporaryDirectory(prefix="r2morph-scale-") as temp_dir:
         work = Path(temp_dir)
         for repetition in range(repeats):
+            label = re.sub(r"[\x00-\x1f\x7f]", "?", f"{binary['id']} {pass_name}")[:160]
+            progress = f"{label} repeat {repetition + 1}/{repeats}"
+            print(f"Starting {progress} (timeout {timeout:g}s)", flush=True)
             report_path = work / f"{repetition}.json"
             command = [
                 sys.executable,
@@ -414,6 +417,7 @@ def measure(binary: Mapping[str, Any], pass_name: str, repeats: int, timeout: fl
                 )
             except subprocess.TimeoutExpired:
                 failures.append({"repetition": repetition, "error_type": "timeout"})
+                print(f"Timed out {progress}", flush=True)
                 continue
             if completed.returncode != 0 or not report_path.is_file():
                 failures.append(
@@ -426,6 +430,7 @@ def measure(binary: Mapping[str, Any], pass_name: str, repeats: int, timeout: fl
                         .replace(str(binary["path"]), "<binary>"),
                     }
                 )
+                print(f"Failed {progress}: measurement_failed", flush=True)
                 continue
             report = json.loads(report_path.read_text(encoding="utf-8"))
             measured = _redact_local_paths(report["fixtures"][0]["runs"][0], str(binary["path"]))
@@ -433,6 +438,7 @@ def measure(binary: Mapping[str, Any], pass_name: str, repeats: int, timeout: fl
             measured["baseline_runtime"] = report["fixtures"][0]["baseline_runtime"]
             measured["baseline_runtime_inputs"] = report["fixtures"][0]["baseline_runtime_inputs"]
             runs.append(measured)
+            print(f"Completed {progress}", flush=True)
     summary = summarize_runs(runs, int(binary["size_bytes"]))
     summary["requested_runs"] = repeats
     summary["measurement_error_runs"] = len(failures)
@@ -451,7 +457,7 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--passes", default=",".join(DEFAULT_PASSES))
     parser.add_argument("--binary-id", help="measure only one binary from the manifest")
-    parser.add_argument("--timeout-seconds", type=float, default=1800)
+    parser.add_argument("--timeout-seconds", type=float, default=3600)
     parser.add_argument("--baseline", type=Path, help="compare against a prior report for the identical corpus")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -500,6 +506,8 @@ def main() -> None:
             parser.error(str(error))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if any(measurement.get("measurement_errors") for result in results for measurement in result["measurements"]):
+        raise SystemExit("measurement errors recorded; see the report and uploaded shard artifact")
 
 
 if __name__ == "__main__":

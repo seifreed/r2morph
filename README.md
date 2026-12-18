@@ -1172,8 +1172,10 @@ The scale workflow can build a pinned Linux x86-64 corpus from eight upstream
 projects, then archive the binaries, manifest, and report. It covers C, C++,
 Rust, and Go with and without symbols, below and above 50 MiB. It measures each
 binary/pass pair on an independent runner and merges the shards with their
-runner metadata. Representative measurements are still pending and block 1.0
-readiness. The builder creates stripped copies from source-built binaries and
+runner metadata. Each repeat has a 60-minute limit; failed measurements mark
+the job failed while preserving its report for diagnosis. Representative
+measurements are still pending and block 1.0 readiness. The builder creates
+stripped copies from source-built binaries and
 verifies the symbol and size profiles before measurement, including projects
 whose build defaults strip their symbol table. Check the manifest's license
 field before redistributing a corpus artifact; its FFmpeg binary includes GPL

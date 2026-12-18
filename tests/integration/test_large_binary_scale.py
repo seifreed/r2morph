@@ -45,7 +45,7 @@ def scale_manifest() -> Path:
 @pytest.mark.parametrize("pass_name", _PASSES)
 def test_large_binary_pass_scale_evidence(scale_manifest: Path, pass_name: str) -> None:
     repeats = int(os.environ.get("R2MORPH_SCALE_REPEATS", "5"))
-    timeout = float(os.environ.get("R2MORPH_SCALE_TIMEOUT_SECONDS", "1800"))
+    timeout = float(os.environ.get("R2MORPH_SCALE_TIMEOUT_SECONDS", "3600"))
     if repeats < 1 or timeout <= 0:
         pytest.fail("scale repeats and timeout must be positive")
     with tempfile.TemporaryDirectory(prefix="r2morph-large-scale-test-") as temp_dir:

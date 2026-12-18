@@ -82,7 +82,13 @@ def test_scale_report_pins_manifest_hash(monkeypatch: pytest.MonkeyPatch, tmp_pa
     manifest.write_text('{"schema_version": 1}', encoding="utf-8")
     output = tmp_path / "report.json"
     monkeypatch.setattr(scale_benchmark, "load_manifest", lambda _: [{"id": "fixture", "path": str(tmp_path)}])
-    monkeypatch.setattr(scale_benchmark, "measure", lambda *_: {"pass": "FixturePass"})
+    timeouts: list[float] = []
+
+    def fake_measure(_binary: object, _pass_name: str, _repeats: int, timeout: float) -> dict[str, object]:
+        timeouts.append(timeout)
+        return {"pass": "FixturePass", "measurement_errors": []}
+
+    monkeypatch.setattr(scale_benchmark, "measure", fake_measure)
     monkeypatch.setattr(scale_benchmark.subprocess, "run", lambda *_args, **_kwargs: SimpleNamespace(stdout="a" * 40))
     monkeypatch.setattr(
         sys,
@@ -94,6 +100,33 @@ def test_scale_report_pins_manifest_hash(monkeypatch: pytest.MonkeyPatch, tmp_pa
     report = json.loads(output.read_text(encoding="utf-8"))
 
     expect(report["manifest_sha256"] == hashlib.sha256(manifest.read_bytes()).hexdigest())
+    expect(timeouts == [3600])
+
+
+def test_scale_report_is_written_before_measurement_errors_fail_cli(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    manifest = tmp_path / "corpus.json"
+    manifest.write_text('{"schema_version": 1}', encoding="utf-8")
+    output = tmp_path / "report.json"
+    monkeypatch.setattr(scale_benchmark, "load_manifest", lambda _: [{"id": "fixture", "path": str(tmp_path)}])
+    monkeypatch.setattr(
+        scale_benchmark,
+        "measure",
+        lambda *_: {"pass": "FixturePass", "measurement_errors": [{"error_type": "timeout"}]},
+    )
+    monkeypatch.setattr(scale_benchmark.subprocess, "run", lambda *_args, **_kwargs: SimpleNamespace(stdout="a" * 40))
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["scale_benchmark.py", str(manifest), "--output", str(output), "--passes", "FixturePass"],
+    )
+
+    with pytest.raises(SystemExit, match="measurement errors recorded") as error:
+        scale_benchmark.main()
+
+    expect(error.value.code == "measurement errors recorded; see the report and uploaded shard artifact")
+    expect(json.loads(output.read_text(encoding="utf-8"))["results"][0]["measurements"][0]["measurement_errors"])
 
 
 def test_scale_workflow_builds_or_accepts_and_retains_its_corpus() -> None:
@@ -103,6 +136,7 @@ def test_scale_workflow_builds_or_accepts_and_retains_its_corpus() -> None:
     expect("runs-on: ubuntu-24.04" in workflow)
     expect("dtolnay/rust-toolchain@1.100.1" in workflow and 'go-version: "1.27.5"' in workflow)
     expect("SCons==4.10.1" in workflow)
+    expect("--timeout-seconds 3600" in workflow and "if: always()" in workflow)
     expect("scale-corpus-${{ github.run_id }}" in workflow)
     expect("include: ${{ fromJSON(needs.build-corpus.outputs.shards) }}" in workflow)
     expect("actions/download-artifact@v8" in workflow and "scripts/merge_scale_reports.py" in workflow)
@@ -183,7 +217,9 @@ def test_manifest_accepts_and_validates_runtime_arguments(tmp_path: Path) -> Non
         load_manifest(manifest)
 
 
-def test_scale_measure_passes_runtime_arguments_as_argv_json(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_scale_measure_passes_runtime_arguments_as_argv_json(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     captured: list[str] = []
 
     def fake_run(command: list[str], **_kwargs: object) -> SimpleNamespace:
@@ -216,6 +252,10 @@ def test_scale_measure_passes_runtime_arguments_as_argv_json(monkeypatch: pytest
 
     index = captured.index("--runtime-arguments-json")
     expect(json.loads(captured[index + 1]) == ["--version"])
+    expect(
+        capsys.readouterr().out == "Starting fixture NopInsertion repeat 1/1 (timeout 1s)\n"
+        "Completed fixture NopInsertion repeat 1/1\n"
+    )
 
 
 @pytest.mark.skipif(os.name != "posix", reason="runtime fixture uses a POSIX shebang")
