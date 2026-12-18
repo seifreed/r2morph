@@ -1154,6 +1154,10 @@ zero-probability, validation-rejection, and partial-write rollback cases in run
 [49035814109](https://github.com/seifreed/r2morph/actions/runs/49035814109).
 Functions containing calls are skipped because interprocedural ABI liveness is
 not established; this does not claim general AArch64 parity.
+Conditional-select rewrites update only register fields to preserve condition
+bits when the assembler emits a different condition. Native Linux ARM64 carry
+and wraparound fixtures pass after this correction; the evidence remains
+limited to the tested leaf-function patterns.
 PE x86-64 block reordering restores and verifies the complete original
 function bytes when a write is rejected or raises after a partial write. The
 bounded native Windows profile passed output parity and both rollback cases in

@@ -1,6 +1,9 @@
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from tests.utils.assertions import expect
 
+_SUBSTITUTE_REGISTER_NUMBER = 10
+_REGISTER_NUMBER_MASK = 0x1F
+
 
 def test_register_substitution_helpers():
     pass_obj = RegisterSubstitutionPass()
@@ -46,7 +49,36 @@ def test_register_substitution_helpers():
     # LEA substitution safety
     expect(not (pass_obj._is_safe_lea_substitution("lea rax, [rbx + rcx*4]", "rax", "r10") is not True))
     expect(not (pass_obj._is_safe_lea_substitution("lea rax, [rbx + rcx*4]", "rbx", "r10") is not False))
-
     # Absolute-looking memory operands may be RIP-relative in x86-64 encoding.
     expect(pass_obj._substituted_disasm({"disasm": "mov rax, qword [0x402010]"}, "rax", "r10") is None)
     expect(pass_obj._substituted_disasm({"disasm": "str w8, [var_8h]"}, "w8", "w1") == "str w1, [var_8h]")
+
+
+def test_aarch64_conditional_select_rewrite_preserves_condition_and_other_fields():
+    original = bytes.fromhex("2020801a")  # csel w0, w1, w0, hs
+    rewritten = RegisterSubstitutionPass._rewrite_aarch64_conditional_select(
+        "csel w0, w1, w0, hs", "w1", "w10", original
+    )
+
+    expect(rewritten == bytes.fromhex("4021801a"))
+    rewritten_word = int.from_bytes(rewritten, "little")
+    original_word = int.from_bytes(original, "little")
+    expect((rewritten_word & ~(0x1F << 5)) == (original_word & ~(0x1F << 5)))
+
+
+def test_aarch64_conditional_select_rewrite_updates_repeated_register_operands():
+    original = bytes.fromhex("2110811a")  # csel w1, w1, w1, ne
+    rewritten = RegisterSubstitutionPass._rewrite_aarch64_conditional_select(
+        "csel w1, w1, w1, ne", "w1", "w10", original
+    )
+
+    expect(rewritten is not None)
+    word = int.from_bytes(rewritten, "little")
+    expect(
+        (word & _REGISTER_NUMBER_MASK) == _SUBSTITUTE_REGISTER_NUMBER
+        and ((word >> 5) & _REGISTER_NUMBER_MASK) == _SUBSTITUTE_REGISTER_NUMBER
+        and ((word >> 16) & _REGISTER_NUMBER_MASK) == _SUBSTITUTE_REGISTER_NUMBER
+    )
+    register_fields = _REGISTER_NUMBER_MASK | (_REGISTER_NUMBER_MASK << 5) | (_REGISTER_NUMBER_MASK << 16)
+    original_word = int.from_bytes(original, "little")
+    expect((word & ~register_fields) == (original_word & ~register_fields))

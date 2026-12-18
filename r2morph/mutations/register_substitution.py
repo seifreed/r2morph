@@ -37,6 +37,10 @@ _UNSAFE_MNEMONICS = {
     "xadd",
     "cmpxchg",
 }
+_AARCH64_CONDITIONAL_SELECT_MNEMONICS = {"csel", "csinc", "csinv", "csneg"}
+_AARCH64_INSTRUCTION_SIZE = 4
+_AARCH64_REGISTER_MASK = 0x1F
+_AARCH64_REGISTER_OPERAND_SHIFTS = (0, 5, 16)
 
 
 class RegisterSubstitutionPass(MutationPass):
@@ -203,6 +207,47 @@ class RegisterSubstitutionPass(MutationPass):
             return None
         return re.sub(rf"\b{re.escape(original)}\b", substitute, disasm)
 
+    @staticmethod
+    def _rewrite_aarch64_conditional_select(
+        disasm: str,
+        original_register: str,
+        substitute_register: str,
+        original_bytes: bytes,
+    ) -> bytes | None:
+        """Change only register fields, preserving condition bits radare2 may misassemble."""
+        parts = disasm.split(None, 1)
+        if (
+            len(parts) == 1
+            or parts[0] not in _AARCH64_CONDITIONAL_SELECT_MNEMONICS
+            or len(original_bytes) != _AARCH64_INSTRUCTION_SIZE
+        ):
+            return None
+        operands = [operand.strip() for operand in parts[1].split(",")]
+        if len(operands) != len(_AARCH64_REGISTER_OPERAND_SHIFTS) + 1:
+            return None
+
+        def register_number(name: str) -> int | None:
+            if name in ("wzr", "xzr"):
+                return 31
+            match = re.fullmatch(r"[wx](\d+)", name)
+            return int(match.group(1)) if match else None
+
+        original_number = register_number(original_register)
+        substitute_number = register_number(substitute_register)
+        if original_number is None or substitute_number is None or original_register[0] != substitute_register[0]:
+            return None
+
+        word = int.from_bytes(original_bytes, "little")
+        changed = False
+        for index, shift in enumerate(_AARCH64_REGISTER_OPERAND_SHIFTS):
+            if operands[index] != original_register:
+                continue
+            if (word >> shift) & _AARCH64_REGISTER_MASK != original_number:
+                return None
+            word = (word & ~(_AARCH64_REGISTER_MASK << shift)) | (substitute_number << shift)
+            changed = True
+        return word.to_bytes(_AARCH64_INSTRUCTION_SIZE, "little") if changed else None
+
     def _apply_instruction_substitution(
         self,
         binary: Any,
@@ -260,6 +305,10 @@ class RegisterSubstitutionPass(MutationPass):
         substitute_register: str,
     ) -> list[_PreparedSubstitution] | None:
         prepared: list[_PreparedSubstitution] = []
+        arch_info = binary.get_arch_info()
+        is_arm64 = arch_info.get("arch") in {"arm64", "aarch64"} or (
+            arch_info.get("arch") == "arm" and arch_info.get("bits") == ARCH_BITS_64
+        )
         for instruction in instructions:
             disasm = str(instruction.get("disasm", "")).lower()
             if original_register not in disasm:
@@ -269,7 +318,16 @@ class RegisterSubstitutionPass(MutationPass):
             original_size = instruction.get("size", 0)
             if replacement is None or address == 0 or original_size == 0:
                 return None
-            new_bytes = binary.assemble(replacement, function["addr"])
+            mnemonic = disasm.split(None, 1)[0] if disasm else ""
+            if is_arm64 and mnemonic in _AARCH64_CONDITIONAL_SELECT_MNEMONICS:
+                new_bytes = self._rewrite_aarch64_conditional_select(
+                    disasm,
+                    original_register,
+                    substitute_register,
+                    binary.read_bytes(address, original_size),
+                )
+            else:
+                new_bytes = binary.assemble(replacement, function["addr"])
             if not new_bytes or len(new_bytes) > original_size:
                 return None
             prepared.append((instruction, replacement, new_bytes, original_register, substitute_register))
