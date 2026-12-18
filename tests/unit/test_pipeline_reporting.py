@@ -210,6 +210,7 @@ def test_classify_target_support_reports_stable_and_prolonged_experimental():
     pe = classify_target_support("PE", "x86_64")
     compat = classify_target_support("ELF", "x86", 64)
     unknown = classify_target_support("flat", "mips")
+    unsupported_pair = classify_target_support("PE", "riscv64", 64)
 
     expect(stable["tier"] == "stable")
     expect(stable["parity_gap"] is False)
@@ -225,6 +226,8 @@ def test_classify_target_support_reports_stable_and_prolonged_experimental():
     expect(unknown["tier"] == "unsupported")
     expect(unknown["parity_gap"] is True)
     expect(unknown["parity_gap_scope"] == ["format", "architecture"])
+    expect(unsupported_pair["tier"] == "unsupported")
+    expect(unsupported_pair["parity_gap_scope"] == ["format", "architecture"])
 
 
 def test_report_summaries_include_timings_and_diff_digest():

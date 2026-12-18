@@ -387,8 +387,9 @@ def classify_target_support(
         normalized_format in PRODUCT_SUPPORT.stable_formats and normalized_arch in PRODUCT_SUPPORT.stable_architectures
     )
     prolonged_experimental = (
-        normalized_format in PRODUCT_SUPPORT.prolonged_experimental_formats
-        or normalized_arch in PRODUCT_SUPPORT.prolonged_experimental_architectures
+        normalized_format in PRODUCT_SUPPORT.stable_formats + PRODUCT_SUPPORT.prolonged_experimental_formats
+        and normalized_arch
+        in PRODUCT_SUPPORT.stable_architectures + PRODUCT_SUPPORT.prolonged_experimental_architectures
     )
     if stable:
         tier = "stable"

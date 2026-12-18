@@ -76,6 +76,8 @@ architecture cell. Its 22 official Linux ELF x86-64 cells are
 `native-validated`; other cells are conservatively `fixture-validated`, with
 native and emulation limits described in the maturity contract. No cell is
 `production-supported` while the 1.0 readiness gate remains blocked.
+Target-tier classification checks both format and architecture; combinations
+outside the declared target set, such as PE/RISC-V, remain unsupported.
 Cross-platform CI evidence contracts name the required JUnit cases, including
 each required parameter variant, and reject missing cases, failures, errors, or
 skips.
