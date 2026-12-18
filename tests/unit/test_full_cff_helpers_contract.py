@@ -16,6 +16,7 @@ from r2morph.mutations.full_cff_helpers import (
 from tests.utils.assertions import expect
 
 _EXPECTED_CANDIDATES_0_BLOCK_COUNT_3 = 3
+_CFF_SAMPLE_BUDGET = 32
 
 
 class _Binary:
@@ -63,11 +64,14 @@ def test_full_cff_helpers_cover_selection_and_generation() -> None:
     expect(assemble_dispatcher(binary, ["nop"]) is not None)
 
 
-def test_full_cff_candidate_sample_spans_the_population() -> None:
+def test_full_cff_candidate_sample_respects_attempt_budget_and_spans_population() -> None:
     candidates = [{"offset": address} for address in range(1024)]
 
-    sampled = sample_candidates(candidates)
+    sampled = sample_candidates(candidates, _CFF_SAMPLE_BUDGET)
 
-    expect(len(sampled) == MAX_FUNCTION_ANALYSIS_COUNT)
+    expect(len(sampled) == _CFF_SAMPLE_BUDGET)
     expect(sampled[0] == candidates[0])
     expect(sampled[-1] == candidates[-1])
+    expect(len(sample_candidates(candidates, MAX_FUNCTION_ANALYSIS_COUNT * 2)) == MAX_FUNCTION_ANALYSIS_COUNT)
+    expect(sample_candidates(candidates, 1) == candidates[:1])
+    expect(sample_candidates(candidates, 0) == [])

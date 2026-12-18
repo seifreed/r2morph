@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 _CONDITIONAL_SUCCESSOR_COUNT = 2
 _BITS_32 = 32
 _FAILURE_PREVIEW_COUNT = 5
+CFF_CANDIDATE_ATTEMPTS_PER_FUNCTION = 8
 
 
 def select_candidates(binary: Any, functions: list[dict[str, Any]], min_blocks: int) -> list[dict[str, Any]]:
@@ -42,13 +43,18 @@ def select_candidates(binary: Any, functions: list[dict[str, Any]], min_blocks: 
     return candidates
 
 
-def sample_candidates(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Return a deterministic, evenly spaced sample of candidate functions."""
-    if len(candidates) <= MAX_FUNCTION_ANALYSIS_COUNT:
+def sample_candidates(candidates: list[dict[str, Any]], max_attempts: int) -> list[dict[str, Any]]:
+    """Sample candidate functions evenly within the pass's attempt budget."""
+    budget = min(max_attempts, MAX_FUNCTION_ANALYSIS_COUNT)
+    if budget <= 0:
+        return []
+    if len(candidates) <= budget:
         return candidates
-    # shortcut: cap CFF CFG attempts at 256; raise after profiling the representative corpus.
-    spacing = (len(candidates) - 1) / (MAX_FUNCTION_ANALYSIS_COUNT - 1)
-    sampled = [candidates[int(index * spacing)] for index in range(MAX_FUNCTION_ANALYSIS_COUNT)]
+    if budget == 1:
+        return candidates[:1]
+    # shortcut: cap attempts at eight per requested transform and 256 total; raise after profiling real binaries.
+    spacing = (len(candidates) - 1) / (budget - 1)
+    sampled = [candidates[int(index * spacing)] for index in range(budget)]
     logger.info("CFF candidate attempts limited to %d of %d functions", len(sampled), len(candidates))
     return sampled
 
@@ -191,6 +197,7 @@ def assemble_dispatcher(binary: Any, instructions: list[str]) -> bytes | None:
 
 
 __all__ = [
+    "CFF_CANDIDATE_ATTEMPTS_PER_FUNCTION",
     "assemble_dispatcher",
     "generate_arm_dispatcher",
     "generate_dispatcher_code",

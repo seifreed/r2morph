@@ -1202,6 +1202,9 @@ are passed directly to both original and transformed executions.
 Reports omit absolute repository and binary paths on both POSIX and Windows hosts.
 Register substitution bounds analysis to 256 eligible functions, evenly sampled
 across larger function lists, so large binaries are not skipped wholesale.
+ELF x86-64 CFF samples up to eight candidates per requested transformation,
+with a hard cap of 256 attempts, to find eligible functions without scanning
+the full candidate list during CFG rewriting.
 The differential campaign reports pass applicability separately from semantic
 failures; bounded profiles are also checked by dedicated fixtures.
 Its Linux x86-64 performance corpus builds one native CFF dispatcher fixture

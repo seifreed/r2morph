@@ -60,7 +60,7 @@ def test_elf_x86_64_flattening_continues_after_ineligible_candidates(monkeypatch
         def get_basic_blocks(self, _address: int) -> list[dict[str, int]]:
             return [{"addr": 0x1000}, {"addr": 0x1010}, {"addr": 0x1020}]
 
-    target_address = 0x1000 + 513 * 0x100
+    target_address = 0x1000 + 584 * 0x100
     attempted: list[int] = []
     mutation_pass = ControlFlowFlatteningPass(
         {"probability": 1.0, "max_functions_to_flatten": 1, "min_blocks_required": 3}

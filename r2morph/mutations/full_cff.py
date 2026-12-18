@@ -31,6 +31,7 @@ from r2morph.analysis.cfg import CFGBuilder, ControlFlowGraph
 from r2morph.core.constants import ARCH_BITS_64
 from r2morph.mutations.base import MutationPass
 from r2morph.mutations.full_cff_helpers import (
+    CFF_CANDIDATE_ATTEMPTS_PER_FUNCTION,
     assemble_dispatcher,
     generate_arm_dispatcher,
     generate_dispatcher_code,
@@ -127,7 +128,10 @@ class FullControlFlowFlatteningPass(MutationPass):
         candidates = self._select_candidates(binary, functions)
 
         if arch in {"x86", "x86_64"} and bits == ARCH_BITS_64:
-            candidate_attempts = sample_candidates(candidates)
+            candidate_attempts = sample_candidates(
+                candidates,
+                self.cff_config.max_functions * CFF_CANDIDATE_ATTEMPTS_PER_FUNCTION,
+            )
         else:
             candidate_attempts = candidates[: self.cff_config.max_functions]
         for func in candidate_attempts:

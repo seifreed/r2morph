@@ -93,7 +93,7 @@ from r2morph.mutations.control_flow_flattening_strategies import (
     insert_thumb_branch_over_dead_code,
 )
 from r2morph.mutations.full_cff import FullControlFlowFlatteningPass
-from r2morph.mutations.full_cff_helpers import sample_candidates
+from r2morph.mutations.full_cff_helpers import CFF_CANDIDATE_ATTEMPTS_PER_FUNCTION, sample_candidates
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from r2morph.relocations.cave_injector import CodeCaveInjector
 
@@ -351,7 +351,7 @@ class ControlFlowFlatteningPass(MutationPass):
             and arch_info.get("arch") in {"x86", "x86_64"}
             and arch_info.get("bits") == ARCH_BITS_64
         ):
-            candidate_attempts = sample_candidates(candidates)
+            candidate_attempts = sample_candidates(candidates, self.max_functions * CFF_CANDIDATE_ATTEMPTS_PER_FUNCTION)
         else:
             candidate_attempts = candidates[: self.max_functions]
 

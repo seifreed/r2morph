@@ -263,7 +263,7 @@ class TestFullControlFlowFlatteningPass:
             {"offset": 0x1000 + index * 0x100, "name": f"function_{index}", "size": 64} for index in range(1024)
         ]
         binary.basic_blocks = [{"addr": 0x1000}, {"addr": 0x1010}, {"addr": 0x1020}]
-        target_address = 0x1000 + 513 * 0x100
+        target_address = 0x1000 + 584 * 0x100
         attempted: list[int] = []
 
         class _CfgBuilder:
