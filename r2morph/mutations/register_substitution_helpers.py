@@ -650,11 +650,14 @@ _REGISTER_CONTROL_TRANSFER_MNEMONICS = frozenset({"br", "blr", "blx", "jmp", "ca
 _STRING_OP_FRAGMENTS = ("movs", "stos", "scas", "cmps", "lods")
 _STRING_OP_REGISTERS = frozenset({"rsi", "rdi", "rcx", "rax"})
 _REP_PREFIXES = frozenset({"rep", "repe", "repz", "repne", "repnz"})
+_LOCK_PREFIXES = frozenset({"lock", "xacquire", "xrelease"})
 
 
 def _implicit_register_bases(disasm: str) -> frozenset[str]:
     """Canonical registers an instruction reads/writes implicitly (no operand)."""
     tokens = disasm.split()
+    while tokens and tokens[0] in _LOCK_PREFIXES:
+        tokens = tokens[1:]
     if not tokens:
         return frozenset()
     mnemonic = tokens[0]
