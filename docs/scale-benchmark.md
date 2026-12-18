@@ -76,7 +76,10 @@ R2MORPH_SCALE_MANIFEST=corpus.json pytest -m large_binary \
 
 They exercise ControlFlowFlattening, RegisterSubstitution, and DeadCodeInjection
 and require successful runtime comparisons and at least one applied mutation
-per pass. They are skipped when the manifest variable is not set.
+per pass across the corpus. A pass may be omitted for an individual binary when
+it finds no eligible function; those samples remain in the report, and the
+release gate still requires every pass to apply somewhere in the corpus. They
+are skipped when the manifest variable is not set.
 Optional `runtime_args` are passed as separate process arguments to both the
 original and transformed program. Use them for safe, non-interactive modes;
 the benchmark never invokes the binary through a shell.

@@ -136,6 +136,7 @@ def _validate_scale_evidence(  # noqa: PLR0912, PLR0915 - explicit report trust-
     binary_hashes: set[str] = set()
     projects: set[str] = set()
     seen_ids: set[str] = set()
+    applied_runs_by_pass = {pass_name: 0 for pass_name in _SCALE_PASSES}
     environment = report.get("environment")
     if (
         report.get("schema_version") != 1
@@ -215,6 +216,8 @@ def _validate_scale_evidence(  # noqa: PLR0912, PLR0915 - explicit report trust-
             pass_name = measurement.get("pass")
             runs = measurement.get("runs")
             summary = measurement.get("summary")
+            applied_runs = summary.get("applied_runs") if isinstance(summary, dict) else None
+            omitted_runs = summary.get("omitted_runs") if isinstance(summary, dict) else None
             if (
                 not isinstance(pass_name, str)
                 or pass_name not in _SCALE_PASSES
@@ -235,10 +238,14 @@ def _validate_scale_evidence(  # noqa: PLR0912, PLR0915 - explicit report trust-
                 or summary["runtime_divergence_runs"] != 0
                 or type(summary.get("comparable_runtime_runs")) is not int
                 or summary["comparable_runtime_runs"] < 1
-                or type(summary.get("applied_runs")) is not int
-                or summary["applied_runs"] < 1
+                or type(applied_runs) is not int
+                or applied_runs < 0
+                or type(omitted_runs) is not int
+                or omitted_runs < 0
+                or applied_runs + omitted_runs != len(runs)
             ):
                 raise ValueError("scale benchmark measurements are incomplete or contain errors")
+            applied_runs_by_pass[pass_name] += applied_runs
             measured_passes.add(pass_name)
         if measured_passes != _SCALE_PASSES:
             raise ValueError("scale benchmark must cover all three representative mutation passes")
@@ -251,6 +258,10 @@ def _validate_scale_evidence(  # noqa: PLR0912, PLR0915 - explicit report trust-
     }
     if profiles != expected_profiles or len(results) != len(expected_profiles) or len(projects) < len(_SCALE_LANGUAGES):
         raise ValueError("scale benchmark must cover all 16 language, symbol, and size profiles")
+    if any(applied_runs_by_pass[pass_name] < 1 for pass_name in _SCALE_PASSES):
+        raise ValueError(
+            "scale benchmark must apply every representative mutation pass at least once across the corpus"
+        )
 
 
 def _validate_platform_smoke_evidence(criterion: dict[str, Any], evidence_root: Path) -> None:

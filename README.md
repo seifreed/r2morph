@@ -1177,7 +1177,9 @@ readiness. The builder creates stripped copies from source-built binaries and
 verifies the symbol and size profiles before measurement, including projects
 whose build defaults strip their symbol table. Check the manifest's license
 field before redistributing a corpus artifact; its FFmpeg binary includes GPL
-codec libraries.
+codec libraries. A pass can be omitted for an individual binary when it finds
+no eligible function; readiness requires each representative pass to apply at
+least once across the corpus.
 Godot uses `debug_symbols=yes`; its symbol copy removes DWARF but retains
 `.symtab`. FFmpeg uses an optimized `-O1` build and statically links x264,
 x265, VPX, AOM, OpenJPEG, and WebP to cover its codec build profile without

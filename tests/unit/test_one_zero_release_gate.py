@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.check_release_contract import _check_one_zero_release_gate
+from scripts.one_zero_release_gate import _validate_scale_evidence
 from tests.utils.assertions import expect
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -85,8 +86,13 @@ def _write_repo_platform_smoke(tmp_path: Path, source_sha: str) -> tuple[Path, s
     return path, reference
 
 
-def _write_complete_scale_report(path: Path) -> None:
+def _write_complete_scale_report(
+    path: Path,
+    *,
+    zero_applied: set[tuple[str, str]] | None = None,
+) -> None:
     results = []
+    zero_applied = zero_applied or set()
     for language in _SCALE_LANGUAGES:
         for symbols in (True, False):
             for large in (False, True):
@@ -117,7 +123,8 @@ def _write_complete_scale_report(path: Path) -> None:
                             "error_runs": 0,
                             "runtime_divergence_runs": 0,
                             "comparable_runtime_runs": 3,
-                            "applied_runs": 1,
+                            "applied_runs": 0 if (binary["id"], pass_name) in zero_applied else 1,
+                            "omitted_runs": 3 if (binary["id"], pass_name) in zero_applied else 2,
                         },
                     }
                     for pass_name in _SCALE_PASSES
@@ -810,6 +817,33 @@ def test_one_zero_gate_rejects_scale_report_missing_a_required_profile(tmp_path:
 
     expect(rejected)
     scale_report.unlink()
+
+
+def test_scale_gate_allows_a_pass_to_be_omitted_for_an_individual_binary(tmp_path: Path) -> None:
+    report_path = tmp_path / "scale-report.json"
+    _write_complete_scale_report(
+        report_path,
+        zero_applied={("profile-0", "ControlFlowFlattening")},
+    )
+
+    _validate_scale_evidence([report_path.name], tmp_path)
+
+
+def test_scale_gate_requires_each_representative_pass_to_apply_across_the_corpus(tmp_path: Path) -> None:
+    zero_applied = {
+        (f"profile-{index}", "ControlFlowFlattening")
+        for index in range(len(_SCALE_LANGUAGES) * 4)
+    }
+    report_path = tmp_path / "scale-report.json"
+    _write_complete_scale_report(report_path, zero_applied=zero_applied)
+
+    rejected = False
+    try:
+        _validate_scale_evidence([report_path.name], tmp_path)
+    except ValueError as error:
+        rejected = "apply every representative mutation pass" in str(error)
+
+    expect(rejected)
 
 
 def test_one_zero_gate_rejects_platform_summary_from_a_different_source_sha(tmp_path: Path) -> None:
