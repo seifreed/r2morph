@@ -49,7 +49,8 @@ The CLI also provides `report` for filtering or converting saved JSON reports:
 r2morph report report.json --format sarif -o report.sarif
 ```
 
-For Python usage, see the [API guide](docs/API.md).
+For Python usage, see the [API guide](docs/API.md). Python examples use
+`EngineRunOptions` and the dictionary returned by `MorphEngine.run()`.
 
 Runtime validation runs the original and candidate in separate temporary
 directories initialized from the same `working_dir`. It compares stdout and

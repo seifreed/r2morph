@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from r2morph import __version__
+from r2morph import EngineRunOptions, __version__
 from r2morph.core.binary import Binary
 from r2morph.core.config import EngineConfig
 from r2morph.core.engine import MorphEngine
@@ -151,10 +151,10 @@ def demo_custom_pass(input_path: Path, output_path: Path):
         # Add custom pass directly
         engine.add_mutation_pass(custom_pass)
 
-        result = engine.run(validation_mode="off")
+        result = engine.run(EngineRunOptions(validation_mode="off"))
 
         print("\nResults:")
-        print(f"  Mutations: {result.mutations_applied}")
+        print(f"  Mutations: {result['total_mutations']}")
 
         # Show records
         for record in custom_pass._records[:3]:
@@ -183,13 +183,13 @@ def demo_pass_composition(input_path: Path):
         engine.add_mutation_pass(custom_pass)  # Custom pass
         engine.add_mutation("substitute")  # Built-in substitution
 
-        result = engine.run(validation_mode="structural")
+        result = engine.run(EngineRunOptions(validation_mode="structural"))
 
         print("\nComposed passes:")
         print("  Built-in: nop, substitute")
         print("  Custom: custom_nop")
-        print(f"  Results: {result.mutations_applied} mutations")
-        print(f"  Status: {result.validation_status}")
+        print(f"  Results: {result['total_mutations']} mutations")
+        print(f"  Status: {result['validation']['all_passed']}")
 
 
 def demo_pass_dependencies():

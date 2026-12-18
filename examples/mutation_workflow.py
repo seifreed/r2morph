@@ -15,7 +15,7 @@ Usage:
 import sys
 from pathlib import Path
 
-from r2morph import __version__
+from r2morph import EngineRunOptions, __version__
 from r2morph.core.config import (
     EngineConfig,
     InstructionSubstitutionConfig,
@@ -43,8 +43,8 @@ def demo_individual_passes(input_path: Path):
         print("\n[NOP Insertion Pass]")
         engine.add_mutation("nop")
 
-        result = engine.run(validation_mode="off")
-        print(f"  Mutations: {result.mutations_applied}")
+        result = engine.run(EngineRunOptions(validation_mode="off"))
+        print(f"  Mutations: {result['total_mutations']}")
 
         # Get mutation details from report
         report = engine.build_report(result)
@@ -86,10 +86,10 @@ def demo_custom_config(input_path: Path):
         engine.add_mutation("nop")
         engine.add_mutation("substitute")
 
-        result = engine.run(validation_mode="structural")
+        result = engine.run(EngineRunOptions(validation_mode="structural"))
         print("\nCustom configuration applied:")
         print(f"  NOP config: max={nop_config.max_nop_sequences}, prob={nop_config.probability}")
-        print(f"  Result: {result.mutations_applied} mutations")
+        print(f"  Result: {result['total_mutations']} mutations")
 
 
 def demo_aggressive_mode(input_path: Path):
@@ -109,11 +109,11 @@ def demo_aggressive_mode(input_path: Path):
         engine.add_mutation("substitute")
         engine.add_mutation("register")
 
-        result = engine.run(validation_mode="structural")
+        result = engine.run(EngineRunOptions(validation_mode="structural"))
 
         print("\nAggressive mode:")
-        print(f"  Mutations: {result.mutations_applied}")
-        print(f"  Validation: {result.validation_status}")
+        print(f"  Mutations: {result['total_mutations']}")
+        print(f"  Validation: {result['validation']['all_passed']}")
 
 
 def demo_experimental_passes(input_path: Path):
@@ -140,10 +140,12 @@ def demo_experimental_passes(input_path: Path):
 
         try:
             result = engine.run(
-                validation_mode="structural",
-                rollback_policy="skip-invalid-pass",
+                EngineRunOptions(
+                    validation_mode="structural",
+                    rollback_policy="skip-invalid-pass",
+                )
             )
-            print(f"Experimental pass result: {result.validation_status}")
+            print(f"Experimental pass result: {result['validation']['all_passed']}")
         except Exception as e:
             print(f"Experimental pass failed (expected): {e}")
 
@@ -160,7 +162,7 @@ def demo_mutation_records(input_path: Path):
         engine.load_binary(input_path).analyze()
         engine.add_mutation("nop")
 
-        result = engine.run(validation_mode="off")
+        result = engine.run(EngineRunOptions(validation_mode="off"))
 
         # Access mutation records
         report = engine.build_report(result)

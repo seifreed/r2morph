@@ -16,7 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-from r2morph import __version__
+from r2morph import EngineRunOptions, __version__
 from r2morph.core.config import EngineConfig
 from r2morph.core.engine import MorphEngine
 from r2morph.validation import BinaryValidator
@@ -48,10 +48,10 @@ def demo_structural_validation(original_path: Path, mutated_path: Path):
         engine.add_mutation("nop")
         engine.add_mutation("substitute")
 
-        result = engine.run(validation_mode="structural")
+        result = engine.run(EngineRunOptions(validation_mode="structural"))
 
-        print(f"Structural validation result: {result.validation_status}")
-        print(f"  Passed: {result.passes_passed}/{result.passes_total}")
+        print(f"Structural validation result: {result['validation']['all_passed']}")
+        print(f"  Passes run: {result['passes_run']}")
 
         # Detailed validation info
         report = engine.build_report(result)
@@ -75,41 +75,16 @@ def demo_runtime_validation(original_path: Path, mutated_path: Path):
     print()
 
     # Runtime validation requires test cases
-    RuntimeComparisonConfig(
-        timeout_seconds=10,
+    comparison = RuntimeComparisonConfig(
         compare_stdout=True,
         compare_stderr=True,
-        compare_exit_code=True,
+        compare_exitcode=True,
     )
+    validator = BinaryValidator(timeout=10, comparison=comparison)
+    validator.add_test_case(args=["--help"], description="Help output")
 
-    EngineConfig.create_default()
-
-    # Note: Runtime validation requires a test corpus
-    # corpus = Path("test_corpus.json")  # JSON test cases
-
-    print("Runtime validation requires a test corpus.")
-    print("Test corpus format:")
-    print(
-        json.dumps(
-            {
-                "test_cases": [
-                    {
-                        "name": "test_1",
-                        "args": ["--help"],
-                        "stdin": None,
-                        "expected_exit_code": 0,
-                    },
-                    {
-                        "name": "test_2",
-                        "args": ["input.txt"],
-                        "stdin": "test input",
-                        "expected_stdout": "expected output\n",
-                    },
-                ]
-            },
-            indent=2,
-        )
-    )
+    print("Runtime comparison configured:")
+    print(json.dumps(validator.test_cases[0].to_dict(), indent=2))
 
 
 def demo_semantic_validation(original_path: Path, mutated_path: Path):
@@ -131,12 +106,12 @@ def demo_semantic_validation(original_path: Path, mutated_path: Path):
         engine.add_mutation("nop")
 
         # Semantic validation is experimental
-        # result = engine.run(validation_mode="symbolic")
+        # result = engine.run(EngineRunOptions(validation_mode="symbolic"))
         print("Note: Semantic validation requires symbolic execution support.")
         print("      Use --allow-limited-symbolic for partial support.")
 
 
-def demo_binary_validator(original_path: Path):
+def demo_binary_validator():
     """Example: Using BinaryValidator directly."""
     print("\n" + "=" * 60)
     print("Demo 4: Low-Level BinaryValidator")
@@ -145,27 +120,11 @@ def demo_binary_validator(original_path: Path):
     print("\nBinaryValidator provides direct validation:")
     print()
 
-    # Create validator
-    validator = BinaryValidator(original_path)
-
-    # Check various aspects
-    print("Running validation checks:")
-
-    # Section validation
-    sections_valid = validator.validate_sections()
-    print(f"  Sections valid: {sections_valid}")
-
-    # Header validation
-    headers_valid = validator.validate_headers()
-    print(f"  Headers valid: {headers_valid}")
-
-    # Entry point validation
-    entry_valid = validator.validate_entry_point()
-    print(f"  Entry point valid: {entry_valid}")
-
-    # Overall validity
-    is_valid = validator.is_valid()
-    print(f"\nOverall valid: {is_valid}")
+    validator = BinaryValidator(timeout=10)
+    validator.add_test_case(description="Default invocation")
+    print("Configured runtime validator:")
+    print(f"  Timeout: {validator.timeout} seconds")
+    print(f"  Test cases: {len(validator.test_cases)}")
 
 
 def demo_validation_report(original_path: Path):
@@ -181,8 +140,10 @@ def demo_validation_report(original_path: Path):
         engine.add_mutation("nop")
 
         result = engine.run(
-            validation_mode="structural",
-            rollback_policy="skip-invalid-pass",
+            EngineRunOptions(
+                validation_mode="structural",
+                rollback_policy="skip-invalid-pass",
+            )
         )
 
         # Generate detailed report
@@ -217,7 +178,7 @@ def main():
         print("  1. Structural validation")
         print("  2. Runtime validation")
         print("  3. Semantic validation")
-        print("  4. BinaryValidator API")
+        print("  4. BinaryValidator configuration")
         print("  5. Validation reports")
         sys.exit(1)
 
@@ -234,7 +195,7 @@ def main():
     demo_structural_validation(original_path, mutated_path or original_path)
     demo_runtime_validation(original_path, mutated_path or original_path)
     demo_semantic_validation(original_path, mutated_path or original_path)
-    demo_binary_validator(original_path)
+    demo_binary_validator()
     demo_validation_report(original_path)
 
     print("\n" + "=" * 60)
