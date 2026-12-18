@@ -349,6 +349,13 @@ def test_register_substitution_skips_rip_relative_memory_operands() -> None:
     )
 
 
+def test_register_substitution_skips_all_conditional_moves() -> None:
+    pass_obj = RegisterSubstitutionPass()
+
+    for mnemonic in ("cmovae", "cmovg", "cmovz"):
+        expect(pass_obj._substituted_disasm({"disasm": f"{mnemonic} rdi, rcx"}, "rdi", "r10") is None)
+
+
 def test_call_live_registers_empty_when_no_call_present() -> None:
     expect(abi_live_registers([{"disasm": "mov x0, x1"}, {"disasm": "ret"}]) == set())
 

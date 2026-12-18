@@ -29,10 +29,6 @@ _PreparedSubstitution = tuple[dict[str, Any], str, bytes, str, str]
 _UNSAFE_MNEMONICS = {
     "xlat",
     "movabs",
-    "cmovz",
-    "cmovnz",
-    "cmove",
-    "cmovne",
     "setne",
     "sete",
     "setz",
@@ -195,7 +191,7 @@ class RegisterSubstitutionPass(MutationPass):
         if original not in disasm or _has_unbased_memory_operand(disasm):
             return None
         mnemonic = disasm.split()[0] if disasm else ""
-        if mnemonic in _UNSAFE_MNEMONICS:
+        if mnemonic.startswith("cmov") or mnemonic in _UNSAFE_MNEMONICS:
             return None
         if mnemonic in ("movzx", "movsx") and not self._is_safe_size_extension_substitution(
             disasm, original, substitute
