@@ -12,7 +12,9 @@ Covers:
 import importlib
 from dataclasses import asdict
 from pathlib import Path
+from types import SimpleNamespace
 
+import r2morph.mutations.full_cff as full_cff_module
 from r2morph.mutations.full_cff import (
     CFFConfig,
     DispatcherBlock,
@@ -253,6 +255,47 @@ class TestFullControlFlowFlatteningPass:
 
         expect(result["functions_mutated"] == 0)
         expect(result["mutations_applied"] == 0)
+
+    def test_apply_continues_after_ineligible_sampled_functions(self, monkeypatch):
+        binary = self._create_mock_binary()
+        binary.arch_info = {"format": "ELF64", "arch": "x86_64", "bits": 64}
+        binary.functions = [
+            {"offset": 0x1000 + index * 0x100, "name": f"function_{index}", "size": 64} for index in range(1024)
+        ]
+        binary.basic_blocks = [{"addr": 0x1000}, {"addr": 0x1010}, {"addr": 0x1020}]
+        target_address = 0x1000 + 513 * 0x100
+        attempted: list[int] = []
+
+        class _CfgBuilder:
+            def __init__(self, _binary):
+                pass
+
+            def build_cfg(self, address, _name):
+                return SimpleNamespace(function_address=address, blocks=[1, 2, 3])
+
+        class _CaveInjector:
+            def __init__(self, _binary):
+                pass
+
+        mutation_pass = FullControlFlowFlatteningPass({"max_functions": 1, "probability": 1.0})
+
+        def flatten(_binary, cfg, _cave_injector, _arch, _bits):
+            attempted.append(cfg.function_address)
+            return (
+                {"total_mutations": 1, "dispatchers": 1, "blocks_flattened": 3}
+                if cfg.function_address == target_address
+                else None
+            )
+
+        monkeypatch.setattr(full_cff_module, "CFGBuilder", _CfgBuilder)
+        monkeypatch.setattr(full_cff_module, "CodeCaveInjector", _CaveInjector)
+        monkeypatch.setattr(mutation_pass, "_flatten_function_cff", flatten)
+
+        result = mutation_pass.apply(binary)
+
+        expect(result["functions_mutated"] == 1)
+        expect(len(attempted) > 1)
+        expect(target_address in attempted)
 
     def test_apply_binary_not_analyzed(self):
         """Test apply when binary not analyzed."""
