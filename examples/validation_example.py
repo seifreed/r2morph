@@ -12,13 +12,12 @@ Usage:
     python validation_example.py original.bin mutated.bin
 """
 
-import json
 import sys
 from pathlib import Path
 
 from r2morph import EngineRunOptions, __version__
 from r2morph.core.engine import MorphEngine
-from r2morph.validation import BinaryValidator, RuntimeComparisonConfig
+from r2morph.validation import BinaryValidator
 
 _EXPECTED_LEN_SYS_ARGV_2 = 2
 _EXPECTED_LEN_SYS_ARGV_2_2 = 2
@@ -70,17 +69,27 @@ def demo_runtime_validation(original_path: Path, mutated_path: Path):
     print("  - File outputs (optional)")
     print()
 
-    # Runtime validation requires test cases
-    comparison = RuntimeComparisonConfig(
-        compare_stdout=True,
-        compare_stderr=True,
-        compare_exitcode=True,
-    )
-    validator = BinaryValidator(timeout=10, comparison=comparison)
-    validator.add_test_case(args=["--help"], description="Help output")
+    validator = BinaryValidator(timeout=10)
+    validator.add_test_case(description="Default invocation")
 
-    print("Runtime comparison configured:")
-    print(json.dumps(validator.test_cases[0].to_dict(), indent=2))
+    with MorphEngine() as engine:
+        engine.load_binary(original_path).analyze()
+        engine.add_mutation("nop")
+        result = engine.run(
+            EngineRunOptions(
+                validation_mode="runtime",
+                runtime_validator=validator,
+            )
+        )
+
+        runtime = result["validation"]["runtime"]
+        print(f"Runtime comparison: {runtime['status']}")
+        print(f"  Checks performed: {runtime['checks_performed']}")
+        if runtime["errors"]:
+            print(f"  Errors: {runtime['errors']}")
+        if mutated_path is not None and mutated_path != original_path:
+            engine.save(mutated_path)
+            print(f"  Candidate saved: {mutated_path}")
 
 
 def demo_semantic_validation(original_path: Path, mutated_path: Path):
@@ -180,7 +189,7 @@ def main():
     print("=" * 60)
 
     demo_structural_validation(original_path, mutated_path or original_path)
-    demo_runtime_validation(original_path, mutated_path or original_path)
+    demo_runtime_validation(original_path, mutated_path)
     demo_semantic_validation(original_path, mutated_path or original_path)
     demo_binary_validator()
     demo_validation_report(original_path)

@@ -61,6 +61,8 @@ the source binaries and input directory are left untouched. Results expose
 `status` (`passed`, `failed`, `not_run`, or `error`) and `checks_performed`.
 The Python API requires an explicit runtime validator and original binary path
 when `validation_mode="runtime"` is selected.
+The validation example runs the supplied executable to compare behavior; use
+runtime validation only with binaries you trust.
 
 ## Pass maturity
 
