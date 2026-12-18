@@ -1179,8 +1179,9 @@ whose build defaults strip their symbol table. Check the manifest's license
 field before redistributing a corpus artifact; its FFmpeg binary includes GPL
 codec libraries.
 Godot uses `debug_symbols=yes`; its symbol copy removes DWARF but retains
-`.symtab`. FFmpeg statically links x264, x265, VPX, AOM, OpenJPEG, WebP, and
-libass to cover its codec build profile without padding the executable.
+`.symtab`. FFmpeg uses an optimized `-O1` build and statically links x264,
+x265, VPX, AOM, OpenJPEG, and WebP to cover its codec build profile without
+padding the executable.
 Scale manifests can supply `runtime_args` for non-interactive binaries; values
 are passed directly to both original and transformed executions.
 Reports omit absolute repository and binary paths on both POSIX and Windows hosts.

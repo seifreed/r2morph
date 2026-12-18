@@ -68,7 +68,7 @@ jobs:
             libx11-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev libglu1-mesa-dev libasound2-dev libpulse-dev \
             libudev-dev libdbus-1-dev libxkbcommon-dev libwayland-dev wayland-protocols libxrandr-dev libxi-dev \
             libxext-dev libxfixes-dev libfontconfig1-dev libfreetype-dev libx264-dev libx265-dev libvpx-dev \
-            libaom-dev libopenjp2-7-dev libwebp-dev libass-dev libnuma-dev
+            libaom-dev libopenjp2-7-dev libwebp-dev libnuma-dev
 
       - name: Set up Rust
         if: inputs.manifest_path == ''

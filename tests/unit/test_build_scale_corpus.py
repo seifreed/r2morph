@@ -63,10 +63,10 @@ def test_ffmpeg_scale_build_uses_the_unstripped_linker_output(tmp_path: Path, mo
             "--enable-libaom",
             "--enable-libopenjpeg",
             "--enable-libwebp",
-            "--enable-libass",
         }.issubset(configure)
         and "--enable-libdav1d" not in configure
     )
+    expect("--extra-cflags=-g -O1" in configure)
     expect("--disable-debug" not in configure)
     overlay = checkout.parent / "pkgconfig" / "x265.pc"
     expect("-lgcc_s" not in overlay.read_text(encoding="utf-8"))
