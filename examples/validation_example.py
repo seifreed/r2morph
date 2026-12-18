@@ -17,10 +17,8 @@ import sys
 from pathlib import Path
 
 from r2morph import EngineRunOptions, __version__
-from r2morph.core.config import EngineConfig
 from r2morph.core.engine import MorphEngine
-from r2morph.validation import BinaryValidator
-from r2morph.validation.validator import RuntimeComparisonConfig
+from r2morph.validation import BinaryValidator, RuntimeComparisonConfig
 
 _EXPECTED_LEN_SYS_ARGV_2 = 2
 _EXPECTED_LEN_SYS_ARGV_2_2 = 2
@@ -39,9 +37,7 @@ def demo_structural_validation(original_path: Path, mutated_path: Path):
     print("  - Relocations resolvable")
     print()
 
-    config = EngineConfig.create_default()
-
-    with MorphEngine(config=config.to_dict()) as engine:
+    with MorphEngine() as engine:
         engine.load_binary(original_path).analyze()
 
         # Run mutations
@@ -99,9 +95,7 @@ def demo_semantic_validation(original_path: Path, mutated_path: Path):
     print("  - Observable comparison")
     print()
 
-    config = EngineConfig.create_default()
-
-    with MorphEngine(config=config.to_dict()) as engine:
+    with MorphEngine() as engine:
         engine.load_binary(original_path).analyze()
         engine.add_mutation("nop")
 
@@ -133,9 +127,7 @@ def demo_validation_report(original_path: Path):
     print("Demo 5: Validation Reports")
     print("=" * 60)
 
-    config = EngineConfig.create_default()
-
-    with MorphEngine(config=config.to_dict()) as engine:
+    with MorphEngine() as engine:
         engine.load_binary(original_path).analyze()
         engine.add_mutation("nop")
 

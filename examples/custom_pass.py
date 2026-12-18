@@ -14,7 +14,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from r2morph import EngineRunOptions, __version__
-from r2morph.core.config import EngineConfig
 from r2morph.core.engine import MorphEngine
 from r2morph.mutations.nop_insertion import NopInsertionPass
 
@@ -74,9 +73,7 @@ def demo_custom_pass(input_path: Path, output_path: Path):
     custom_pass = CustomNopPass(config=custom_config)
 
     # Use with engine
-    engine_config = EngineConfig.create_default()
-
-    with MorphEngine(config=engine_config.to_dict()) as engine:
+    with MorphEngine() as engine:
         engine.load_binary(input_path).analyze()
 
         # Add custom pass directly
@@ -104,9 +101,7 @@ def demo_pass_composition(input_path: Path):
     custom_config = CustomNopConfig(max_nops=3, probability=0.5)
     custom_pass = CustomNopPass(config=custom_config)
 
-    engine_config = EngineConfig.create_default()
-
-    with MorphEngine(config=engine_config.to_dict()) as engine:
+    with MorphEngine() as engine:
         engine.load_binary(input_path).analyze()
 
         # Mix custom and built-in passes

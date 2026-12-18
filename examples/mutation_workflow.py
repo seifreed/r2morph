@@ -16,13 +16,10 @@ import sys
 from pathlib import Path
 
 from r2morph import EngineRunOptions, __version__
-from r2morph.core.config import (
-    EngineConfig,
-    InstructionSubstitutionConfig,
-    NopInsertionConfig,
-    RegisterSubstitutionConfig,
-)
 from r2morph.core.engine import MorphEngine
+from r2morph.mutations.instruction_substitution import InstructionSubstitutionPass
+from r2morph.mutations.nop_insertion import NopInsertionPass
+from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 
 _EXPECTED_LEN_RECORDS_3 = 3
 _EXPECTED_LEN_SYS_ARGV_2 = 2
@@ -34,9 +31,7 @@ def demo_individual_passes(input_path: Path):
     print("Demo 1: Individual Mutation Passes")
     print("=" * 60)
 
-    config = EngineConfig.create_default()
-
-    with MorphEngine(config=config.to_dict()) as engine:
+    with MorphEngine() as engine:
         engine.load_binary(input_path).analyze()
 
         # Demo NOP insertion only
@@ -59,37 +54,20 @@ def demo_custom_config(input_path: Path):
     print("Demo 2: Custom Pass Configuration")
     print("=" * 60)
 
-    # Create custom configurations for each pass
-    nop_config = NopInsertionConfig(
-        max_per_function=5,
-        probability=0.3,
-    )
+    nop_config = {"max_nops_per_function": 5, "probability": 0.3}
+    substitute_config = {"max_substitutions_per_function": 5, "probability": 0.7}
+    register_config = {"max_substitutions_per_function": 5, "probability": 0.5}
 
-    substitute_config = InstructionSubstitutionConfig(
-        max_per_function=5,
-        probability=0.7,
-    )
-
-    register_config = RegisterSubstitutionConfig(
-        max_per_function=5,
-        probability=0.5,
-    )
-
-    config = EngineConfig(
-        nop=nop_config,
-        substitution=substitute_config,
-        register=register_config,
-    )
-
-    with MorphEngine(config=config.to_dict()) as engine:
+    with MorphEngine() as engine:
         engine.load_binary(input_path).analyze()
 
-        engine.add_mutation("nop")
-        engine.add_mutation("substitute")
+        engine.add_mutation(NopInsertionPass(config=nop_config))
+        engine.add_mutation(InstructionSubstitutionPass(config=substitute_config))
+        engine.add_mutation(RegisterSubstitutionPass(config=register_config))
 
         result = engine.run(EngineRunOptions(validation_mode="structural"))
         print("\nCustom configuration applied:")
-        print(f"  NOP config: max={nop_config.max_per_function}, prob={nop_config.probability}")
+        print(f"  NOP config: max={nop_config['max_nops_per_function']}, prob={nop_config['probability']}")
         print(f"  Result: {result['total_mutations']} mutations")
 
 
@@ -99,16 +77,16 @@ def demo_aggressive_mode(input_path: Path):
     print("Demo 3: Aggressive Mutation Mode")
     print("=" * 60)
 
-    # Aggressive mode enables more mutations per pass
-    config = EngineConfig.create_aggressive()
-
-    with MorphEngine(config=config.to_dict()) as engine:
+    with MorphEngine() as engine:
         engine.load_binary(input_path).analyze()
 
-        # All stable passes
-        engine.add_mutation("nop")
-        engine.add_mutation("substitute")
-        engine.add_mutation("register")
+        engine.add_mutation(NopInsertionPass(config={"max_nops_per_function": 20, "probability": 1.0}))
+        engine.add_mutation(
+            InstructionSubstitutionPass(config={"max_substitutions_per_function": 20, "probability": 1.0})
+        )
+        engine.add_mutation(
+            RegisterSubstitutionPass(config={"max_substitutions_per_function": 20, "probability": 1.0})
+        )
 
         result = engine.run(EngineRunOptions(validation_mode="structural"))
 
@@ -131,9 +109,7 @@ def demo_experimental_passes(input_path: Path):
     print("  - dead-code: Dead code injection")
     print()
 
-    config = EngineConfig.create_default()
-
-    with MorphEngine(config=config.to_dict()) as engine:
+    with MorphEngine() as engine:
         engine.load_binary(input_path).analyze()
 
         # Note: Experimental passes may not work on all binaries
@@ -157,9 +133,7 @@ def demo_mutation_records(input_path: Path):
     print("Demo 5: Mutation Records")
     print("=" * 60)
 
-    config = EngineConfig.create_default()
-
-    with MorphEngine(config=config.to_dict()) as engine:
+    with MorphEngine() as engine:
         engine.load_binary(input_path).analyze()
         engine.add_mutation("nop")
 
