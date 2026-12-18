@@ -1174,7 +1174,8 @@ Rust, and Go with and without symbols, below and above 50 MiB. It measures each
 binary/pass pair on an independent runner and merges the shards with their
 runner metadata. Each repeat has a 60-minute limit; failed measurements mark
 the job failed while preserving its report for diagnosis. Representative
-measurements are still pending and block 1.0 readiness. The builder creates
+measurements are still pending and block 1.0 readiness. Rust corpus builds use
+at most two Cargo jobs to limit peak resource use. The builder creates
 stripped copies from source-built binaries and
 verifies the symbol and size profiles before measurement, including projects
 whose build defaults strip their symbol table. Check the manifest's license

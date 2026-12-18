@@ -191,10 +191,10 @@ def _build(source: dict[str, Any], checkout: Path, binary_dir: Path) -> Path:
         )
         built = checkout / "bin" / "godot.linuxbsd.editor.x86_64"
     elif project == "ripgrep":
-        _run("cargo", "build", "--release", "--locked", cwd=checkout)
+        _run("cargo", "build", "--release", "--locked", "--jobs", "2", cwd=checkout)
         built = checkout / "target" / "release" / "rg"
     elif project == "Deno":
-        _run("cargo", "build", "--release", "--locked", cwd=checkout)
+        _run("cargo", "build", "--release", "--locked", "--jobs", "2", cwd=checkout)
         built = checkout / "target" / "release" / "deno"
     elif project == "gofumpt":
         built = binary_dir / "gofumpt-build"

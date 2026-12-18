@@ -118,6 +118,8 @@ FFmpeg enables OpenJPEG and WebP and links them statically. Its core is built
 with optimization level `-O1` to increase compiled code in the stripped large C
 profile without padding the executable; profile size is checked before any
 measurement starts.
+The Rust corpus builds cap Cargo at two concurrent jobs to limit peak runner
+resource use during corpus construction.
 
 Dispatch [Large Binary Scale Benchmark](../.github/workflows/scale-benchmark.yml)
 from `main` and leave `manifest_path` empty to build the pinned corpus once on

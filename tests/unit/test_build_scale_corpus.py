@@ -117,6 +117,33 @@ def test_godot_scale_build_keeps_symbols_without_dev_build(tmp_path: Path, monke
     expect("dev_build=no" in commands[0] and "debug_symbols=yes" in commands[0])
 
 
+@pytest.mark.parametrize(
+    ("project", "binary_name"),
+    (("ripgrep", "rg"), ("Deno", "deno")),
+)
+def test_rust_scale_build_caps_cargo_jobs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    project: str,
+    binary_name: str,
+) -> None:
+    checkout = tmp_path / project.lower()
+    built = checkout / "target" / "release" / binary_name
+    built.parent.mkdir(parents=True)
+    built.write_bytes(b"not parsed by this build-command contract test")
+    binary_dir = tmp_path / "binaries"
+    binary_dir.mkdir()
+    source = next(source for source in build_scale_corpus._SOURCES if source["project"] == project)
+    commands = []
+
+    monkeypatch.setattr(build_scale_corpus, "_run", lambda *args, **_kwargs: commands.append(args))
+
+    result = build_scale_corpus._build(source, checkout, binary_dir)
+
+    expect(result == built)
+    expect(commands == [("cargo", "build", "--release", "--locked", "--jobs", "2")])
+
+
 def test_symbol_variants_keep_static_symbols_without_dwarf(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     built = tmp_path / "built"
     symbols = tmp_path / "symbols"
