@@ -138,6 +138,11 @@ def test_scale_workflow_builds_or_accepts_and_retains_its_corpus() -> None:
     expect("SCons==4.10.1" in workflow)
     expect("--timeout-seconds 3600" in workflow and "if: always()" in workflow)
     expect("scale-corpus-${{ github.run_id }}" in workflow)
+    expect("corpus_run_id:" in workflow and "actions: read" in workflow)
+    expect("inputs.manifest_path == '' && inputs.corpus_run_id == ''" in workflow)
+    expect("scale-corpus-${{ inputs.corpus_run_id }}" in workflow)
+    expect("run-id: ${{ inputs.corpus_run_id || github.run_id }}" in workflow)
+    expect('builds[0].get("conclusion") != "success"' in workflow)
     expect("include: ${{ fromJSON(needs.build-corpus.outputs.shards) }}" in workflow)
     expect("actions/download-artifact@v8" in workflow and "scripts/merge_scale_reports.py" in workflow)
 

@@ -15,6 +15,10 @@ concurrency:
         description: Optional repository-relative prior report for comparison
         required: false
         type: string
+      corpus_run_id:
+        description: Optional completed main-branch scale run whose pinned corpus artifact is reused
+        required: false
+        type: string
       repeats:
         description: Number of isolated runs per binary and pass
         required: true
@@ -22,6 +26,7 @@ concurrency:
         type: string
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -60,8 +65,46 @@ jobs:
               raise SystemExit("BASELINE_PATH must name a file in the main checkout")
           PY
 
+      - name: Validate reusable corpus run
+        if: inputs.manifest_path == '' && inputs.corpus_run_id != ''
+        env:
+          CORPUS_RUN_ID: ${{ inputs.corpus_run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! "$CORPUS_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "CORPUS_RUN_ID must be numeric" >&2
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CORPUS_RUN_ID" > "$RUNNER_TEMP/corpus-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CORPUS_RUN_ID/jobs?per_page=100" > "$RUNNER_TEMP/corpus-jobs.json"
+          python - "$RUNNER_TEMP/corpus-run.json" "$RUNNER_TEMP/corpus-jobs.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          run, jobs = (json.loads(Path(path).read_text(encoding="utf-8")) for path in sys.argv[1:])
+          builds = [job for job in jobs["jobs"] if job["name"] == "build-corpus"]
+          if (
+              run.get("path") != ".github/workflows/scale-benchmark.yml"
+              or run.get("head_branch") != "main"
+              or run.get("event") != "workflow_dispatch"
+              or len(builds) != 1
+              or builds[0].get("conclusion") != "success"
+          ):
+              raise SystemExit("CORPUS_RUN_ID must be a main-branch scale run with a successful corpus build")
+          PY
+
+      - name: Download reusable corpus
+        if: inputs.manifest_path == '' && inputs.corpus_run_id != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: scale-corpus-${{ inputs.corpus_run_id }}
+          run-id: ${{ inputs.corpus_run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/r2morph-scale-corpus
+
       - name: Install system dependencies
-        if: inputs.manifest_path == ''
+        if: inputs.manifest_path == '' && inputs.corpus_run_id == ''
         run: |
           sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get -o Acquire::Retries=3 install -y git build-essential pkg-config wget binutils qemu-user nasm scons \
@@ -71,17 +114,17 @@ jobs:
             libaom-dev libopenjp2-7-dev libwebp-dev libnuma-dev
 
       - name: Set up Rust
-        if: inputs.manifest_path == ''
+        if: inputs.manifest_path == '' && inputs.corpus_run_id == ''
         uses: dtolnay/rust-toolchain@1.100.1
 
       - name: Set up Go
-        if: inputs.manifest_path == ''
+        if: inputs.manifest_path == '' && inputs.corpus_run_id == ''
         uses: actions/setup-go@v6
         with:
           go-version: "1.27.5"
 
       - name: Install benchmark dependencies
-        if: inputs.manifest_path == ''
+        if: inputs.manifest_path == '' && inputs.corpus_run_id == ''
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e . pytest unicorn SCons==4.10.1
@@ -90,12 +133,19 @@ jobs:
         id: manifest
         env:
           MANIFEST_INPUT: ${{ inputs.manifest_path }}
+          CORPUS_RUN_ID: ${{ inputs.corpus_run_id }}
           GENERATED_DIR: ${{ runner.temp }}/r2morph-scale-corpus
         run: |
+          if [[ -n "$MANIFEST_INPUT" && -n "$CORPUS_RUN_ID" ]]; then
+            echo "Choose either MANIFEST_PATH or CORPUS_RUN_ID" >&2
+            exit 1
+          fi
           if [[ -n "$MANIFEST_INPUT" ]]; then
             manifest="$MANIFEST_INPUT"
           else
-            python scripts/build_scale_corpus.py "$GENERATED_DIR"
+            if [[ -z "$CORPUS_RUN_ID" ]]; then
+              python scripts/build_scale_corpus.py "$GENERATED_DIR"
+            fi
             manifest="$GENERATED_DIR/manifest.json"
           fi
           python - "$manifest" <<'PY'
@@ -114,6 +164,16 @@ jobs:
           entries = load_manifest(path)
           if supplied and any(not Path(entry["path"]).is_relative_to(root) for entry in entries):
               raise SystemExit("custom corpus binaries must be in the main checkout")
+          if not supplied:
+              expected = {
+                  (language, symbols, size_class)
+                  for language in ("C", "C++", "Rust", "Go")
+                  for symbols in (True, False)
+                  for size_class in ("below-50-MiB", "at-or-above-50-MiB")
+              }
+              profiles = {(entry["language"], entry["symbols"], entry["size_class"]) for entry in entries}
+              if len(entries) != 16 or profiles != expected:
+                  raise SystemExit("pinned corpus must cover all 16 language, symbol, and size profiles")
           passes = ("ControlFlowFlattening", "RegisterSubstitution", "DeadCodeInjection")
           shards = [
               {
@@ -129,7 +189,7 @@ jobs:
           PY
 
       - name: Store pinned corpus for measurement shards
-        if: inputs.manifest_path == ''
+        if: inputs.manifest_path == '' && inputs.corpus_run_id == ''
         uses: actions/upload-artifact@v7
         with:
           name: scale-corpus-${{ github.run_id }}
@@ -172,7 +232,9 @@ jobs:
         if: inputs.manifest_path == ''
         uses: actions/download-artifact@v8
         with:
-          name: scale-corpus-${{ github.run_id }}
+          name: scale-corpus-${{ inputs.corpus_run_id || github.run_id }}
+          run-id: ${{ inputs.corpus_run_id || github.run_id }}
+          github-token: ${{ github.token }}
           path: ${{ runner.temp }}/r2morph-scale-corpus
 
       - name: Select corpus manifest
@@ -235,7 +297,9 @@ jobs:
         if: inputs.manifest_path == ''
         uses: actions/download-artifact@v8
         with:
-          name: scale-corpus-${{ github.run_id }}
+          name: scale-corpus-${{ inputs.corpus_run_id || github.run_id }}
+          run-id: ${{ inputs.corpus_run_id || github.run_id }}
+          github-token: ${{ github.token }}
           path: ${{ runner.temp }}/scale-corpus
         continue-on-error: true
 
