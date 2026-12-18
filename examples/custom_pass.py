@@ -158,8 +158,8 @@ def main():
     if len(sys.argv) < _EXPECTED_LEN_SYS_ARGV_2:
         print(f"Usage: {sys.argv[0]} <input.bin> [output.bin]")
         print()
-        print("Demonstrates custom mutation passes:")
-        print("  1. Creating custom MutationPass")
+        print("Demonstrates adapting and composing mutation passes:")
+        print("  1. Configuring a built-in pass")
         print("  2. Using with MorphEngine")
         print("  3. Pass composition")
         print("  4. Pass dependencies")
