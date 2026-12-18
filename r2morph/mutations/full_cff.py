@@ -36,6 +36,7 @@ from r2morph.mutations.full_cff_helpers import (
     generate_dispatcher_code,
     generate_state_table,
     generate_x86_dispatcher,
+    sample_candidates,
     select_candidates,
 )
 from r2morph.mutations.full_cff_patching import PatchFunctionRequest, patch_function_blocks
@@ -125,7 +126,13 @@ class FullControlFlowFlatteningPass(MutationPass):
 
         candidates = self._select_candidates(binary, functions)
 
-        for func in candidates[: self.cff_config.max_functions]:
+        if arch in {"x86", "x86_64"} and bits == ARCH_BITS_64:
+            candidate_attempts = sample_candidates(candidates)
+        else:
+            candidate_attempts = candidates[: self.cff_config.max_functions]
+        for func in candidate_attempts:
+            if funcs_mutated >= self.cff_config.max_functions:
+                break
             if not random.chance(self.cff_config.probability):
                 continue
 

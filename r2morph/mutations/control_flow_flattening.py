@@ -93,6 +93,7 @@ from r2morph.mutations.control_flow_flattening_strategies import (
     insert_thumb_branch_over_dead_code,
 )
 from r2morph.mutations.full_cff import FullControlFlowFlatteningPass
+from r2morph.mutations.full_cff_helpers import sample_candidates
 from r2morph.platform.pe_handler_parsing import read_pe_header
 from r2morph.relocations.cave_injector import CodeCaveInjector
 
@@ -344,13 +345,24 @@ class ControlFlowFlatteningPass(MutationPass):
         functions_processed = 0
 
         candidates = self._select_candidates(binary, functions)
+        arch_info = binary.get_arch_info()
+        if (
+            arch_info.get("format") in {"ELF", "ELF64"}
+            and arch_info.get("arch") in {"x86", "x86_64"}
+            and arch_info.get("bits") == ARCH_BITS_64
+        ):
+            candidate_attempts = sample_candidates(candidates)
+        else:
+            candidate_attempts = candidates[: self.max_functions]
 
         logger.info(
             f"Control flow flattening: {len(candidates)} candidate functions "
             f"(max {self.max_functions}, min_blocks={self.min_blocks})"
         )
 
-        for func in candidates[: self.max_functions]:
+        for func in candidate_attempts:
+            if funcs_mutated >= self.max_functions:
+                break
             functions_processed += 1
 
             # Apply probability filter

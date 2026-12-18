@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from r2morph.core.constants import MINIMUM_FUNCTION_SIZE
+from r2morph.core.constants import MAX_FUNCTION_ANALYSIS_COUNT, MINIMUM_FUNCTION_SIZE
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +40,17 @@ def select_candidates(binary: Any, functions: list[dict[str, Any]], min_blocks: 
 
     candidates.sort(key=lambda f: f.get("_block_count", 0), reverse=True)
     return candidates
+
+
+def sample_candidates(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return a deterministic, evenly spaced sample of candidate functions."""
+    if len(candidates) <= MAX_FUNCTION_ANALYSIS_COUNT:
+        return candidates
+    # shortcut: cap CFF CFG attempts at 256; raise after profiling the representative corpus.
+    spacing = (len(candidates) - 1) / (MAX_FUNCTION_ANALYSIS_COUNT - 1)
+    sampled = [candidates[int(index * spacing)] for index in range(MAX_FUNCTION_ANALYSIS_COUNT)]
+    logger.info("CFF candidate attempts limited to %d of %d functions", len(sampled), len(candidates))
+    return sampled
 
 
 def generate_state_table(dispatcher_blocks: list[Any]) -> dict[int, tuple[int, int | None]]:
@@ -185,5 +196,6 @@ __all__ = [
     "generate_dispatcher_code",
     "generate_state_table",
     "generate_x86_dispatcher",
+    "sample_candidates",
     "select_candidates",
 ]

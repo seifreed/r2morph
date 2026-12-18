@@ -173,7 +173,9 @@ profile: direct in-range branches, register-only instructions, and no unwind
 metadata. Incomplete writes are restored and verified.
 ELF x86-64 full control-flow flattening accepts `.eh_frame` only when parsing
 succeeds and every unwind range is disjoint from the blocks and dispatcher cave
-being moved. Unreadable metadata and any overlap are rejected without writes.
+being moved. It checks an evenly spaced sample of at most 256 candidates and
+continues after rejected candidates until its configured mutation limit is met.
+Unreadable metadata and any overlap are rejected without writes.
 Mach-O AArch64 BlockReordering is bounded stable only for its pinned native
 `MH_OBJECT` fixture; the evidence does not cover executable-image mutations.
 Function outlining records each relocated chunk; if validation rejects or

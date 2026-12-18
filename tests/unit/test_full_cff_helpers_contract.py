@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from r2morph.core.constants import MAX_FUNCTION_ANALYSIS_COUNT
 from r2morph.mutations.full_cff import DispatcherBlock
 from r2morph.mutations.full_cff_helpers import (
     assemble_dispatcher,
@@ -9,6 +10,7 @@ from r2morph.mutations.full_cff_helpers import (
     generate_dispatcher_code,
     generate_state_table,
     generate_x86_dispatcher,
+    sample_candidates,
     select_candidates,
 )
 from tests.utils.assertions import expect
@@ -59,3 +61,13 @@ def test_full_cff_helpers_cover_selection_and_generation() -> None:
     expect(generate_arm_dispatcher(state_table, 64)[0] == "mov x0, #0")
     expect(assemble_dispatcher(binary, ["mov rax, 0", "ret"]) is not None)
     expect(assemble_dispatcher(binary, ["nop"]) is not None)
+
+
+def test_full_cff_candidate_sample_spans_the_population() -> None:
+    candidates = [{"offset": address} for address in range(1024)]
+
+    sampled = sample_candidates(candidates)
+
+    expect(len(sampled) == MAX_FUNCTION_ANALYSIS_COUNT)
+    expect(sampled[0] == candidates[0])
+    expect(sampled[-1] == candidates[-1])
