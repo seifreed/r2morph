@@ -193,6 +193,16 @@ jobs:
           python -c "import r2morph; print(r2morph.__file__)"
           r2morph --version
 
+      - name: Exercise Python API example against installed wheel
+        run: |
+          example_root="$(mktemp -d)"
+          cp examples/basic_usage.py "$example_root/"
+          cp fixtures/dataset/elf_x86_64 "$example_root/input.elf"
+          cd "$example_root"
+          python basic_usage.py input.elf output.elf
+          test -s output.elf
+          test -s output.report.json
+
       - name: Install test dependencies
         run: pip install -r requirements.txt
 

@@ -81,5 +81,6 @@ r2morph validate input.elf output.elf --corpus fixtures/dataset/runtime_corpus.j
 ```
 
 The installed command and its supported options are part of the compatibility
-contract. The API example in [`examples/basic_usage.py`](../examples/basic_usage.py)
-is exercised against the installed package in CI.
+contract. The release workflow runs
+[`examples/basic_usage.py`](../examples/basic_usage.py) from a temporary
+directory against the built wheel.
