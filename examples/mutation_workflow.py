@@ -36,7 +36,7 @@ def demo_individual_passes(input_path: Path):
 
     config = EngineConfig.create_default()
 
-    with MorphEngine(config=config) as engine:
+    with MorphEngine(config=config.to_dict()) as engine:
         engine.load_binary(input_path).analyze()
 
         # Demo NOP insertion only
@@ -61,17 +61,18 @@ def demo_custom_config(input_path: Path):
 
     # Create custom configurations for each pass
     nop_config = NopInsertionConfig(
-        max_nop_sequences=5,
+        max_per_function=5,
         probability=0.3,
     )
 
     substitute_config = InstructionSubstitutionConfig(
-        preserve_semantics=True,
-        max_instruction_size=15,
+        max_per_function=5,
+        probability=0.7,
     )
 
     register_config = RegisterSubstitutionConfig(
-        preserve_calling_convention=True,
+        max_per_function=5,
+        probability=0.5,
     )
 
     config = EngineConfig(
@@ -80,7 +81,7 @@ def demo_custom_config(input_path: Path):
         register=register_config,
     )
 
-    with MorphEngine(config=config) as engine:
+    with MorphEngine(config=config.to_dict()) as engine:
         engine.load_binary(input_path).analyze()
 
         engine.add_mutation("nop")
@@ -88,7 +89,7 @@ def demo_custom_config(input_path: Path):
 
         result = engine.run(EngineRunOptions(validation_mode="structural"))
         print("\nCustom configuration applied:")
-        print(f"  NOP config: max={nop_config.max_nop_sequences}, prob={nop_config.probability}")
+        print(f"  NOP config: max={nop_config.max_per_function}, prob={nop_config.probability}")
         print(f"  Result: {result['total_mutations']} mutations")
 
 
@@ -101,7 +102,7 @@ def demo_aggressive_mode(input_path: Path):
     # Aggressive mode enables more mutations per pass
     config = EngineConfig.create_aggressive()
 
-    with MorphEngine(config=config) as engine:
+    with MorphEngine(config=config.to_dict()) as engine:
         engine.load_binary(input_path).analyze()
 
         # All stable passes
@@ -132,7 +133,7 @@ def demo_experimental_passes(input_path: Path):
 
     config = EngineConfig.create_default()
 
-    with MorphEngine(config=config) as engine:
+    with MorphEngine(config=config.to_dict()) as engine:
         engine.load_binary(input_path).analyze()
 
         # Note: Experimental passes may not work on all binaries
@@ -158,7 +159,7 @@ def demo_mutation_records(input_path: Path):
 
     config = EngineConfig.create_default()
 
-    with MorphEngine(config=config) as engine:
+    with MorphEngine(config=config.to_dict()) as engine:
         engine.load_binary(input_path).analyze()
         engine.add_mutation("nop")
 

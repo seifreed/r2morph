@@ -41,7 +41,7 @@ def demo_structural_validation(original_path: Path, mutated_path: Path):
 
     config = EngineConfig.create_default()
 
-    with MorphEngine(config=config) as engine:
+    with MorphEngine(config=config.to_dict()) as engine:
         engine.load_binary(original_path).analyze()
 
         # Run mutations
@@ -55,10 +55,10 @@ def demo_structural_validation(original_path: Path, mutated_path: Path):
 
         # Detailed validation info
         report = engine.build_report(result)
-        struct_data = report.get("validation", {}).get("structural", {})
+        validation = report["validation"]
 
-        print(f"  Checks performed: {struct_data.get('checks_performed', 'N/A')}")
-        print(f"  Issues found: {struct_data.get('issues_count', 0)}")
+        print(f"  Per-pass checks: {len(validation['passes'])}")
+        print(f"  Issues found: {validation['total_issues']}")
 
 
 def demo_runtime_validation(original_path: Path, mutated_path: Path):
@@ -101,7 +101,7 @@ def demo_semantic_validation(original_path: Path, mutated_path: Path):
 
     config = EngineConfig.create_default()
 
-    with MorphEngine(config=config) as engine:
+    with MorphEngine(config=config.to_dict()) as engine:
         engine.load_binary(original_path).analyze()
         engine.add_mutation("nop")
 
@@ -135,7 +135,7 @@ def demo_validation_report(original_path: Path):
 
     config = EngineConfig.create_default()
 
-    with MorphEngine(config=config) as engine:
+    with MorphEngine(config=config.to_dict()) as engine:
         engine.load_binary(original_path).analyze()
         engine.add_mutation("nop")
 
@@ -150,7 +150,7 @@ def demo_validation_report(original_path: Path):
         report = engine.build_report(result)
 
         # Extract validation section
-        validation = report.get("validation", {})
+        validation = report["validation"]
 
         print("\nValidation Report Structure:")
         print("  structural: Binary structure checks")
@@ -159,15 +159,10 @@ def demo_validation_report(original_path: Path):
         print()
 
         # Show structural details
-        structural = validation.get("structural", {})
-        print("Structural validation:")
-        print(f"  Status: {structural.get('status', 'N/A')}")
-
-        issues = structural.get("issues", [])
-        if issues:
-            print(f"  Issues ({len(issues)}):")
-            for issue in issues[:3]:
-                print(f"    - {issue.get('type', 'unknown')}: {issue.get('message', '')}")
+        print("Validation summary:")
+        print(f"  Passed: {validation['all_passed']}")
+        print(f"  Per-pass checks: {len(validation['passes'])}")
+        print(f"  Issues: {validation['total_issues']}")
 
 
 def main():
