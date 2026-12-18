@@ -830,10 +830,7 @@ def test_scale_gate_allows_a_pass_to_be_omitted_for_an_individual_binary(tmp_pat
 
 
 def test_scale_gate_requires_each_representative_pass_to_apply_across_the_corpus(tmp_path: Path) -> None:
-    zero_applied = {
-        (f"profile-{index}", "ControlFlowFlattening")
-        for index in range(len(_SCALE_LANGUAGES) * 4)
-    }
+    zero_applied = {(f"profile-{index}", "ControlFlowFlattening") for index in range(len(_SCALE_LANGUAGES) * 4)}
     report_path = tmp_path / "scale-report.json"
     _write_complete_scale_report(report_path, zero_applied=zero_applied)
 
