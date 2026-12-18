@@ -1191,6 +1191,8 @@ are passed directly to both original and transformed executions.
 Reports omit absolute repository and binary paths on both POSIX and Windows hosts.
 The differential campaign reports pass applicability separately from semantic
 failures; bounded profiles are also checked by dedicated fixtures.
+Its Linux x86-64 performance corpus builds one native CFF dispatcher fixture
+because the broad application corpus has no eligible CFF function.
 
 - [Support matrix](docs/support-matrix.json)
 - [Pass maturity and evidence](docs/pass-maturity.md)

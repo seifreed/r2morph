@@ -48,6 +48,11 @@ The compatibility corpus selection currently covers `BlockReordering`,
 `DataFlowMutation`, `DeadCodeInjection`, `InstructionExpansion`, `InstructionSubstitution`,
 `NopInsertion`, `PatternSubstitution`, and `RegisterSubstitution`.
 
+The scheduled Linux x86-64 differential campaign adds a native CFF dispatcher
+fixture to its performance corpus. The broad application corpus has no eligible
+CFF function, so that dedicated fixture is required for a measured CFF run; it
+does not expand the pass's supported target or function shapes.
+
 The continuous composition smoke exercises six directional pairs among
 `NopInsertion`, `InstructionSubstitution`, and `ConstantUnfolding`, both orders
 of `NopInsertion` with each of the eleven extended maturity passes, and fourteen

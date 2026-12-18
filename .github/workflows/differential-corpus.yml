@@ -46,6 +46,12 @@ jobs:
           python -m build
           python -m pip install --force-reinstall dist/*.whl
 
+      - name: Build native CFF performance fixture
+        run: |
+          gcc -nostdlib -no-pie -Wl,--build-id=none \
+            tests/fixtures/control_flow_flattening_elf_x86_64_dispatcher.S \
+            -o fixtures/dataset/elf_cff_native_dispatcher_x86_64
+
       - name: Run full differential corpus
         env:
           REPORT_NAME: differential-corpus-${{ matrix.fixture_shard }}-${{ matrix.seed }}.json
@@ -1399,18 +1405,9 @@ jobs:
               raise SystemExit(f"merged corpus families drifted: {summary['corpus_families']}")
           if summary["generated_fixture_count"] != 200 or summary["generated_fixture_names"] != expected_generated:
               raise SystemExit("merged generated corpus coverage is incomplete")
-          expected_unapplied_passes = {"ControlFlowFlattening"}
           unapplied_passes = set(summary["passes_without_applied_runs"])
-          unexpected_unapplied_passes = unapplied_passes - expected_unapplied_passes
-          if unexpected_unapplied_passes:
-              raise SystemExit(
-                  "unexpected passes without applied evidence after all shards: "
-                  f"{sorted(unexpected_unapplied_passes)}"
-              )
-          if "ControlFlowFlattening" in unapplied_passes and set(
-              summary["omission_reasons_by_pass"].get("ControlFlowFlattening", {})
-          ) != {"no eligible function was transformed"}:
-              raise SystemExit("ControlFlowFlattening has unexpected omissions in the broad corpus")
+          if unapplied_passes:
+              raise SystemExit(f"passes without applied evidence after all shards: {sorted(unapplied_passes)}")
           if summary["passes_with_error_runs"]:
               raise SystemExit(f"pass errors after all shards: {summary['passes_with_error_runs']}")
           if summary["passes_with_semantic_failures"]:

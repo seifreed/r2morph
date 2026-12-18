@@ -445,16 +445,18 @@ def test_full_differential_corpus_runs_on_schedule_or_manual_dispatch() -> None:
     expect('"on":\n  schedule:' in triggers and "workflow_dispatch:" in triggers and "\n  push:" not in triggers)
 
 
-def test_full_differential_gate_separates_applicability_from_correctness() -> None:
+def test_full_differential_gate_requires_applied_evidence_for_every_pass() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "differential-corpus.yml").read_text(encoding="utf-8")
     run_step = _workflow_step(workflow, "Run full differential corpus")
+    fixture_step = _workflow_step(workflow, "Build native CFF performance fixture")
     aggregate = _workflow_step(workflow, "Merge and validate campaign evidence")
 
     expect(
         "--require-complete-evidence" in run_step
         and "--require-applied" not in run_step
-        and 'expected_unapplied_passes = {"ControlFlowFlattening"}' in aggregate
-        and 'summary["omission_reasons_by_pass"]' in aggregate
+        and "tests/fixtures/control_flow_flattening_elf_x86_64_dispatcher.S" in fixture_step
+        and "fixtures/dataset/elf_cff_native_dispatcher_x86_64" in fixture_step
+        and "if unapplied_passes:" in aggregate
         and 'summary["passes_with_semantic_failures"]' in aggregate
         and 'summary["passes_with_runtime_observable_failures"]' in aggregate
     )
