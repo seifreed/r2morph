@@ -313,6 +313,82 @@ def test_dispatcher_rejects_relocations_in_moved_instructions_without_writes(
     expect(records == [])
 
 
+def test_dispatcher_allows_unwind_frames_outside_moved_ranges(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(full_cff_patching, "CodeCaveInjector", _CaveInjector)
+
+    class _Reader:
+        read_error = None
+
+        def __init__(self, _binary: _Binary) -> None:
+            pass
+
+        def read_exception_frames(self) -> dict[int, Any]:
+            return {0x6000: type("Frame", (), {"function_start": 0x6000, "function_end": 0x6100})()}
+
+    monkeypatch.setattr(full_cff_patching, "ExceptionInfoReader", _Reader)
+    binary = _Binary()
+    binary.sections.append({"name": ".eh_frame", "vaddr": 0x7000, "size": 1, "perm": "r--"})
+
+    result = patch_function_blocks(_request(binary, []))
+
+    expect(result == _EXPECTED_BLOCKS_FLATTENED)
+
+
+@pytest.mark.parametrize("frame_range", [(_ENTRY, _TAKEN + 9), (_CAVE - 1, _CAVE + 1)])
+def test_dispatcher_rejects_unwind_frames_overlapping_moved_ranges(
+    monkeypatch: pytest.MonkeyPatch,
+    frame_range: tuple[int, int],
+) -> None:
+    monkeypatch.setattr(full_cff_patching, "CodeCaveInjector", _CaveInjector)
+
+    class _Reader:
+        read_error = None
+
+        def __init__(self, _binary: _Binary) -> None:
+            pass
+
+        def read_exception_frames(self) -> dict[int, Any]:
+            start, end = frame_range
+            return {start: type("Frame", (), {"function_start": start, "function_end": end})()}
+
+    monkeypatch.setattr(full_cff_patching, "ExceptionInfoReader", _Reader)
+    binary = _Binary()
+    binary.sections.append({"name": ".eh_frame", "vaddr": 0x7000, "size": 1, "perm": "r--"})
+    original = bytes(binary.memory)
+
+    result = patch_function_blocks(_request(binary, []))
+
+    expect(result == 0)
+    expect(binary.write_count == 0)
+    expect(bytes(binary.memory) == original)
+
+
+def test_dispatcher_fails_closed_when_unwind_metadata_cannot_be_parsed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(full_cff_patching, "CodeCaveInjector", _CaveInjector)
+
+    class _Reader:
+        read_error = "malformed .eh_frame"
+
+        def __init__(self, _binary: _Binary) -> None:
+            pass
+
+        def read_exception_frames(self) -> dict[int, Any]:
+            return {}
+
+    monkeypatch.setattr(full_cff_patching, "ExceptionInfoReader", _Reader)
+    binary = _Binary()
+    binary.sections.append({"name": ".eh_frame", "vaddr": 0x7000, "size": 1, "perm": "r--"})
+    original = bytes(binary.memory)
+
+    result = patch_function_blocks(_request(binary, []))
+
+    expect(result == 0)
+    expect(binary.write_count == 0)
+    expect(bytes(binary.memory) == original)
+
+
 def test_control_flow_flattening_pass_uses_the_real_dispatcher_backend(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(full_cff_patching, "CodeCaveInjector", _CaveInjector)
     binary = _Binary()

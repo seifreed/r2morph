@@ -3,6 +3,7 @@ import struct
 from r2morph.analysis.exception_models import ExceptionAction
 from r2morph.analysis.exception_reader import ExceptionInfoReader
 from r2morph.mutations.code_virtualization_apply import _read_exception_frames
+from r2morph.mutations.full_cff_patching import _unwind_overlaps_ranges
 from tests._doubles.in_memory_pe_pdata_binary import InMemoryPEPdataBinary
 from tests.utils.assertions import expect
 
@@ -280,6 +281,14 @@ def test_exception_reader_parses_dwarf64_eh_frame_fde_and_landing_pad() -> None:
         (frame.function_end, frame.lsda_address, len(frame.landing_pads))
         == (_FUNCTION_ADDRESS + 0x40, _LSDA_ADDRESS, 1)
     )
+
+
+def test_full_cff_unwind_gate_uses_parsed_elf_fde_ranges() -> None:
+    binary = _InMemoryElfExceptionBinary()
+    sections = binary.get_sections()
+
+    expect(_unwind_overlaps_ranges(binary, sections, [(_FUNCTION_ADDRESS, _FUNCTION_ADDRESS + 1)]))
+    expect(not _unwind_overlaps_ranges(binary, sections, [(0x402000, 0x402001)]))
 
 
 def test_exception_reader_accepts_signal_frame_cie_augmentation() -> None:

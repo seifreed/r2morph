@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from r2morph.analysis.cfg import ControlFlowGraph
+from r2morph.analysis.exception_reader import ExceptionInfoReader
 from r2morph.core.constants import ARCH_BITS_64, SIGNED_32_MAX, SIGNED_32_MIN, X86_RELATIVE_BRANCH_SIZE_BYTES
 from r2morph.mutations.base import MutationRollbackError
 from r2morph.relocations.cave_injector import CodeCaveInjector
@@ -111,6 +112,28 @@ def _resolve_rel32_fixups(code: bytearray, base: int, labels: dict[str, int], fi
             return False
         code[displacement_offset : displacement_offset + 4] = displacement
     return True
+
+
+def _unwind_overlaps_ranges(binary: Any, sections: list[dict[str, Any]], ranges: list[tuple[int, int]]) -> bool:
+    """Fail closed unless parsed unwind ranges are disjoint from all moved code."""
+    unwind_names = {".eh_frame", ".eh_frame_hdr", ".gcc_except_table"}
+    if not any(str(section.get("name", "")) in unwind_names for section in sections):
+        return False
+    if not any(str(section.get("name", "")) == ".eh_frame" for section in sections):
+        return True
+    try:
+        reader = ExceptionInfoReader(binary)
+        frames = reader.read_exception_frames()
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return True
+    overlaps = any(
+        not isinstance(start := getattr(frame, "function_start", None), int)
+        or not isinstance(end := getattr(frame, "function_end", None), int)
+        or end <= start
+        or any(start < range_end and range_start < end for range_start, range_end in ranges)
+        for frame in frames.values()
+    )
+    return bool(reader.read_error or overlaps)
 
 
 def _transition(code: bytearray, state: int, fixups: list[tuple[int, str]]) -> None:
@@ -362,10 +385,6 @@ def _apply_x86_64_leaf_dispatcher(request: PatchFunctionRequest) -> int:  # noqa
     )
     if entry_section is None:
         return 0
-    if any(str(section.get("name", "")) in {".eh_frame", ".eh_frame_hdr", ".gcc_except_table"} for section in sections):
-        logger.debug("Skipping full CFF for 0x%x: unwind metadata is present", entry)
-        return 0
-
     try:
         caves = CodeCaveInjector(binary, min_cave_size=len(payload_template)).find_executable_caves(
             len(payload_template)
@@ -400,6 +419,9 @@ def _apply_x86_64_leaf_dispatcher(request: PatchFunctionRequest) -> int:  # noqa
     cave_address, cave_original, cave_payload, branch_displacement = allocation
     moved_ranges = [(block.address, block.address + block.size) for block in request.cfg.blocks.values()]
     moved_ranges.append((cave_address, cave_address + len(cave_payload)))
+    if _unwind_overlaps_ranges(binary, sections, moved_ranges):
+        logger.debug("Skipping full CFF for 0x%x: unwind metadata overlaps moved code or is unavailable", entry)
+        return 0
     if _has_relocations_in_ranges(binary, moved_ranges):
         logger.debug("Skipping full CFF for 0x%x: relocation intersects moved bytes or metadata is unavailable", entry)
         return 0

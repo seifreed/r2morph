@@ -171,6 +171,9 @@ other image layouts are not claimed.
 Windows PE AArch64 BlockReordering is supported for its pinned leaf-function
 profile: direct in-range branches, register-only instructions, and no unwind
 metadata. Incomplete writes are restored and verified.
+ELF x86-64 full control-flow flattening accepts `.eh_frame` only when parsing
+succeeds and every unwind range is disjoint from the blocks and dispatcher cave
+being moved. Unreadable metadata and any overlap are rejected without writes.
 Mach-O AArch64 BlockReordering is bounded stable only for its pinned native
 `MH_OBJECT` fixture; the evidence does not cover executable-image mutations.
 Function outlining records each relocated chunk; if validation rejects or
