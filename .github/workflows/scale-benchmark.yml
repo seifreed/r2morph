@@ -1,7 +1,7 @@
 name: Large Binary Scale Benchmark
 
 concurrency:
-  group: scale-benchmark-${{ github.ref }}
+  group: scale-benchmark-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 "on":
@@ -25,15 +25,17 @@ permissions:
   contents: read
 
 jobs:
-  scale-benchmark:
+  build-corpus:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    outputs:
+      shards: ${{ steps.manifest.outputs.shards }}
     steps:
       - name: Checkout main corpus
         uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.sha }}
           lfs: true
 
       - name: Set up Python
@@ -41,7 +43,25 @@ jobs:
         with:
           python-version: "3.15"
 
+      - name: Validate baseline path
+        env:
+          BASELINE_PATH: ${{ inputs.baseline_path }}
+        run: |
+          if [[ -z "$BASELINE_PATH" ]]; then
+            exit 0
+          fi
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          root = Path.cwd().resolve()
+          path = (root / os.environ["BASELINE_PATH"]).resolve()
+          if not path.is_relative_to(root) or not path.is_file():
+              raise SystemExit("BASELINE_PATH must name a file in the main checkout")
+          PY
+
       - name: Install system dependencies
+        if: inputs.manifest_path == ''
         run: |
           sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get -o Acquire::Retries=3 install -y git build-essential pkg-config wget binutils qemu-user nasm scons \
@@ -49,80 +69,205 @@ jobs:
             libudev-dev libdbus-1-dev libxkbcommon-dev libwayland-dev wayland-protocols libxrandr-dev libxi-dev \
             libxext-dev libxfixes-dev libfontconfig1-dev libfreetype-dev libx264-dev libx265-dev libvpx-dev \
             libaom-dev libopenjp2-7-dev libwebp-dev libnuma-dev
-          bash .github/scripts/install_radare2.sh
 
       - name: Set up Rust
+        if: inputs.manifest_path == ''
         uses: dtolnay/rust-toolchain@1.100.1
 
       - name: Set up Go
+        if: inputs.manifest_path == ''
         uses: actions/setup-go@v6
         with:
           go-version: "1.27.5"
 
       - name: Install benchmark dependencies
+        if: inputs.manifest_path == ''
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e . pytest unicorn SCons==4.10.1
 
-      - name: Build pinned corpus when no manifest is supplied
+      - name: Build or validate corpus manifest
+        id: manifest
         env:
           MANIFEST_INPUT: ${{ inputs.manifest_path }}
           GENERATED_DIR: ${{ runner.temp }}/r2morph-scale-corpus
         run: |
           if [[ -n "$MANIFEST_INPUT" ]]; then
-            echo "EFFECTIVE_MANIFEST_PATH=$MANIFEST_INPUT" >> "$GITHUB_ENV"
+            manifest="$MANIFEST_INPUT"
           else
             python scripts/build_scale_corpus.py "$GENERATED_DIR"
-            echo "EFFECTIVE_MANIFEST_PATH=$GENERATED_DIR/manifest.json" >> "$GITHUB_ENV"
+            manifest="$GENERATED_DIR/manifest.json"
           fi
-
-      - name: Validate input paths
-        env:
-          MANIFEST_PATH: ${{ inputs.manifest_path }}
-          BASELINE_PATH: ${{ inputs.baseline_path }}
-          GENERATED_MANIFEST_PATH: ${{ runner.temp }}/r2morph-scale-corpus/manifest.json
-        run: |
-          python - <<'PY'
+          python - "$manifest" <<'PY'
+          import hashlib
+          import json
           import os
+          import sys
           from pathlib import Path
+          from scripts.scale_benchmark import load_manifest
 
           root = Path.cwd().resolve()
-          for name in ("MANIFEST_PATH", "BASELINE_PATH"):
-              value = os.environ[name]
-              if not value:
-                  continue
-              path = (root / value).resolve()
-              if not path.is_relative_to(root) or not path.is_file():
-                  raise SystemExit(f"{name} must name an existing file in the main checkout")
-          manifest = Path(os.environ["GENERATED_MANIFEST_PATH"])
-          if not os.environ["MANIFEST_PATH"] and not manifest.is_file():
-              raise SystemExit("generated scale manifest is missing")
+          supplied = bool(os.environ["MANIFEST_INPUT"])
+          path = (root / sys.argv[1]).resolve() if supplied else Path(sys.argv[1]).resolve()
+          if not path.is_file() or (supplied and not path.is_relative_to(root)):
+              raise SystemExit("MANIFEST_PATH must name an existing file in the main checkout")
+          entries = load_manifest(path)
+          if supplied and any(not Path(entry["path"]).is_relative_to(root) for entry in entries):
+              raise SystemExit("custom corpus binaries must be in the main checkout")
+          passes = ("ControlFlowFlattening", "RegisterSubstitution", "DeadCodeInjection")
+          shards = [
+              {
+                  "binary_id": binary["id"],
+                  "pass_name": pass_name,
+                  "shard_id": hashlib.sha256(f"{binary['id']}:{pass_name}".encode()).hexdigest(),
+              }
+              for binary in entries
+              for pass_name in passes
+          ]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("shards=" + json.dumps(shards) + "\n")
           PY
 
-      - name: Measure corpus
+      - name: Store pinned corpus for measurement shards
+        if: inputs.manifest_path == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: scale-corpus-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/r2morph-scale-corpus/manifest.json
+            ${{ runner.temp }}/r2morph-scale-corpus/binaries/**
+          if-no-files-found: error
+          retention-days: 7
+
+  measure:
+    needs: build-corpus
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.build-corpus.outputs.shards) }}
+    steps:
+      - name: Checkout main corpus
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          lfs: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+
+      - name: Install measurement dependencies
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y python3-dev
+          bash .github/scripts/install_radare2.sh
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest unicorn
+
+      - name: Download pinned corpus
+        if: inputs.manifest_path == ''
+        uses: actions/download-artifact@v8
+        with:
+          name: scale-corpus-${{ github.run_id }}
+          path: ${{ runner.temp }}/r2morph-scale-corpus
+
+      - name: Select corpus manifest
+        env:
+          MANIFEST_INPUT: ${{ inputs.manifest_path }}
+          GENERATED_MANIFEST: ${{ runner.temp }}/r2morph-scale-corpus/manifest.json
+        run: |
+          if [[ -n "$MANIFEST_INPUT" ]]; then
+            echo "EFFECTIVE_MANIFEST_PATH=$MANIFEST_INPUT" >> "$GITHUB_ENV"
+          else
+            echo "EFFECTIVE_MANIFEST_PATH=$GENERATED_MANIFEST" >> "$GITHUB_ENV"
+          fi
+
+      - name: Measure one binary and pass
+        env:
+          REPEATS: ${{ inputs.repeats }}
+          BINARY_ID: ${{ matrix.binary_id }}
+          PASS_NAME: ${{ matrix.pass_name }}
+          REPORT_PATH: ${{ runner.temp }}/scale-shard-${{ matrix.shard_id }}.json
+        run: |
+          python scripts/scale_benchmark.py "$EFFECTIVE_MANIFEST_PATH" \
+            --repeats "$REPEATS" --passes "$PASS_NAME" --binary-id "$BINARY_ID" --output "$REPORT_PATH"
+
+      - name: Store measurement shard
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scale-shard-${{ matrix.shard_id }}
+          path: ${{ runner.temp }}/scale-shard-${{ matrix.shard_id }}.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  publish-evidence:
+    needs: [build-corpus, measure]
+    if: always() && needs.build-corpus.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout main corpus
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          lfs: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+
+      - name: Download completed measurement shards
+        uses: actions/download-artifact@v8
+        with:
+          pattern: scale-shard-*
+          path: ${{ runner.temp }}/scale-shards
+          merge-multiple: true
+        continue-on-error: true
+
+      - name: Download pinned corpus
+        if: inputs.manifest_path == ''
+        uses: actions/download-artifact@v8
+        with:
+          name: scale-corpus-${{ github.run_id }}
+          path: ${{ runner.temp }}/scale-corpus
+        continue-on-error: true
+
+      - name: Merge measurement shards
         env:
           BASELINE_PATH: ${{ inputs.baseline_path }}
-          REPEATS: ${{ inputs.repeats }}
           REPORT_PATH: ${{ runner.temp }}/scale-results.json
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+          SHARD_DIR: ${{ runner.temp }}/scale-shards
         run: |
-          args=("$EFFECTIVE_MANIFEST_PATH" --repeats "$REPEATS" --output "$REPORT_PATH")
+          args=("$SHARD_DIR"/*.json --output "$REPORT_PATH")
           if [[ -n "$BASELINE_PATH" ]]; then
             args+=(--baseline "$BASELINE_PATH")
           fi
-          python scripts/scale_benchmark.py "${args[@]}"
+          python scripts/merge_scale_reports.py "${args[@]}"
 
-      - name: Upload scale evidence
+      - name: Assemble scale evidence
         if: always()
+        env:
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+          GENERATED_CORPUS: ${{ runner.temp }}/scale-corpus
+          REPORT_PATH: ${{ runner.temp }}/scale-results.json
+          UPLOAD_DIR: ${{ runner.temp }}/scale-upload
+          SHARD_DIR: ${{ runner.temp }}/scale-shards
         run: |
-          mkdir -p "${RUNNER_TEMP}/scale-upload"
-          if [[ -f "$EFFECTIVE_MANIFEST_PATH" ]]; then
-            cp "$EFFECTIVE_MANIFEST_PATH" "${RUNNER_TEMP}/scale-upload/manifest.json"
-          fi
-          if [[ -f "${RUNNER_TEMP}/scale-results.json" ]]; then
-            cp "${RUNNER_TEMP}/scale-results.json" "${RUNNER_TEMP}/scale-upload/"
-          fi
-          if [[ -d "${RUNNER_TEMP}/r2morph-scale-corpus/binaries" ]]; then
-            cp -R "${RUNNER_TEMP}/r2morph-scale-corpus/binaries" "${RUNNER_TEMP}/scale-upload/"
+          mkdir -p "$UPLOAD_DIR"
+          [[ ! -f "$REPORT_PATH" ]] || cp "$REPORT_PATH" "$UPLOAD_DIR/"
+          cp "$SHARD_DIR"/*.json "$UPLOAD_DIR/" 2>/dev/null || true
+          if [[ -n "$MANIFEST_PATH" ]]; then
+            cp "$MANIFEST_PATH" "$UPLOAD_DIR/manifest.json"
+          elif [[ -f "$GENERATED_CORPUS/manifest.json" ]]; then
+            cp "$GENERATED_CORPUS/manifest.json" "$UPLOAD_DIR/"
+            cp -R "$GENERATED_CORPUS/binaries" "$UPLOAD_DIR/" 2>/dev/null || true
           fi
 
       - name: Store scale evidence artifact

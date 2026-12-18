@@ -108,14 +108,20 @@ FFmpeg build enables OpenJPEG and WebP and links them statically to expand the
 stripped large C profile without padding the executable.
 
 Dispatch [Large Binary Scale Benchmark](../.github/workflows/scale-benchmark.yml)
-from `main` and leave `manifest_path` empty to build the pinned corpus on the
-Ubuntu 24.04 x86-64 runner and measure it there. Rust, Go, and SCons versions
-are pinned by the workflow; the manifest records their reported versions and
-the C/C++ compiler and strip tool versions. The run retains the report,
-manifest, and built binaries as a 90-day Actions artifact. Pass a repository-relative
+from `main` and leave `manifest_path` empty to build the pinned corpus once on
+Ubuntu 24.04 x86-64. The workflow measures each binary/pass pair on a separate
+runner, then merges the shards after checking their source commit, manifest
+hash, binary metadata, and pass coverage. The merged report records each shard's
+runner environment so results remain interpretable across runners. Rust, Go,
+and SCons versions are pinned by the workflow; the manifest records their
+reported versions and the C/C++ compiler and strip tool versions. The run
+retains the merged report, individual measurement shards, manifest, and built
+binaries as a 90-day Actions artifact. Pass a repository-relative
 `manifest_path` to measure a separately prepared corpus instead. The report
 binds its manifest by SHA-256 and records the r2morph source commit. The builder
-does not download precompiled executables or add binaries to the source repo.
+requires the manifest and binaries to be in the repository checkout; it does
+not read arbitrary runner paths, download precompiled executables, or add
+binaries to the source repo.
 Representative corpus measurements are still pending, so this workflow does
 not establish 1.0 scale readiness until a complete run passes and its report is
 published in the readiness evidence ledger.

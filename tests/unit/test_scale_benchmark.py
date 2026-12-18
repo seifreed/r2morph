@@ -98,17 +98,14 @@ def test_scale_report_pins_manifest_hash(monkeypatch: pytest.MonkeyPatch, tmp_pa
 
 def test_scale_workflow_builds_or_accepts_and_retains_its_corpus() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "scale-benchmark.yml").read_text(encoding="utf-8")
-    build = workflow.split("- name: Build pinned corpus when no manifest is supplied", 1)[1].split(
-        "- name: Validate input paths", 1
-    )[0]
-    upload = workflow.split("- name: Upload scale evidence", 1)[1]
 
-    expect("required: false" in workflow and "python scripts/build_scale_corpus.py" in build)
+    expect("required: false" in workflow and "python scripts/build_scale_corpus.py" in workflow)
     expect("runs-on: ubuntu-24.04" in workflow)
     expect("dtolnay/rust-toolchain@1.100.1" in workflow and 'go-version: "1.27.5"' in workflow)
     expect("SCons==4.10.1" in workflow)
-    expect('cp "$EFFECTIVE_MANIFEST_PATH"' in upload)
-    expect("scale-corpus/binaries" in upload and "scale-results.json" in upload)
+    expect("scale-corpus-${{ github.run_id }}" in workflow)
+    expect("include: ${{ fromJSON(needs.build-corpus.outputs.shards) }}" in workflow)
+    expect("actions/download-artifact@v8" in workflow and "scripts/merge_scale_reports.py" in workflow)
 
 
 def test_report_redacts_local_repository_and_binary_paths(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -147,6 +144,25 @@ def test_manifest_pins_binary_hash_and_records_size_class(tmp_path: Path) -> Non
     binary.write_bytes(_elf(symbols=False))
     with pytest.raises(ValueError, match="sha256 mismatch"):
         load_manifest(manifest)
+
+
+def test_manifest_can_load_one_binary_without_hashing_the_other_shards(tmp_path: Path) -> None:
+    first = tmp_path / "first"
+    first.write_bytes(_elf(symbols=True))
+    second = tmp_path / "second"
+    second.write_bytes(_elf(symbols=True))
+    manifest = tmp_path / "manifest.json"
+    _manifest(manifest, first)
+    content = json.loads(manifest.read_text(encoding="utf-8"))
+    second_row = dict(content["binaries"][0], id="second", path=second.name, sha256="0" * 64)
+    content["binaries"].append(second_row)
+    manifest.write_text(json.dumps(content), encoding="utf-8")
+
+    [entry] = load_manifest(manifest, binary_id="fixture-c-o2")
+
+    expect(entry["id"] == "fixture-c-o2")
+    with pytest.raises(ValueError, match="binary id is not present"):
+        load_manifest(manifest, binary_id="missing")
 
 
 def test_manifest_accepts_and_validates_runtime_arguments(tmp_path: Path) -> None:

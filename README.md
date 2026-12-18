@@ -1170,12 +1170,14 @@ rollback.
 
 The scale workflow can build a pinned Linux x86-64 corpus from eight upstream
 projects, then archive the binaries, manifest, and report. It covers C, C++,
-Rust, and Go with and without symbols, below and above 50 MiB. Representative
-measurements are still pending and block 1.0 readiness. The builder creates
-stripped copies from source-built binaries and verifies the symbol and size
-profiles before measurement, including projects whose build defaults strip
-their symbol table. Check the manifest's license field before
-redistributing a corpus artifact; its FFmpeg binary includes GPL codec libraries.
+Rust, and Go with and without symbols, below and above 50 MiB. It measures each
+binary/pass pair on an independent runner and merges the shards with their
+runner metadata. Representative measurements are still pending and block 1.0
+readiness. The builder creates stripped copies from source-built binaries and
+verifies the symbol and size profiles before measurement, including projects
+whose build defaults strip their symbol table. Check the manifest's license
+field before redistributing a corpus artifact; its FFmpeg binary includes GPL
+codec libraries.
 Godot uses `debug_symbols=yes`; its symbol copy removes DWARF but retains
 `.symtab`. FFmpeg statically links x264, x265, VPX, AOM, OpenJPEG, and WebP to
 cover its codec build profile without padding the executable.

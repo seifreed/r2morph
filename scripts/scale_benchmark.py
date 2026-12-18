@@ -98,6 +98,8 @@ def _elf_has_static_symbols(path: Path) -> bool:
 
 def load_manifest(  # noqa: PLR0912, PLR0915 - manifest trust-boundary checks stay explicit.
     path: Path,
+    *,
+    binary_id: str | None = None,
 ) -> list[dict[str, Any]]:
     manifest = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(manifest, Mapping) or manifest.get("schema_version") != 1:
@@ -110,6 +112,8 @@ def load_manifest(  # noqa: PLR0912, PLR0915 - manifest trust-boundary checks st
     for row in binaries:
         if not isinstance(row, Mapping):
             raise ValueError("each binary entry must be an object")
+        if binary_id is not None and row.get("id") != binary_id:
+            continue
         for field in (
             "id",
             "project",
@@ -183,6 +187,10 @@ def load_manifest(  # noqa: PLR0912, PLR0915 - manifest trust-boundary checks st
         )
         rows.append(normalized)
         seen.add(identifier)
+    if not rows:
+        if binary_id is not None:
+            raise ValueError(f"binary id is not present in the manifest: {binary_id}")
+        raise ValueError("manifest must contain a non-empty binaries list")
     return rows
 
 
@@ -442,6 +450,7 @@ def main() -> None:
     parser.add_argument("manifest", type=Path, help="JSON manifest with pinned source and binary hashes")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--passes", default=",".join(DEFAULT_PASSES))
+    parser.add_argument("--binary-id", help="measure only one binary from the manifest")
     parser.add_argument("--timeout-seconds", type=float, default=1800)
     parser.add_argument("--baseline", type=Path, help="compare against a prior report for the identical corpus")
     parser.add_argument("--output", type=Path, required=True)
@@ -449,7 +458,11 @@ def main() -> None:
     if args.repeats < 1 or args.timeout_seconds <= 0:
         parser.error("repeats and timeout must be positive")
     try:
-        binaries = load_manifest(args.manifest)
+        binaries = (
+            load_manifest(args.manifest)
+            if args.binary_id is None
+            else load_manifest(args.manifest, binary_id=args.binary_id)
+        )
     except (OSError, ValueError, json.JSONDecodeError) as error:
         parser.error(str(error))
     pass_names = tuple(name.strip() for name in args.passes.split(",") if name.strip())
