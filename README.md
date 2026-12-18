@@ -1192,6 +1192,8 @@ padding the executable.
 Scale manifests can supply `runtime_args` for non-interactive binaries; values
 are passed directly to both original and transformed executions.
 Reports omit absolute repository and binary paths on both POSIX and Windows hosts.
+Register substitution bounds analysis to 256 eligible functions, evenly sampled
+across larger function lists, so large binaries are not skipped wholesale.
 The differential campaign reports pass applicability separately from semantic
 failures; bounded profiles are also checked by dedicated fixtures.
 Its Linux x86-64 performance corpus builds one native CFF dispatcher fixture

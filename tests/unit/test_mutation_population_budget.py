@@ -1,5 +1,6 @@
 """Regression coverage for bounded analysis of large function populations."""
 
+from itertools import pairwise
 from typing import Any
 
 from r2morph.core.constants import MAX_FUNCTION_ANALYSIS_COUNT
@@ -9,6 +10,10 @@ from r2morph.mutations.instruction_substitution import InstructionSubstitutionPa
 from r2morph.mutations.pattern_substitution import PatternSubstitutionPass
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from tests.utils.assertions import expect
+
+_FUNCTION_BASE_ADDRESS = 0x400000
+_FUNCTION_STRIDE = 16
+_MAX_SAMPLE_GAP = 3
 
 
 class _LargeFunctionPopulationBinary:
@@ -34,6 +39,12 @@ class _LargeFunctionPopulationBinary:
     def get_functions(self) -> list[dict[str, Any]]:
         return [{"addr": 0x400000 + index * 16, "size": 16} for index in range(MAX_FUNCTION_ANALYSIS_COUNT + 1)]
 
+    def get_function_disasm(self, address: int) -> list[dict[str, Any]]:
+        return [
+            {"addr": address, "size": 3, "disasm": "mov r10, r9"},
+            {"addr": address + 3, "size": 4, "disasm": "add r10, 1"},
+        ]
+
 
 def test_pattern_substitution_rejects_large_function_population() -> None:
     result = PatternSubstitutionPass({"probability": 1.0}).apply(_LargeFunctionPopulationBinary())
@@ -47,10 +58,31 @@ def test_instruction_substitution_rejects_large_function_population() -> None:
     expect(result["mutations_applied"] == 0 and result["functions_processed"] == 0)
 
 
-def test_register_substitution_rejects_large_function_population() -> None:
-    result = RegisterSubstitutionPass({"probability": 1.0}).apply(_LargeFunctionPopulationBinary())
+def test_register_substitution_samples_large_function_population() -> None:
+    class _LargeBinary(_LargeFunctionPopulationBinary):
+        def __init__(self) -> None:
+            self.disassembled: list[int] = []
 
-    expect(result["mutations_applied"] == 0 and result["analysis_budget"] == MAX_FUNCTION_ANALYSIS_COUNT)
+        def get_functions(self) -> list[dict[str, Any]]:
+            return [
+                {"addr": _FUNCTION_BASE_ADDRESS + index * _FUNCTION_STRIDE, "size": 16}
+                for index in range(MAX_FUNCTION_ANALYSIS_COUNT * 2 + 10)
+            ]
+
+        def get_function_disasm(self, address: int) -> list[dict[str, Any]]:
+            self.disassembled.append(address)
+            return super().get_function_disasm(address)
+
+    binary = _LargeBinary()
+    result = RegisterSubstitutionPass({"probability": 0.0}).apply(binary)
+
+    expect(result["mutations_applied"] == 0)
+    expect(result["total_functions"] == MAX_FUNCTION_ANALYSIS_COUNT * 2 + 10)
+    expect(len(binary.disassembled) == MAX_FUNCTION_ANALYSIS_COUNT)
+    expect(binary.disassembled[0] == _FUNCTION_BASE_ADDRESS)
+    expect(binary.disassembled[-1] == _FUNCTION_BASE_ADDRESS + (MAX_FUNCTION_ANALYSIS_COUNT * 2 + 9) * _FUNCTION_STRIDE)
+    sampled_indexes = [(address - _FUNCTION_BASE_ADDRESS) // _FUNCTION_STRIDE for address in binary.disassembled]
+    expect(max(right - left for left, right in pairwise(sampled_indexes)) <= _MAX_SAMPLE_GAP)
 
 
 def test_code_virtualization_rejects_large_function_population() -> None:

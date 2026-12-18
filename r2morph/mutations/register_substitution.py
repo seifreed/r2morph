@@ -10,7 +10,7 @@ import logging
 import re
 from typing import Any
 
-from r2morph.core.constants import ARCH_BITS_64, MAX_FUNCTION_ANALYSIS_COUNT
+from r2morph.core.constants import ARCH_BITS_64, MAX_FUNCTION_ANALYSIS_COUNT, MINIMUM_FUNCTION_SIZE
 from r2morph.mutations.base import MutationPass, MutationRollbackError
 from r2morph.mutations.register_substitution_helpers import (
     _has_unbased_memory_operand,
@@ -140,7 +140,29 @@ class RegisterSubstitutionPass(MutationPass):
     ) -> list[tuple[dict[str, Any], list[dict[str, Any]], list[tuple[str, str]]]]:
         if binary.get_arch_info().get("format") in {"PE", "PE32", "PE32+"}:
             functions = self._file_backed_pe_functions(binary, functions)
-        return select_candidates(binary, functions, arch, self.probability, self.max_substitutions)
+        sampled_functions = self._sample_functions(functions)
+        logger.info(
+            "Register substitution: analyzing %d of %d eligible functions",
+            len(sampled_functions),
+            len(functions),
+        )
+        return select_candidates(binary, sampled_functions, arch, self.probability, self.max_substitutions)
+
+    @staticmethod
+    def _sample_functions(functions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        eligible = [func for func in functions if func.get("size", 0) >= MINIMUM_FUNCTION_SIZE]
+        if len(eligible) <= MAX_FUNCTION_ANALYSIS_COUNT:
+            return eligible
+
+        spacing = (len(eligible) - 1) / (MAX_FUNCTION_ANALYSIS_COUNT - 1)
+        sampled = [eligible[int(index * spacing)] for index in range(MAX_FUNCTION_ANALYSIS_COUNT)]
+        logger.warning(
+            "Register substitution analysis limited to %d of %d eligible functions (%d total)",
+            len(sampled),
+            len(eligible),
+            len(functions),
+        )
+        return sampled
 
     @staticmethod
     def _file_backed_pe_functions(binary: Any, functions: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -326,22 +348,9 @@ class RegisterSubstitutionPass(MutationPass):
             }
 
         functions = binary.get_functions()
-        if len(functions) > MAX_FUNCTION_ANALYSIS_COUNT:
-            reason = "function population exceeds the register substitution analysis budget"
-            logger.warning("Skipping register substitution: %s (%d functions)", reason, len(functions))
-            return {
-                "mutations_applied": 0,
-                "functions_mutated": 0,
-                "registers_substituted": 0,
-                "total_functions": len(functions),
-                "analysis_budget": MAX_FUNCTION_ANALYSIS_COUNT,
-                "reason": reason,
-            }
         mutations_applied = 0
         functions_mutated = 0
         total_registers_substituted = 0
-
-        logger.info(f"Register substitution: processing {len(functions)} functions")
 
         for func, instructions, selected in self._select_candidates(binary, functions, arch_key):
             func_mutations = 0
