@@ -1202,6 +1202,8 @@ are passed directly to both original and transformed executions.
 Reports omit absolute repository and binary paths on both POSIX and Windows hosts.
 Register substitution bounds analysis to 256 eligible functions, evenly sampled
 across larger function lists, so large binaries are not skipped wholesale.
+It skips RIP-relative memory operands because reassembling them from the
+function start could change their effective address.
 ELF x86-64 CFF samples up to eight candidates per requested transformation,
 with a hard cap of 256 attempts, to find eligible functions without scanning
 the full candidate list during CFG rewriting.

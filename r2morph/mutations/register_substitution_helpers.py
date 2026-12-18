@@ -376,10 +376,11 @@ def _register_bases(instructions: list[dict[str, Any]]) -> set[str]:
 
 
 def _has_unbased_memory_operand(disasm: str) -> bool:
-    """Reject memory operands whose PC-relative base may be hidden by the disassembler."""
+    """Reject memory operands whose effective address cannot be reassembled safely."""
     operands = re.findall(r"\[([^]]*)\]", disasm)
     return any(
-        not _register_tokens(operand) and not _SYMBOLIC_STACK_OPERAND_RE.fullmatch(f"[{operand}]")
+        re.search(r"\brip\b", operand)
+        or (not _register_tokens(operand) and not _SYMBOLIC_STACK_OPERAND_RE.fullmatch(f"[{operand}]"))
         for operand in operands
     )
 

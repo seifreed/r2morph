@@ -338,6 +338,17 @@ def test_register_substitution_replaces_whole_tokens_without_touching_numbered_a
     expect(replacement == "add x2, x10, x2")
 
 
+def test_register_substitution_skips_rip_relative_memory_operands() -> None:
+    pass_obj = RegisterSubstitutionPass()
+
+    expect(pass_obj._substituted_disasm({"disasm": "lea rax, [rip + 0x100]"}, "rax", "r11") is None)
+    expect(pass_obj._substituted_disasm({"disasm": "mov rax, qword [rip + 0x100]"}, "rax", "r11") is None)
+    expect(
+        pass_obj._substituted_disasm({"disasm": "mov rax, qword [rbx + 0x100]"}, "rax", "r11")
+        == "mov r11, qword [rbx + 0x100]"
+    )
+
+
 def test_call_live_registers_empty_when_no_call_present() -> None:
     expect(abi_live_registers([{"disasm": "mov x0, x1"}, {"disasm": "ret"}]) == set())
 
