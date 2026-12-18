@@ -104,8 +104,9 @@ at the declared size class without padding its file.
 The Godot editor build remains optimized with `dev_build=no` and sets
 `debug_symbols=yes`; its symbol-preserving copy then removes DWARF sections
 while retaining `.symtab`, keeping the corpus focused on static symbols. The
-FFmpeg build enables OpenJPEG and WebP and links them statically to expand the
-stripped large C profile without padding the executable.
+FFmpeg build enables OpenJPEG, WebP, and libass and links them statically to
+increase compiled codec content in the stripped large C profile without
+padding the executable.
 
 Dispatch [Large Binary Scale Benchmark](../.github/workflows/scale-benchmark.yml)
 from `main` and leave `manifest_path` empty to build the pinned corpus once on
@@ -127,6 +128,7 @@ not establish 1.0 scale readiness until a complete run passes and its report is
 published in the readiness evidence ledger.
 
 The large FFmpeg build statically links GPL-enabled x264, x265, VPX, and AOM
-codec libraries plus BSD-licensed OpenJPEG and WebP. The builder removes x265's `-lgcc_s` entry in a temporary
+codec libraries plus BSD-licensed OpenJPEG and WebP and ISC-licensed libass. The
+builder removes x265's `-lgcc_s` entry in a temporary
 pkg-config overlay because Ubuntu 24.04 does not ship a static `libgcc_s`.
 It omits dav1d because Ubuntu's development package provides no static archive.
