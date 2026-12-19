@@ -410,21 +410,28 @@ def _macho_x86_64_register_substitution_plan(
         if not prepared:
             continue
         if require_partial_write:
-            instruction, _replacement, new_bytes, _original, _substitute = prepared[0]
-            original_bytes = binary.read_bytes(int(instruction["addr"]), len(new_bytes))
-            differing_offsets = [
-                offset for offset, (old, new) in enumerate(zip(original_bytes, new_bytes, strict=True)) if old != new
-            ]
-            candidate_summaries.append(
-                f"{original_register}->{substitute_register}:{instruction.get('disasm')}:"
-                f"size={len(new_bytes)},diffs={differing_offsets}"
-            )
-            if (
-                len(new_bytes) < _MIN_REGISTER_SUBSTITUTION_BYTES_FOR_PARTIAL_WRITE
-                or not differing_offsets
-                or differing_offsets[0] >= len(new_bytes) - 1
-            ):
+            partial_write_index = None
+            for index, (instruction, _replacement, new_bytes, _original, _substitute) in enumerate(prepared):
+                original_bytes = binary.read_bytes(int(instruction["addr"]), len(new_bytes))
+                differing_offsets = [
+                    offset
+                    for offset, (old, new) in enumerate(zip(original_bytes, new_bytes, strict=True))
+                    if old != new
+                ]
+                candidate_summaries.append(
+                    f"{original_register}->{substitute_register}:{instruction.get('disasm')}:"
+                    f"size={len(new_bytes)},diffs={differing_offsets}"
+                )
+                if (
+                    len(new_bytes) >= _MIN_REGISTER_SUBSTITUTION_BYTES_FOR_PARTIAL_WRITE
+                    and differing_offsets
+                    and differing_offsets[0] < len(new_bytes) - 1
+                ):
+                    partial_write_index = index
+                    break
+            if partial_write_index is None:
                 continue
+            prepared.insert(0, prepared.pop(partial_write_index))
         return function, instructions, (original_register, substitute_register), prepared
     raise AssertionError(
         "Mach-O x86-64 transform fixture has no suitable register substitution candidate: " f"{candidate_summaries!r}"
