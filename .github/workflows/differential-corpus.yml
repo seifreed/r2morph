@@ -2399,6 +2399,65 @@ jobs:
             --workers 4 \
             --report-only
 
+      - name: Preserve binaries from differential failures
+        if: always() && !cancelled()
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import shutil
+          from pathlib import Path
+
+          root = Path("public-corpus")
+          output = root / "results" / "failure-binaries"
+          report_path = root / "results" / "matrix.json"
+          if report_path.exists():
+              report = json.loads(report_path.read_text(encoding="utf-8"))
+              samples = {record["id"] for record in report["failed_records"]}
+              records = {record["id"]: record for record in report["records"]}
+          else:
+              samples = set()
+              records = {}
+
+          evidence = []
+          for sample_id in sorted(samples):
+              if Path(sample_id).name != sample_id:
+                  raise SystemExit(f"invalid failed sample id: {sample_id!r}")
+              source = root / "build-selected" / sample_id
+              for pass_name, pass_result in sorted(records[sample_id]["passes"].items()):
+                  if pass_result.get("status") == "passed":
+                      continue
+                  if Path(pass_name).name != pass_name:
+                      raise SystemExit(f"invalid pass name: {pass_name!r}")
+                  transformed = root / "results" / "transformed" / pass_name / sample_id
+                  output.mkdir(parents=True, exist_ok=True)
+                  copies = []
+                  for label, path in (("original", source), ("transformed", transformed)):
+                      if not path.is_file():
+                          if label == "transformed":
+                              continue
+                          raise SystemExit(f"missing {label} failure binary: {path}")
+                      destination = output / f"{sample_id}-{pass_name}-{label}"
+                      shutil.copy2(path, destination)
+                      digest = hashlib.sha256(destination.read_bytes()).hexdigest()
+                      copies.append({"file": destination.name, "sha256": digest, "size": destination.stat().st_size})
+                  evidence.append(
+                      {
+                          "sample_id": sample_id,
+                          "pass": pass_name,
+                          "transformation_status": pass_result["transformation"]["status"],
+                          "binaries": copies,
+                      }
+                  )
+
+          output.mkdir(parents=True, exist_ok=True)
+          (output / "manifest.json").write_text(
+              json.dumps({"failures": evidence}, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          print(f"preserved differential failure binaries: {len(evidence)}")
+          PY
+
       - name: Validate public differential matrix
         run: |
           python - <<'PY'
@@ -2468,6 +2527,7 @@ jobs:
             public-corpus/build-selected/manifest.json
             public-corpus/results/matrix.json
             public-corpus/results/tools.json
+            public-corpus/results/failure-binaries/**
 
   aggregate-public-compatibility-corpus:
     name: Aggregate public compatibility corpus
