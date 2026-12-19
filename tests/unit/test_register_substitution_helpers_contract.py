@@ -139,6 +139,11 @@ def test_register_substitution_preserves_secondary_return_registers() -> None:
         {"disasm": "ret"},
     ]
     arm64_return = [{"disasm": "mov x1, x0"}, {"disasm": "ret"}]
+    arm64_temporary = [
+        {"disasm": "adds w1, w0, 2"},
+        {"disasm": "csel w0, w1, w0, cs"},
+        {"disasm": "ret"},
+    ]
     arm32_return = [{"disasm": "mov r1, 0x20d"}, {"disasm": "bx lr"}]
 
     expect("edx" not in {original for original, _ in find_substitution_candidates(x64_return, "x64")})
@@ -146,6 +151,8 @@ def test_register_substitution_preserves_secondary_return_registers() -> None:
     expect("edx" in abi_live_registers(x64_call_result))
     expect("x1" not in {original for original, _ in find_substitution_candidates(arm64_return, "arm64")})
     expect("x1" not in {substitute for _, substitute in find_substitution_candidates(arm64_return, "arm64")})
+    expect("x1" not in return_value_pins(arm64_temporary))
+    expect("w1" in {original for original, _ in find_substitution_candidates(arm64_temporary, "arm64")})
     expect("r1" not in {original for original, _ in find_substitution_candidates(arm32_return, "arm")})
     expect("r1" not in {substitute for _, substitute in find_substitution_candidates(arm32_return, "arm")})
 

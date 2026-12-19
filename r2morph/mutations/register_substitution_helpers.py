@@ -697,8 +697,38 @@ def return_value_pins(instructions: list[dict[str, Any]]) -> set[str]:
     if not has_return and not has_arm32_return and not has_tail_exit:
         return set()
     pinned: set[str] = set()
-    used_bases = _register_bases(instructions)
-    for base in _RETURN_REGISTERS | (_SECONDARY_RETURN_REGISTERS & used_bases):
+    secondary_results: set[str] = set()
+    exit_indices = [
+        index
+        for index, disasm in enumerate(disasms)
+        if disasm.split()[:1] in (["ret"], ["retn"])
+        or disasm.startswith(("bx lr", "mov pc, lr"))
+        or (disasm.startswith("pop ") and " pc" in disasm)
+    ]
+    if has_tail_exit and disasms:
+        exit_indices.append(len(disasms) - 1)
+    for exit_index in exit_indices:
+        resolved: set[str] = set()
+        for instruction in reversed(instructions[:exit_index]):
+            disasm = str(instruction.get("disasm", "")).lower()
+            destination = _destination_register(disasm)
+            destination_base = _CANONICAL_REGISTER.get(destination) if destination else None
+            sources = {
+                _CANONICAL_REGISTER[register]
+                for register in _source_registers(disasm)
+                if register in _CANONICAL_REGISTER
+            }
+            # A final write is an ABI result; a later read means the register
+            # was only an internal temporary before the exit.
+            for base in _SECONDARY_RETURN_REGISTERS - resolved:
+                if base == destination_base:
+                    secondary_results.add(base)
+                    resolved.add(base)
+                elif base in sources:
+                    resolved.add(base)
+            if resolved == _SECONDARY_RETURN_REGISTERS:
+                break
+    for base in _RETURN_REGISTERS | secondary_results:
         pinned |= _REGISTER_FAMILY.get(base, {base})
     if has_arm32_return or has_tail_exit:
         pinned.add("r0")

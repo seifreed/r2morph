@@ -33,7 +33,7 @@ _INPUT_REGISTERS = (
     (0x12345678, 0x7FFFFFFF),
 )
 _FIXTURE_CASES = (
-    (_FIXTURE, _FIXTURE_SHA256, "mov w3, w3", "mov w12, w12"),
+    (_FIXTURE, _FIXTURE_SHA256, "mov w3, w3", "mov w11, w11"),
     (_ALTERNATE_FIXTURE, _ALTERNATE_FIXTURE_SHA256, "mov w5, w5", "mov w10, w10"),
 )
 
@@ -177,7 +177,7 @@ def test_pe_arm64_register_substitution_mutates_code_and_preserves_image_structu
         and reopened_architecture["machine"] == "ARM64",
         "caller-saved register rewritten": mutation is not None
         and mutation.original_disasm == "mov w3, w3"
-        and mutation.mutated_disasm == "mov w12, w12",
+        and mutation.mutated_disasm == "mov w11, w11",
         "rewritten bytes persisted": mutation is not None and persisted_mutation.hex() == mutation.mutated_bytes,
         "ABI-visible state preserved for 48 register/flag states": before_states == after_states,
     }
