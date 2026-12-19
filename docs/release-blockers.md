@@ -53,6 +53,18 @@ native Linux execution. Wheel SHA-256:
 archive SHA-256:
 `964a24c19c178e340d52a80966e62a203dbb0c7abe3f0cc687b1ab8ac723da8f`.
 
+The contract and installed-package example were repeated from exact-main source
+SHA `54ae79df4245e55d557dee2e0bf66dc68159df62` on macOS ARM64 with Python
+3.15.3. All 11 supplied runtime contract tests passed against an isolated
+`0.4.0b1` wheel (test file SHA-256
+`44255298399739828dca890df9f495bb8dc277995ce788b404744577b39db0bc`). The
+installed `examples/basic_usage.py` ran on `fixtures/dataset/elf_x86_64`,
+applied one mutation across three passes, passed structural validation, and
+saved both the output binary and report. Wheel SHA-256:
+`6b531c8a62874b402729f35906758faf918973c391c6779bd2ab700c55fe768c`. This is
+macOS ARM64/Python 3.15.3 package evidence for that fixture; it does not replace
+the pending exact-main CI, cross-platform parity, or scale evidence.
+
 `SelfModifyingCode × ELF64 AArch64` accepts the pinned static `ET_EXEC` fixture
 with a page-local straight-line leaf body. Exact-main Linux ARM64 run
 [`49094627048`](https://github.com/seifreed/r2morph/actions/runs/49094627048)
