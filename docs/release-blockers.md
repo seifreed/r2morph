@@ -85,12 +85,14 @@ changes and structural validation passed; validation of the saved output then
 passed three runtime checks (exit code, stdout, stderr). This confirms command
 syntax and package execution only, not that a mutation applied successfully.
 
-The supplied runtime contract tests also passed 11/11 in a Linux x86-64
-container with Python 3.15.3, using the current source tree from read-only
-mounts and isolated temporary executables. This independently covers the
-validator's byte comparison, file observations, working-directory isolation,
-permission preservation, and engine runtime policy on Linux. It is not a wheel
-test and does not execute a transformed native ELF fixture.
+The supplied runtime contract tests also passed 11/11 against a locally built
+and installed wheel from source SHA `b96a82724faae4e2a1125a5bd2066b66b4837951`
+in a Linux x86-64 container with Python 3.15.3; the import resolved from
+`site-packages`. The tests use isolated temporary executables and in-memory
+engine doubles. They cover byte comparison, file observations, working
+directory isolation, permission preservation, and engine runtime policy, but
+do not execute a transformed native ELF fixture. Contract-test SHA-256:
+`44255298399739828dca890df9f495bb8dc277995ce788b404744577b39db0bc`.
 
 Exact-main workflow run
 [`50511221468`](https://github.com/seifreed/r2morph/actions/runs/50511221468)
