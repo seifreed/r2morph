@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "source_commit": "6800fda633d383dac41e81e7ddac54297d4cf242",
+  "validation_date_utc": "2026-12-18",
+  "host": {
+    "operating_system": "Darwin",
+    "machine_architecture": "arm64",
+    "python_version": "3.15.3"
+  },
+  "package_version": "0.4.0-beta.1",
+  "build": {
+    "command": "python -m build",
+    "wheel": "passed",
+    "sdist": "passed"
+  },
+  "artifacts": {
+    "wheel": {
+      "filename": "r2morph-0.4.0b1-py3-none-any.whl",
+      "size_bytes": 1382851,
+      "sha256": "be425e451e7d9e951173223840de310841c00384d84f713ea8161acfc5b9887a"
+    },
+    "sdist": {
+      "filename": "r2morph-0.4.0b1.tar.gz",
+      "size_bytes": 1187536,
+      "sha256": "ac7038b00e6574621dd063e7faa056d2dc5d4d1f41d0fe2ae62e635461e50926"
+    }
+  },
+  "installed_wheel_smoke": {
+    "install": "passed",
+    "module_import": "passed",
+    "imported_from_installed_wheel": true,
+    "cli_version": "0.4.0-beta.1",
+    "tests": {
+      "command": "python -W error -m pytest -q tests/unit/test_circular_imports.py tests/unit/test_cli_basic_commands.py::test_cli_version_function tests/unit/test_public_surface_contract.py --no-cov --tb=short",
+      "passed": 318,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "limitations": [
+    "This is a local macOS arm64 Python 3.15.3 smoke, not the full test suite or cross-platform matrix.",
+    "Twine validation, pip-audit, SBOM generation, Linux release workflow, and provenance attestation were not run for this build.",
+    "The wheel and sdist are not committed; their hashes identify the temporary build artifacts."
+  ]
+}
