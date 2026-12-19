@@ -355,7 +355,25 @@ def test_register_substitution_preserves_pie_live_in_arguments(tmp_path: Path) -
     if clang is None or lld is None:
         pytest.skip("clang and ld.lld are required to build the ELF PIE fixture")
     fixture = tmp_path / "register_substitution_pie"
-    source = _DATASET / "elf_vm_vex128_x86_64.S"
+    source = tmp_path / "register_substitution_pie.S"
+    source.write_text(
+        ".intel_syntax noprefix\n"
+        ".global _start\n"
+        ".text\n"
+        "_start:\n"
+        "    mov edi, 20\n"
+        "    mov esi, 22\n"
+        "    call compute\n"
+        "    mov edi, eax\n"
+        "    mov eax, 60\n"
+        "    syscall\n"
+        "compute:\n"
+        "    mov r11d, edi\n"
+        "    add r11d, esi\n"
+        "    mov eax, r11d\n"
+        "    ret\n",
+        encoding="utf-8",
+    )
     compile_result = run_process(
         [
             clang,

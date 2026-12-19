@@ -540,7 +540,7 @@ def _caller_live_registers(instructions: list[dict[str, Any]], call_address: int
     for instruction in suffix:
         disasm = str(instruction.get("disasm", "")).lower()
         transfer = _abi_transfer(disasm)
-        if transfer is not None and disasm.split(None, 1)[0] in {"call", "jmp", "bl", "blr", "blx", "b"}:
+        if transfer is not None:
             tracked |= {
                 canonical for register in transfer[0] if (canonical := _CANONICAL_REGISTER.get(register)) is not None
             }
@@ -550,7 +550,7 @@ def _caller_live_registers(instructions: list[dict[str, Any]], call_address: int
         disasm = str(instruction.get("disasm", "")).lower()
         source_registers = _source_registers(disasm)
         transfer = _abi_transfer(disasm)
-        if transfer is not None and disasm.split(None, 1)[0] in {"call", "bl", "blr", "blx"}:
+        if transfer is not None:
             source_registers |= set(transfer[0])
         source_registers |= set(_implicit_register_bases(disasm))
         live.update(

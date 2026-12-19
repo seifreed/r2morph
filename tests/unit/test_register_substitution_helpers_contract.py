@@ -336,6 +336,24 @@ def test_caller_live_registers_drops_register_redefined_before_syscall() -> None
     expect("rdx" not in caller_live_registers(Binary(), _CALLEE_ADDRESS))
 
 
+def test_caller_live_registers_pins_syscall_arguments_after_callee_call() -> None:
+    class Binary:
+        def get_xrefs_to(self, address: int):
+            expect(address == _CALLEE_ADDRESS)
+            return [{"from": _CALLER_CALL_SITE, "fcn_addr": _CALLER_ADDRESS, "type": "CALL"}]
+
+        def get_function_disasm(self, address: int):
+            expect(address == _CALLER_ADDRESS)
+            return [
+                {"addr": _CALLER_CALL_SITE, "disasm": "call 0x3000"},
+                {"addr": _CALLER_CALL_SITE + 5, "disasm": "syscall"},
+            ]
+
+    live = caller_live_registers(Binary(), _CALLEE_ADDRESS)
+
+    expect({"rax", "rdi", "rsi", "rdx", "r10", "r8", "r9"}.issubset(live))
+
+
 def test_caller_live_registers_drops_arm64_register_redefined_after_call() -> None:
     class Binary:
         def get_xrefs_to(self, address: int):

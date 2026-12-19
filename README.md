@@ -105,7 +105,7 @@ Passes in this profile: `nop`, `substitute`, `register`, `instruction-expansion`
 |------|----------|-------------|
 | **NOP Insertion** | `-m nop` | Inserts benign NOP equivalents at safe locations |
 | **Instruction Substitution** | `-m substitute` | Replaces instructions with semantically equivalent alternatives |
-| **Register Substitution** | `-m register` | Substitutes unused caller-saved registers, protects ABI return values, supports extended x86-64 `movd` operands, and leaves ARM64 values live across calls unchanged |
+| **Register Substitution** | `-m register` | Substitutes unused caller-saved registers, preserves caller values live into later calls and syscalls, protects ABI return values, supports extended x86-64 `movd` operands, and leaves ARM64 values live across calls unchanged |
 | **Instruction Expansion** | `-m expand` | Rewrites instructions to equivalent sequences that fit the available space |
 | **Block Reordering** | `-m block` | Reorders basic blocks with jump patching |
 

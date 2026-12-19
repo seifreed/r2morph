@@ -34,7 +34,7 @@ _INPUT_REGISTERS = (
 )
 _FIXTURE_CASES = (
     (_FIXTURE, _FIXTURE_SHA256, "mov w3, w3", "mov w11, w11"),
-    (_ALTERNATE_FIXTURE, _ALTERNATE_FIXTURE_SHA256, "mov w5, w5", "mov w10, w10"),
+    (_ALTERNATE_FIXTURE, _ALTERNATE_FIXTURE_SHA256, "mov w5, w5", "mov w11, w11"),
 )
 
 
