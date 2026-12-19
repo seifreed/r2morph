@@ -62,6 +62,7 @@ def _build_arm64_elf(
     complex_fixture: bool = False,
     operation_fixture: bool = False,
     unsafe_fixture: bool = False,
+    register_fixture: bool = False,
 ) -> Path:
     if platform.system() == "Linux" and platform.machine().lower() in {"x86_64", "amd64"}:
         compiler = shutil.which("aarch64-linux-gnu-gcc")
@@ -80,10 +81,10 @@ def _build_arm64_elf(
         "    svc #0\n"
         ".type compute,%function\n"
         "compute:\n"
-        "    mov w9, #0x40\n"
-        "    mov w9, w9\n"
-        "    sub w9, w9, #22\n"
-        "    mov w0, w9\n"
+        "    mov w1, #0x40\n"
+        "    mov w1, w1\n"
+        "    sub w1, w1, #22\n"
+        "    mov w0, w1\n"
         "    ret\n"
         ".size _start, .-_start\n"
     )
@@ -156,6 +157,8 @@ def _build_arm64_elf(
         if unsafe_fixture
         else operation_source if operation_fixture else complex_source if complex_fixture else basic_source
     )
+    if register_fixture:
+        fixture_source = fixture_source.replace("w1", "w9")
     source.write_text(fixture_source, encoding="ascii")
     binary_path = tmp_path / "arm64_elf"
     command = [
@@ -592,7 +595,7 @@ def test_elf_arm64_nop_insertion_restores_partial_instruction_write(
 ) -> None:
     _require_arm64_execution()
 
-    binary_path = _build_arm64_elf(tmp_path)
+    binary_path = _build_arm64_elf(tmp_path, register_fixture=True)
     original = binary_path.read_bytes()
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
