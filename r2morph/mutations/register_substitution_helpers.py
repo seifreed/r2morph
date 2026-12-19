@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+from contextlib import suppress
 from typing import Any
 
 import r2morph.core.randomness as random
@@ -469,6 +470,61 @@ def _abi_transfer(disasm: str) -> tuple[frozenset[str], frozenset[str]] | None:
     return _transfer_abi(disasm) or _tail_transfer_abi(disasm)
 
 
+def _linux_exit_syscall_argument(
+    instructions: list[dict[str, Any]], index: int, binary_format: str | None
+) -> str | None:
+    """Return the sole argument register for a statically identified Linux exit syscall."""
+    if (binary_format or "").casefold() != "elf":
+        return None
+    disasm = str(instructions[index].get("disasm", "")).lower()
+    parts = disasm.split()
+    mnemonic = parts[0] if parts else ""
+    if mnemonic == "syscall":
+        exit_numbers, argument = {60, 231}, "rdi"
+    elif mnemonic == "int" and len(parts) > 1 and parts[1].rstrip(",") in {"0x80", "80h"}:
+        exit_numbers, argument = {1, 252}, "rbx"
+    else:
+        return None
+
+    number = None
+    for instruction in reversed(instructions[:index]):
+        previous = str(instruction.get("disasm", "")).lower()
+        destination = _destination_register(previous)
+        if destination is not None and _CANONICAL_REGISTER.get(destination) == "rax":
+            previous_parts = previous.split(None, 1)
+            operands = previous_parts[1].split(",", 1) if len(previous_parts) == _MIN_INSTRUCTION_PART_COUNT else []
+            if previous_parts[0] in {"mov", "movabs"} and len(operands) == _MIN_INSTRUCTION_PART_COUNT:
+                with suppress(ValueError):
+                    number = int(operands[1].strip().lstrip("$"), 0)
+            break
+        transfer = _abi_transfer(previous)
+        if transfer is not None and "rax" in transfer[1]:
+            break
+    return argument if number in exit_numbers else None
+
+
+def _caller_transfer_inputs(
+    instructions: list[dict[str, Any]], index: int, binary_format: str | None
+) -> frozenset[str]:
+    disasm = str(instructions[index].get("disasm", "")).lower()
+    transfer = _abi_transfer(disasm)
+    if transfer is None:
+        return frozenset()
+    exit_argument = _linux_exit_syscall_argument(instructions, index, binary_format)
+    return frozenset({exit_argument}) if exit_argument is not None else transfer[0]
+
+
+def _binary_format(binary: Any) -> str | None:
+    get_arch_info = getattr(binary, "get_arch_info", None)
+    if not callable(get_arch_info):
+        return None
+    try:
+        info = get_arch_info()
+    except (ValueError, OSError, BrokenPipeError, RuntimeError):
+        return None
+    return info.get("format") if isinstance(info, dict) and isinstance(info.get("format"), str) else None
+
+
 def _destination_register(disasm: str) -> str | None:
     """The register written by an instruction (first operand), or None."""
     parts = disasm.split(None, 1)
@@ -521,7 +577,9 @@ def _instruction_address(instruction: dict[str, Any]) -> int | None:
     return None
 
 
-def _caller_live_registers(instructions: list[dict[str, Any]], call_address: int) -> set[str]:
+def _caller_live_registers(
+    instructions: list[dict[str, Any]], call_address: int, binary_format: str | None
+) -> set[str]:
     """Return register families read after a call before a local redefinition.
 
     Optimizing compilers may keep a value in a caller-saved register across a
@@ -537,21 +595,18 @@ def _caller_live_registers(instructions: list[dict[str, Any]], call_address: int
 
     suffix = instructions[call_index + 1 :]
     tracked = _register_bases(suffix)
-    for instruction in suffix:
-        disasm = str(instruction.get("disasm", "")).lower()
-        transfer = _abi_transfer(disasm)
-        if transfer is not None:
-            tracked |= {
-                canonical for register in transfer[0] if (canonical := _CANONICAL_REGISTER.get(register)) is not None
-            }
+    for index in range(len(suffix)):
+        tracked |= {
+            canonical
+            for register in _caller_transfer_inputs(suffix, index, binary_format)
+            if (canonical := _CANONICAL_REGISTER.get(register)) is not None
+        }
 
     live: set[str] = set()
-    for instruction in suffix:
+    for index, instruction in enumerate(suffix):
         disasm = str(instruction.get("disasm", "")).lower()
         source_registers = _source_registers(disasm)
-        transfer = _abi_transfer(disasm)
-        if transfer is not None:
-            source_registers |= set(transfer[0])
+        source_registers |= set(_caller_transfer_inputs(suffix, index, binary_format))
         source_registers |= set(_implicit_register_bases(disasm))
         live.update(
             canonical
@@ -597,6 +652,8 @@ def caller_live_registers(binary: Any, function_address: int) -> set[str]:
     if not callable(get_xrefs_to) or not callable(get_function_disasm):
         return set()
 
+    binary_format = _binary_format(binary)
+
     live: set[str] = set()
     try:
         xrefs = get_xrefs_to(function_address)
@@ -629,7 +686,7 @@ def caller_live_registers(binary: Any, function_address: int) -> set[str]:
             )
             mnemonic = str(call_instruction.get("disasm", "")).lower().split(None, 1)[0] if call_instruction else ""
             if mnemonic in {"call", "bl", "blr", "blx"}:
-                live |= _caller_live_registers(caller_instructions, call_address)
+                live |= _caller_live_registers(caller_instructions, call_address, binary_format)
     return live
 
 

@@ -60,6 +60,9 @@ class _Arm64CallBinary:
 
 
 class _CallerLivenessBinary:
+    def get_arch_info(self):
+        return {"format": "ELF"}
+
     def get_xrefs_to(self, address: int):
         expect(address == _CALLEE_ADDRESS)
         return [{"from": _CALLER_CALL_SITE, "fcn_addr": _CALLER_ADDRESS, "type": "CALL"}]
@@ -352,6 +355,33 @@ def test_caller_live_registers_pins_syscall_arguments_after_callee_call() -> Non
     live = caller_live_registers(Binary(), _CALLEE_ADDRESS)
 
     expect({"rax", "rdi", "rsi", "rdx", "r10", "r8", "r9"}.issubset(live))
+
+
+def test_caller_live_registers_uses_only_exit_syscall_argument() -> None:
+    class Binary:
+        def __init__(self, transfer: str, number: str) -> None:
+            self.instructions = [
+                {"addr": _CALLER_CALL_SITE, "disasm": "call 0x3000"},
+                {"addr": _CALLER_CALL_SITE + 5, "disasm": f"mov eax, {number}"},
+                {"addr": _CALLER_CALL_SITE + 10, "disasm": transfer},
+            ]
+
+        def get_arch_info(self):
+            return {"format": "ELF"}
+
+        def get_xrefs_to(self, address: int):
+            expect(address == _CALLEE_ADDRESS)
+            return [{"from": _CALLER_CALL_SITE, "fcn_addr": _CALLER_ADDRESS, "type": "CALL"}]
+
+        def get_function_disasm(self, address: int):
+            expect(address == _CALLER_ADDRESS)
+            return self.instructions
+
+    x64_exit = caller_live_registers(Binary("syscall", "60"), _CALLEE_ADDRESS)
+    x86_exit = caller_live_registers(Binary("int 0x80", "1"), _CALLEE_ADDRESS)
+
+    expect(x64_exit == {"rdi"})
+    expect(x86_exit == {"rbx"})
 
 
 def test_caller_live_registers_drops_arm64_register_redefined_after_call() -> None:
