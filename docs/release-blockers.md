@@ -26,6 +26,22 @@ The release workflow records SHA-256 values for the wheel, source archive, and
 SBOM in a manifest bound to the tag version and commit, then verifies that
 manifest before wheel tests, attestations, or publication.
 
+## Installed SDK runtime contract — 2026-12-19
+
+On macOS ARM64 with Python 3.15.3, the installed `0.4.0b1` wheel built from
+source SHA `299c96a3a93b0678eee85f8ec24ff847a2040c11` passed all 11 tests in
+the supplied `test_r2morph_runtime_contract.py` (SHA-256
+`44255298399739828dca890df9f495bb8dc277995ce788b404744577b39db0bc`). The
+basic usage example also exited successfully and reported three passes run,
+zero mutations, and structural validation passed. The example verifies package
+loading and result handling; this run does not establish a successful mutation
+for that fixture or native Linux execution. Wheel SHA-256:
+`71c637c111ef86c3e628ceafbb5eb82a4f8d83723abe8f50257049793db9760e`; source
+archive SHA-256:
+`9fcf0a5103a0ada3bdb087abb7fbfdb02e3f189094146f6752b7b2ebc9c20e94`.
+This package check does not close the open source-bound platform parity or
+scale representativeness criteria above.
+
 `SelfModifyingCode × ELF64 AArch64` accepts the pinned static `ET_EXEC` fixture
 with a page-local straight-line leaf body. Exact-main Linux ARM64 run
 [`49094627048`](https://github.com/seifreed/r2morph/actions/runs/49094627048)
