@@ -53,6 +53,9 @@ def test_register_substitution_helpers():
     # Absolute-looking memory operands may be RIP-relative in x86-64 encoding.
     expect(pass_obj._substituted_disasm({"disasm": "mov rax, qword [0x402010]"}, "rax", "r10") is None)
     expect(pass_obj._substituted_disasm({"disasm": "str w8, [var_8h]"}, "w8", "w1") == "str w1, [var_8h]")
+    # A global rename must not change both a memory address and its data operand.
+    for disasm in ("mov rax, qword [rax + 8]", "add qword [rax], rax"):
+        expect(pass_obj._substituted_disasm({"disasm": disasm}, "rax", "r10") is None)
 
 
 def test_register_substitution_pins_read_modify_write_live_in():

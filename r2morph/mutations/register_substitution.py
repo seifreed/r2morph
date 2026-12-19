@@ -183,12 +183,11 @@ class RegisterSubstitutionPass(MutationPass):
         ]
 
     @staticmethod
-    def _register_only_in_memory(disasm: str, register: str) -> bool:
-        if "[" not in disasm or "]" not in disasm:
-            return False
-        before_memory, remainder = disasm.split("[", maxsplit=1)
-        memory, after_memory = remainder.split("]", maxsplit=1)
-        return register in memory and register not in before_memory + after_memory
+    def _register_used_in_memory(disasm: str, register: str) -> bool:
+        return any(
+            re.search(rf"\b{re.escape(register)}\b", operand)
+            for operand in re.findall(r"\[([^]]*)\]", disasm)
+        )
 
     def _substituted_disasm(self, instruction: dict[str, Any], original: str, substitute: str) -> str | None:
         disasm = str(instruction.get("disasm", "")).lower()
@@ -203,7 +202,7 @@ class RegisterSubstitutionPass(MutationPass):
             return None
         if mnemonic == "lea" and not self._is_safe_lea_substitution(disasm, original, substitute):
             return None
-        if self._register_only_in_memory(disasm, original):
+        if self._register_used_in_memory(disasm, original):
             return None
         return re.sub(rf"\b{re.escape(original)}\b", substitute, disasm)
 

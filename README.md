@@ -74,6 +74,8 @@ implicitly by `xlat`, `cmpxchg`, and loop-control instructions.
 Its live-in analysis preserves inputs used by read-modify-write instructions
 (including `lock`-prefixed arithmetic) and unary multiply/divide forms, so
 register renaming preserves values supplied at function entry.
+It skips substitutions for registers used in memory operands, where renaming
+the address and data roles together could change the effective address.
 The support matrix records a validation level for each exact pass/format/
 architecture cell. Its 22 official Linux ELF x86-64 cells are
 `native-validated`; other cells are conservatively `fixture-validated`, with
