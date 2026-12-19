@@ -184,10 +184,7 @@ class RegisterSubstitutionPass(MutationPass):
 
     @staticmethod
     def _register_used_in_memory(disasm: str, register: str) -> bool:
-        return any(
-            re.search(rf"\b{re.escape(register)}\b", operand)
-            for operand in re.findall(r"\[([^]]*)\]", disasm)
-        )
+        return any(re.search(rf"\b{re.escape(register)}\b", operand) for operand in re.findall(r"\[([^]]*)\]", disasm))
 
     def _substituted_disasm(self, instruction: dict[str, Any], original: str, substitute: str) -> str | None:
         disasm = str(instruction.get("disasm", "")).lower()
