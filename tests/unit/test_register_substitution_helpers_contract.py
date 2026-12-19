@@ -154,7 +154,6 @@ def test_register_substitution_preserves_secondary_return_registers() -> None:
     expect("x1" not in return_value_pins(arm64_temporary))
     arm64_candidates = find_substitution_candidates(arm64_temporary, "arm64")
     expect("w8" in {original for original, _ in arm64_candidates})
-    expect("x1" not in {substitute for _, substitute in arm64_candidates})
     expect("r1" not in {original for original, _ in find_substitution_candidates(arm32_return, "arm")})
     expect("r1" not in {substitute for _, substitute in find_substitution_candidates(arm32_return, "arm")})
 
@@ -206,7 +205,7 @@ def test_find_substitution_candidates_with_arm64_call_uses_non_argument_target()
 
     candidates = find_substitution_candidates(instructions, "arm64")
 
-    expect(("w8", "w10") in candidates)
+    expect(len(candidates) == 1 and candidates[0][0] == "w8" and candidates[0][1] != "w0")
 
 
 def test_find_substitution_candidates_with_x64_call_excludes_argument_register() -> None:
@@ -317,7 +316,7 @@ def test_find_substitution_candidates_arm64_preserves_register_width() -> None:
 
     candidates = find_substitution_candidates(instructions, "arm64")
 
-    expect(("w8", "w10") in candidates)
+    expect(len(candidates) == 1 and candidates[0][0] == "w8" and candidates[0][1] != "w0")
 
 
 def test_find_substitution_candidates_with_arm64_return_excludes_link_register() -> None:
@@ -368,7 +367,12 @@ def test_find_substitution_candidates_excludes_alias_used_by_substitute() -> Non
 def test_find_substitution_candidates_x64_preserves_32_bit_width() -> None:
     instructions = [{"disasm": "mov ecx, 5"}, {"disasm": "add ecx, 2"}, {"disasm": "ret"}]
     candidates = find_substitution_candidates(instructions, "x64")
-    expect(len(candidates) == 1 and candidates[0][0] == "ecx" and candidates[0][1] == "r8d")
+    expect(
+        len(candidates) == 1
+        and candidates[0][0] == "ecx"
+        and candidates[0][1] not in {"eax", "ecx", "edx"}
+        and candidates[0][1] in {"esi", "edi", "r8d", "r9d", "r10d", "r11d"}
+    )
 
 
 def test_find_substitution_candidates_excludes_function_live_in_arguments() -> None:

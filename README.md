@@ -105,7 +105,7 @@ Passes in this profile: `nop`, `substitute`, `register`, `instruction-expansion`
 |------|----------|-------------|
 | **NOP Insertion** | `-m nop` | Inserts benign NOP equivalents at safe locations |
 | **Instruction Substitution** | `-m substitute` | Replaces instructions with semantically equivalent alternatives |
-| **Register Substitution** | `-m register` | Uses unused caller-saved registers while preserving ABI return values, including multi-register returns |
+| **Register Substitution** | `-m register` | Substitutes unused caller-saved registers and protects return registers used by the function, including secondary ABI results |
 | **Instruction Expansion** | `-m expand` | Rewrites instructions to equivalent sequences that fit the available space |
 | **Block Reordering** | `-m block` | Reorders basic blocks with jump patching |
 

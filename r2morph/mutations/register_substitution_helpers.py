@@ -833,12 +833,7 @@ def find_substitution_candidates(
     if arch == "x64":
         abi_regs |= _function_live_in_registers(instructions)
     abi_bases = {_CANONICAL_REGISTER.get(register, register) for register in abi_regs}
-    reserved_return_bases = (
-        {_CANONICAL_REGISTER.get(register, register) for register in _RETURN_REGISTERS | _SECONDARY_RETURN_REGISTERS}
-        if result_registers
-        else set()
-    )
-    target_bases = abi_bases | reserved_return_bases
+    target_bases = abi_bases
     caller_saved = set(register_classes.get("caller_saved", []))
     if arch == "x64":
         unused_bases = sorted(register for register in caller_saved if register not in used_bases | target_bases)
