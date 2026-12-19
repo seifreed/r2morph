@@ -313,6 +313,19 @@ def test_find_substitution_candidates_excludes_function_live_in_arguments() -> N
     expect(not sources.intersection({"rdi", "rsi", "rdx"}))
 
 
+def test_find_substitution_candidates_detects_live_in_on_branch_target() -> None:
+    instructions = [
+        {"addr": 0x1000, "type": "cjmp", "disasm": "je 0x1005", "jump": 0x1005, "fail": 0x1002},
+        {"addr": 0x1002, "disasm": "mov rdi, 0", "next_addr": 0x1005},
+        {"addr": 0x1005, "disasm": "add rax, rdi", "next_addr": 0x1008},
+        {"addr": 0x1008, "type": "ret", "disasm": "ret"},
+    ]
+
+    sources = {original for original, _ in find_substitution_candidates(instructions, "x64")}
+
+    expect("rdi" not in sources)
+
+
 def test_find_substitution_candidates_excludes_live_in_indirect_call_target() -> None:
     instructions = [{"disasm": "call r11"}, {"disasm": "ret"}]
     sources = {original for original, _ in find_substitution_candidates(instructions, "x64")}

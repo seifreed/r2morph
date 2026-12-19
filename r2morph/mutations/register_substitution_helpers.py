@@ -8,6 +8,7 @@ from typing import Any
 
 import r2morph.core.randomness as random
 from r2morph.core.constants import ARCH_BITS_32, ARCH_BITS_64, MINIMUM_FUNCTION_SIZE
+from r2morph.mutations.data_flow_mutation_helpers import analyze_function_liveness
 
 logger = logging.getLogger(__name__)
 
@@ -592,7 +593,18 @@ def caller_live_registers(binary: Any, function_address: int) -> set[str]:
 
 
 def _function_live_in_registers(instructions: list[dict[str, Any]]) -> set[str]:
-    """Registers read before a local definition supplies their value."""
+    """Registers live at function entry, including uses reached through branches."""
+    addressed = [instruction.get("addr") for instruction in instructions]
+    if instructions and all(isinstance(address, int) for address in addressed):
+        live_in = analyze_function_liveness(instructions, "x86_64")
+        entry_address = addressed[0]
+        entry_live = live_in.get(entry_address)
+        if entry_live is not None:
+            return {
+                canonical for register in entry_live if (canonical := _CANONICAL_REGISTER.get(register)) is not None
+            }
+
+    # Synthetic instruction lists without addresses cannot describe branch flow.
     defined: set[str] = set()
     live_in: set[str] = set()
     for instruction in instructions:
