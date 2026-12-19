@@ -788,8 +788,14 @@ def return_value_pins(instructions: list[dict[str, Any]]) -> set[str]:
     return pinned
 
 
-def _abi_return_targets(result_registers: set[str]) -> frozenset[str]:
-    return (_RETURN_REGISTERS | _SECONDARY_RETURN_REGISTERS) if result_registers else frozenset()
+def _abi_return_targets(result_registers: set[str], arch: str) -> frozenset[str]:
+    if not result_registers:
+        return frozenset()
+    # A32 has only four caller-saved GPRs; reserve r1 only for an observed pair return.
+    secondary = _SECONDARY_RETURN_REGISTERS
+    if arch == "arm":
+        secondary = frozenset(_CANONICAL_REGISTER.get(register, register) for register in result_registers) & secondary
+    return _RETURN_REGISTERS | secondary
 
 
 # Instructions whose register operands are implicit (not written in the disassembly),
@@ -922,7 +928,7 @@ def find_substitution_candidates(
     if arch == "x64":
         abi_regs |= _function_live_in_registers(instructions)
     abi_bases = {_CANONICAL_REGISTER.get(register, register) for register in abi_regs}
-    target_bases = abi_bases | _abi_return_targets(result_registers)
+    target_bases = abi_bases | _abi_return_targets(result_registers, arch)
     caller_saved = set(register_classes.get("caller_saved", []))
     if arch == "x64":
         unused_bases = sorted(register for register in caller_saved if register not in used_bases | target_bases)

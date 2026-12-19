@@ -1,5 +1,6 @@
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.register_substitution_helpers import (
+    _abi_return_targets,
     _linux_exit_syscall_inputs,
     abi_live_registers,
     caller_live_registers,
@@ -207,10 +208,26 @@ def test_find_substitution_candidates_with_tail_exit_pins_abi_result_register() 
 def test_find_substitution_candidates_with_arm32_return_pins_r0() -> None:
     instructions = [{"disasm": "mov r2, 42"}, {"disasm": "mov r0, r2"}, {"disasm": "bx lr"}]
     candidates = find_substitution_candidates(instructions, "arm")
+    pair_return = return_value_pins([{"disasm": "mov r1, 42"}, {"disasm": "bx lr"}])
 
     expect("r0" not in {original for original, _ in candidates})
     expect("r2" in {original for original, _ in candidates})
     expect("r0" in return_value_pins(instructions))
+    expect("r1" not in _abi_return_targets(return_value_pins(instructions), "arm"))
+    expect("r1" in _abi_return_targets(pair_return, "arm"))
+
+
+def test_arm32_single_register_return_leaves_r1_available_as_a_substitute() -> None:
+    instructions = [
+        {"disasm": "mov r2, 40"},
+        {"disasm": "mov r3, r2"},
+        {"disasm": "mov r4, r4"},
+        {"disasm": "mov r0, r2"},
+        {"disasm": "bx lr"},
+    ]
+    candidates = find_substitution_candidates(instructions, "arm")
+
+    expect(candidates and any(substitute == "r1" for _, substitute in candidates))
 
 
 def test_abi_live_registers_empty_when_no_transfer_present() -> None:
