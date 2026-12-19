@@ -565,6 +565,31 @@ def _caller_live_registers(instructions: list[dict[str, Any]], call_address: int
     return live
 
 
+def _arm64_registers_live_across_calls(instructions: list[dict[str, Any]]) -> set[str]:
+    caller_saved = {_CANONICAL_REGISTER[register] for register in get_register_class("arm64")["caller_saved"]}
+    live: set[str] = set()
+    for index, instruction in enumerate(instructions):
+        mnemonic = str(instruction.get("disasm", "")).lower().split()[:1]
+        if mnemonic not in (["bl"], ["blr"], ["blx"]):
+            continue
+
+        not_redefined = set(caller_saved)
+        for following in instructions[index + 1 :]:
+            disasm = str(following.get("disasm", "")).lower()
+            sources = _source_registers(disasm)
+            transfer = _abi_transfer(disasm)
+            if transfer is not None and disasm.split(None, 1)[0] in {"bl", "blr", "blx"}:
+                sources |= set(transfer[0])
+            live.update(
+                canonical for register in sources if (canonical := _CANONICAL_REGISTER.get(register)) in not_redefined
+            )
+
+            destination = _destination_register(disasm)
+            if destination is not None:
+                not_redefined.discard(_CANONICAL_REGISTER.get(destination, destination))
+    return live
+
+
 def caller_live_registers(binary: Any, function_address: int) -> set[str]:
     """Return register families live in callers across calls to a function."""
     get_xrefs_to = getattr(binary, "get_xrefs_to", None)
@@ -830,6 +855,7 @@ def find_substitution_candidates(
         # disassembly cannot prove that a caller-saved argument is dead across
         # every indirect or compiler-generated transfer.
         abi_regs |= _CALL_INPUT_REGISTERS_ARM
+        abi_regs |= _arm64_registers_live_across_calls(instructions)
     if arch == "x64":
         abi_regs |= _function_live_in_registers(instructions)
     abi_bases = {_CANONICAL_REGISTER.get(register, register) for register in abi_regs}
@@ -1020,13 +1046,6 @@ def select_candidates(
             instructions = binary.get_function_disasm(func_addr)
         except (ValueError, OSError, BrokenPipeError, RuntimeError) as e:
             logger.debug(f"Failed to get disasm for {func.get('name')}: {e}")
-            continue
-        if arch == "arm64" and any(
-            instruction.get("disasm", "").lower().split()[:1] in (["bl"], ["blr"], ["blx"])
-            for instruction in instructions
-        ):
-            # ARM64 call-preserving substitution needs interprocedural ABI
-            # liveness; skip the function until that proof is available.
             continue
         candidates = find_substitution_candidates(
             instructions,

@@ -47,6 +47,18 @@ class _WindowsPEBinary:
         ]
 
 
+class _Arm64CallBinary:
+    def __init__(self, instructions: list[dict[str, object]]) -> None:
+        self.instructions = instructions
+
+    def get_arch_info(self):
+        return {"format": "ELF"}
+
+    def get_function_disasm(self, addr: int):
+        expect(addr == _EXPECTED_ADDR_4096)
+        return self.instructions
+
+
 class _CallerLivenessBinary:
     def get_xrefs_to(self, address: int):
         expect(address == _CALLEE_ADDRESS)
@@ -195,7 +207,7 @@ def test_find_substitution_candidates_with_arm64_call_excludes_argument_register
     expect("x0" not in sources)
 
 
-def test_find_substitution_candidates_with_arm64_call_uses_non_argument_target() -> None:
+def test_find_substitution_candidates_pins_arm64_register_live_across_call() -> None:
     instructions = [
         {"disasm": "add w8, w0, 2"},
         {"disasm": "bl sym.transform"},
@@ -205,7 +217,40 @@ def test_find_substitution_candidates_with_arm64_call_uses_non_argument_target()
 
     candidates = find_substitution_candidates(instructions, "arm64")
 
-    expect(len(candidates) == 1 and candidates[0][0] == "w8" and candidates[0][1] != "w0")
+    expect("w8" not in {original for original, _ in candidates})
+
+
+def test_arm64_register_substitution_allows_temporaries_dead_at_calls() -> None:
+    binary = _Arm64CallBinary(
+        [
+            {"disasm": "mov x9, x0"},
+            {"disasm": "bl sym.transform"},
+            {"disasm": "mov x9, x1"},
+            {"disasm": "mov x0, x9"},
+            {"disasm": "ret"},
+        ]
+    )
+    functions = [{"name": "call_sequence", "offset": _EXPECTED_ADDR_4096, "size": 64}]
+
+    selected = select_candidates(binary, functions, "arm64", 1.0, 1)
+
+    expect(len(selected) == 1 and selected[0][2][0][0] == "x9")
+
+
+def test_arm64_register_substitution_skips_values_live_across_calls() -> None:
+    binary = _Arm64CallBinary(
+        [
+            {"disasm": "mov x9, x0"},
+            {"disasm": "bl sym.transform"},
+            {"disasm": "mov x0, x9"},
+            {"disasm": "ret"},
+        ]
+    )
+    functions = [{"name": "call_sequence", "offset": _EXPECTED_ADDR_4096, "size": 64}]
+
+    selected = select_candidates(binary, functions, "arm64", 1.0, 1)
+
+    expect(not selected)
 
 
 def test_find_substitution_candidates_with_x64_call_excludes_argument_register() -> None:
