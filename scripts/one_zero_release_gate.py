@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -41,6 +43,10 @@ _SCALE_PASSES = {"ControlFlowFlattening", "RegisterSubstitution", "DeadCodeInjec
 _SCALE_TARGET = "linux-elf-x86_64"
 _SCALE_THRESHOLD_BYTES = 50 * 1024 * 1024
 _MIN_SCALE_REPEATS = 3
+_PLATFORM_EVIDENCE_ONLY_PATHS = {
+    "docs/one-zero-readiness.json",
+    "docs/release-blockers.md",
+}
 
 
 def check_one_zero_release_gate(
@@ -78,7 +84,10 @@ def check_one_zero_release_gate(
     if major >= 1:
         if not isinstance(candidate_source_sha, str) or re.fullmatch(r"[0-9a-f]{40}", candidate_source_sha) is None:
             raise ValueError("stable-major release needs the candidate source SHA")
-        if criteria["cross_platform_parity"].get("source_sha") != candidate_source_sha:
+        measured_source_sha = criteria["cross_platform_parity"].get("source_sha")
+        if not isinstance(measured_source_sha, str) or not _platform_source_matches_candidate(
+            measured_source_sha, candidate_source_sha, evidence_root
+        ):
             raise ValueError("cross-platform evidence source SHA does not match the release candidate")
 
 
@@ -329,6 +338,44 @@ def _validate_platform_smoke_evidence(criterion: dict[str, Any], evidence_root: 
             )
         ):
             raise ValueError("completed platform smoke contains an incomplete target report")
+
+
+def _platform_source_matches_candidate(source_sha: str, candidate_sha: str, repo: Path) -> bool:
+    """Permit only evidence publication after the tested source commit."""
+    if re.fullmatch(r"[0-9a-f]{40}", source_sha) is None or re.fullmatch(r"[0-9a-f]{40}", candidate_sha) is None:
+        return False
+    if source_sha == candidate_sha:
+        return True
+    git = shutil.which("git")
+    if git is None:
+        return False
+    try:
+        ancestor = subprocess.run(  # noqa: S603 - resolved git executable and validated commit IDs.
+            [git, "merge-base", "--is-ancestor", source_sha, candidate_sha],
+            cwd=repo,
+            capture_output=True,
+            check=False,
+        )
+        if ancestor.returncode != 0:
+            return False
+        diff = subprocess.run(  # noqa: S603 - resolved git executable and validated commit IDs.
+            [git, "diff", "--no-renames", "--name-only", "-z", source_sha, candidate_sha],
+            cwd=repo,
+            capture_output=True,
+            check=True,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    changed = diff.stdout.decode("utf-8", errors="surrogateescape").split("\0")
+    return all(not path or _is_platform_evidence_only_path(path) for path in changed)
+
+
+def _is_platform_evidence_only_path(path: str) -> bool:
+    return (
+        path in _PLATFORM_EVIDENCE_ONLY_PATHS
+        or (path.startswith("docs/platform-evidence-summary-") and path.endswith(".json"))
+        or (path.startswith("tests/unit/test_published_platform_smoke_") and path.endswith(".py"))
+    )
 
 
 def _validate_evidence_paths(name: str, evidence: list[Any], evidence_root: Path) -> None:

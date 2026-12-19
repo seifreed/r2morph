@@ -7,12 +7,14 @@ import importlib
 import importlib.abc
 import json
 import multiprocessing
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
 from scripts.check_release_contract import _check_one_zero_release_gate
-from scripts.one_zero_release_gate import _validate_scale_evidence
+from scripts.one_zero_release_gate import _platform_source_matches_candidate, _validate_scale_evidence
 from tests.utils.assertions import expect
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -892,6 +894,45 @@ def test_one_zero_gate_rejects_platform_evidence_stale_for_candidate_commit(tmp_
     expect(rejected)
     summary.unlink()
     scale_report.unlink()
+
+
+def test_platform_evidence_allows_only_post_run_evidence_commits(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git_executable = shutil.which("git")
+    if git_executable is None:
+        raise RuntimeError("git must be installed for this release-gate test")
+
+    def git(*args: str) -> str:
+        return subprocess.run(  # noqa: S603 - test uses fixed git arguments and a resolved executable.
+            [git_executable, *args], cwd=repo, check=True, capture_output=True, text=True
+        ).stdout.strip()
+
+    git("init", "-q")
+    git("config", "user.name", "r2morph test")
+    git("config", "user.email", "test@example.invalid")
+    source_file = repo / "r2morph" / "gate.py"
+    source_file.parent.mkdir()
+    source_file.write_text("source = True\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "measured source")
+    source_sha = git("rev-parse", "HEAD")
+
+    summary = repo / "docs" / "platform-evidence-summary-123.json"
+    summary.parent.mkdir()
+    summary.write_text("{}\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "publish platform evidence")
+    evidence_sha = git("rev-parse", "HEAD")
+
+    expect(_platform_source_matches_candidate(source_sha, evidence_sha, repo))
+
+    source_file.write_text("source = False\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "change measured source")
+    changed_source_sha = git("rev-parse", "HEAD")
+
+    expect(not _platform_source_matches_candidate(source_sha, changed_source_sha, repo))
 
 
 def test_one_zero_gate_rejects_completed_platform_summary_with_a_skip(tmp_path: Path) -> None:

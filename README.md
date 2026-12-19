@@ -84,6 +84,8 @@ runtime, safety, and compatibility evidence profiles. Check the [support
 matrix](docs/support-matrix.json) for pass and target details, and the
 [pass maturity guide](docs/pass-maturity.md) for validation levels. See the
 [compatibility corpus](docs/compatibility-corpus.md) for differential testing.
+Platform support claims are tied to the code, tests, fixtures, and build inputs
+used to produce their linked evidence.
 
 ---
 
