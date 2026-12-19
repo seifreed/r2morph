@@ -483,7 +483,7 @@ def _linux_exit_syscall_inputs(
         exit_numbers, number_register, argument = {60, 231}, "rax", "rdi"
     elif mnemonic == "int" and len(parts) > 1 and parts[1].rstrip(",") in {"0x80", "80h"}:
         exit_numbers, number_register, argument = {1, 252}, "rax", "rbx"
-    elif mnemonic == "svc":
+    elif mnemonic == "svc" and (binary_format or "").casefold().endswith("64"):
         exit_numbers, number_register, argument = {93, 94}, "x8", "x0"
     else:
         return None

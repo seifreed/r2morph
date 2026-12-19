@@ -1,5 +1,6 @@
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
 from r2morph.mutations.register_substitution_helpers import (
+    _linux_exit_syscall_inputs,
     abi_live_registers,
     caller_live_registers,
     find_substitution_candidates,
@@ -236,6 +237,15 @@ def test_abi_live_registers_narrows_linux_arm64_exit_svc_inputs() -> None:
     ]
 
     expect(abi_live_registers(instructions, "ELF64") == {"x8", "x0"})
+
+
+def test_linux_exit_syscall_inputs_does_not_apply_arm64_svc_rules_to_elf32() -> None:
+    instructions = [
+        {"disasm": "mov x8, 93"},
+        {"disasm": "svc #0"},
+    ]
+
+    expect(_linux_exit_syscall_inputs(instructions, 1, "ELF32") is None)
 
 
 def test_find_substitution_candidates_with_arm64_call_excludes_argument_register() -> None:
