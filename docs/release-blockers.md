@@ -42,6 +42,17 @@ archive SHA-256:
 This package check does not close the open source-bound platform parity or
 scale representativeness criteria above.
 
+The contract was repeated against commit
+[`d680be49`](https://github.com/seifreed/r2morph/commit/d680be497c8dc305f54856707aba1c8a75ba0600)
+using an isolated wheel install on macOS ARM64 with Python 3.15.3. All 11
+supplied runtime contract tests passed (test file SHA-256 unchanged). The basic
+usage example loaded the installed wheel, applied 41 mutations across three
+passes, passed structural validation, and saved its output. This does not claim
+native Linux execution. Wheel SHA-256:
+`0a0b27e2eeb4972b4a6e2e0f244c89335dca41b483ab834b02a52b757d8930c2`; source
+archive SHA-256:
+`964a24c19c178e340d52a80966e62a203dbb0c7abe3f0cc687b1ab8ac723da8f`.
+
 `SelfModifyingCode × ELF64 AArch64` accepts the pinned static `ET_EXEC` fixture
 with a page-local straight-line leaf body. Exact-main Linux ARM64 run
 [`49094627048`](https://github.com/seifreed/r2morph/actions/runs/49094627048)
