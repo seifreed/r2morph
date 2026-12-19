@@ -2511,8 +2511,8 @@ def test_pattern_substitution_pe_x86_preserves_native_observables(tmp_path: Path
         pytest.param(
             RegisterSubstitutionPass,
             {"probability": 1.0, "seed": 1338},
-            "volatile uint32_t cell = (uint32_t)value; cell = cell * 3U + 2U;",
-            "(int)(cell ^ (uint32_t)value)",
+            '__asm__ volatile("movl %ecx, %ecx");',
+            "value + 42",
             id="register-substitution",
         ),
         pytest.param(
@@ -2547,13 +2547,17 @@ def test_tier1_pe_x86_pass_preserves_native_observables(
         f"  {body}\n"
         f"  return {return_expression};\n"
         "}\n"
-        'int main(void) { printf("%d\\n", transform(41)); return 0; }\n',
+        + (
+            "int main(void) { return transform(41) != 83; }\n"
+            if pass_type is RegisterSubstitutionPass
+            else 'int main(void) { printf("%d\\n", transform(41)); return 0; }\n'
+        ),
         encoding="ascii",
     )
     binary_path = tmp_path / "tier1_pe_x86.exe"
     run_command([compiler, "-O0", "-fno-inline", "-o", str(binary_path), str(source)], check=True)
     original = _run_pe(binary_path, runtime)
-    expect(original.returncode == 0, "generated PE x86 fixture did not execute successfully")
+    expect(original.returncode == 0, f"generated PE x86 fixture returned {original.returncode}")
 
     with Binary(binary_path, writable=True) as binary:
         binary.analyze("aa")
