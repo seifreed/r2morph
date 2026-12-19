@@ -140,8 +140,8 @@ def test_register_substitution_preserves_secondary_return_registers() -> None:
     ]
     arm64_return = [{"disasm": "mov x1, x0"}, {"disasm": "ret"}]
     arm64_temporary = [
-        {"disasm": "adds w1, w0, 2"},
-        {"disasm": "csel w0, w1, w0, cs"},
+        {"disasm": "adds w8, w0, 2"},
+        {"disasm": "csel w0, w8, w0, cs"},
         {"disasm": "ret"},
     ]
     arm32_return = [{"disasm": "mov r1, 0x20d"}, {"disasm": "bx lr"}]
@@ -152,7 +152,9 @@ def test_register_substitution_preserves_secondary_return_registers() -> None:
     expect("x1" not in {original for original, _ in find_substitution_candidates(arm64_return, "arm64")})
     expect("x1" not in {substitute for _, substitute in find_substitution_candidates(arm64_return, "arm64")})
     expect("x1" not in return_value_pins(arm64_temporary))
-    expect("w1" in {original for original, _ in find_substitution_candidates(arm64_temporary, "arm64")})
+    arm64_candidates = find_substitution_candidates(arm64_temporary, "arm64")
+    expect("w8" in {original for original, _ in arm64_candidates})
+    expect("x1" not in {substitute for _, substitute in arm64_candidates})
     expect("r1" not in {original for original, _ in find_substitution_candidates(arm32_return, "arm")})
     expect("r1" not in {substitute for _, substitute in find_substitution_candidates(arm32_return, "arm")})
 
@@ -315,7 +317,7 @@ def test_find_substitution_candidates_arm64_preserves_register_width() -> None:
 
     candidates = find_substitution_candidates(instructions, "arm64")
 
-    expect(("w8", "w1") in candidates)
+    expect(("w8", "w10") in candidates)
 
 
 def test_find_substitution_candidates_with_arm64_return_excludes_link_register() -> None:
@@ -366,7 +368,7 @@ def test_find_substitution_candidates_excludes_alias_used_by_substitute() -> Non
 def test_find_substitution_candidates_x64_preserves_32_bit_width() -> None:
     instructions = [{"disasm": "mov ecx, 5"}, {"disasm": "add ecx, 2"}, {"disasm": "ret"}]
     candidates = find_substitution_candidates(instructions, "x64")
-    expect(len(candidates) == 1 and candidates[0][0] == "ecx" and candidates[0][1] == "edx")
+    expect(len(candidates) == 1 and candidates[0][0] == "ecx" and candidates[0][1] == "r8d")
 
 
 def test_find_substitution_candidates_excludes_function_live_in_arguments() -> None:

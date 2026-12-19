@@ -93,8 +93,8 @@ def _build_fixture(tmp_path: Path, compiler: tuple[str, list[str]], initial_valu
         "    svc #0\n"
         ".type compute,%function\n"
         "compute:\n"
-        "    adds w1, w0, #2\n"
-        "    csel w0, w1, w0, cs\n"
+        "    adds w8, w0, #2\n"
+        "    csel w0, w8, w0, cs\n"
         "    ret\n"
         ".size compute, .-compute\n"
         ".size _start, .-_start\n",

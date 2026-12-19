@@ -13,7 +13,6 @@ from r2morph.mutations.data_flow_mutation_helpers import analyze_function_livene
 logger = logging.getLogger(__name__)
 
 _MIN_INSTRUCTION_PART_COUNT = 2
-_X64_IN_PLACE_32_BIT_BASES = frozenset({"rax", "rcx", "rdx"})
 _READ_FIRST_OPERAND_MNEMONICS = frozenset(
     {
         "adc",
@@ -697,38 +696,8 @@ def return_value_pins(instructions: list[dict[str, Any]]) -> set[str]:
     if not has_return and not has_arm32_return and not has_tail_exit:
         return set()
     pinned: set[str] = set()
-    secondary_results: set[str] = set()
-    exit_indices = [
-        index
-        for index, disasm in enumerate(disasms)
-        if disasm.split()[:1] in (["ret"], ["retn"])
-        or disasm.startswith(("bx lr", "mov pc, lr"))
-        or (disasm.startswith("pop ") and " pc" in disasm)
-    ]
-    if has_tail_exit and disasms:
-        exit_indices.append(len(disasms) - 1)
-    for exit_index in exit_indices:
-        resolved: set[str] = set()
-        for instruction in reversed(instructions[:exit_index]):
-            disasm = str(instruction.get("disasm", "")).lower()
-            destination = _destination_register(disasm)
-            destination_base = _CANONICAL_REGISTER.get(destination) if destination else None
-            sources = {
-                _CANONICAL_REGISTER[register]
-                for register in _source_registers(disasm)
-                if register in _CANONICAL_REGISTER
-            }
-            # A final write is an ABI result; a later read means the register
-            # was only an internal temporary before the exit.
-            for base in _SECONDARY_RETURN_REGISTERS - resolved:
-                if base == destination_base:
-                    secondary_results.add(base)
-                    resolved.add(base)
-                elif base in sources:
-                    resolved.add(base)
-            if resolved == _SECONDARY_RETURN_REGISTERS:
-                break
-    for base in _RETURN_REGISTERS | secondary_results:
+    used_bases = _register_bases(instructions)
+    for base in _RETURN_REGISTERS | (_SECONDARY_RETURN_REGISTERS & used_bases):
         pinned |= _REGISTER_FAMILY.get(base, {base})
     if has_arm32_return or has_tail_exit:
         pinned.add("r0")
@@ -847,9 +816,10 @@ def find_substitution_candidates(
     # Tokens whose value a call/syscall consumes or produces, plus registers used
     # implicitly by operandless instructions (mul/div/cpuid/rep ...), are live with
     # no renameable operand; never rename them and never overwrite them.
+    result_registers = return_value_pins(instructions)
     abi_regs = (
         abi_live_registers(instructions)
-        | return_value_pins(instructions)
+        | result_registers
         | implicit_operand_pins(instructions)
         | memory_operand_pins(instructions)
     )
@@ -863,18 +833,21 @@ def find_substitution_candidates(
     if arch == "x64":
         abi_regs |= _function_live_in_registers(instructions)
     abi_bases = {_CANONICAL_REGISTER.get(register, register) for register in abi_regs}
+    reserved_return_bases = (
+        {_CANONICAL_REGISTER.get(register, register) for register in _RETURN_REGISTERS | _SECONDARY_RETURN_REGISTERS}
+        if result_registers
+        else set()
+    )
+    target_bases = abi_bases | reserved_return_bases
     caller_saved = set(register_classes.get("caller_saved", []))
     if arch == "x64":
-        unused_bases = sorted(register for register in caller_saved if register not in used_bases | abi_bases)
+        unused_bases = sorted(register for register in caller_saved if register not in used_bases | target_bases)
         random.shuffle(unused_bases)
         x64_used_registers = sorted(
             register
             for register in used_spellings
             if REGISTER_SIZES.get(register) in {ARCH_BITS_32, ARCH_BITS_64}
             and _CANONICAL_REGISTER.get(register) in caller_saved
-            and (
-                REGISTER_SIZES[register] == ARCH_BITS_64 or _CANONICAL_REGISTER[register] in _X64_IN_PLACE_32_BIT_BASES
-            )
             and _CANONICAL_REGISTER.get(register) not in abi_bases
             and not any(
                 spelling in used_spellings
@@ -886,7 +859,9 @@ def find_substitution_candidates(
         for used_register in x64_used_registers:
             register_size = REGISTER_SIZES[used_register]
             eligible_bases = [
-                base for base in unused_bases if register_size == ARCH_BITS_64 or base in _X64_IN_PLACE_32_BIT_BASES
+                base
+                for base in unused_bases
+                if any(REGISTER_SIZES.get(spelling) == register_size for spelling in _REGISTER_FAMILY[base])
             ]
             if not eligible_bases:
                 continue
@@ -900,7 +875,7 @@ def find_substitution_candidates(
 
     if arch == "arm64":
         caller_saved_bases = {_CANONICAL_REGISTER[register] for register in caller_saved}
-        unused_bases = sorted(base for base in caller_saved_bases if base not in used_bases | abi_bases)
+        unused_bases = sorted(base for base in caller_saved_bases if base not in used_bases | target_bases)
         used_registers = sorted(
             register
             for register in used_spellings
@@ -936,7 +911,7 @@ def find_substitution_candidates(
     unused = sorted(
         register
         for register in caller_saved
-        if _CANONICAL_REGISTER.get(register) not in used_bases and _CANONICAL_REGISTER.get(register) not in abi_bases
+        if _CANONICAL_REGISTER.get(register) not in used_bases and _CANONICAL_REGISTER.get(register) not in target_bases
     )
     random.shuffle(unused)
 
