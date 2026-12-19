@@ -59,6 +59,7 @@ def test_register_substitution_pins_read_modify_write_live_in():
     read_first_operand = (
         ("shl rdx, 2", "rdx"),
         ("add rdx, 1", "rdx"),
+        ("lock add rdx, 1", "rdx"),
         ("cmovne rdx, rsi", "rdx"),
         ("imul rdx, rsi", "rdx"),
         ("bt rdx, 0", "rdx"),

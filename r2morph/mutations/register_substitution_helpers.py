@@ -484,13 +484,16 @@ def _destination_register(disasm: str) -> str | None:
 def _source_registers(disasm: str) -> set[str]:
     """Registers read by an instruction (every operand register that is not a
     write-only destination)."""
-    parts = disasm.split(None, 1)
+    parts = disasm.lower().split()
+    while parts and parts[0] in _LOCK_PREFIXES:
+        parts = parts[1:]
     if len(parts) < _MIN_INSTRUCTION_PART_COUNT:
         return set()
-    mnemonic = parts[0].lower()
-    operands = parts[1].split(",")
-    tokens = set(_register_tokens(parts[1]))
-    destination = _destination_register(disasm)
+    mnemonic = parts[0]
+    operand_text = " ".join(parts[1:])
+    operands = operand_text.split(",")
+    tokens = set(_register_tokens(operand_text))
+    destination = _destination_register(" ".join(parts))
     reads_first_operand = (
         mnemonic in _READ_FIRST_OPERAND_MNEMONICS
         or mnemonic.startswith("cmov")
