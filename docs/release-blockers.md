@@ -68,6 +68,18 @@ saved both the output binary and report. Wheel SHA-256:
 macOS ARM64/Python 3.15.3 package evidence for that fixture; it does not replace
 the pending exact-main CI, cross-platform parity, or scale evidence.
 
+The contract was also run from a non-editable wheel built from current `main`
+source SHA `e3c298bc819762db65ceaa70d749d6e0ebe4d19e`, on macOS ARM64 with Python
+3.15.3. All 11 tests passed. Wheel SHA-256:
+`2bc642506edc6167dc33d82a07eb8309f06f8062a5daa97976238807310dc686`;
+contract-test SHA-256:
+`44255298399739828dca890df9f495bb8dc277995ce788b404744577b39db0bc`. The
+installed `examples/basic_usage.py` also completed and saved its output and
+report, with three passes run, zero mutations, and structural validation
+passing. This verifies the current wheel's API contract and example execution
+for this fixture; it does not show mutation efficacy or establish Linux,
+cross-platform parity, or scale support.
+
 Exact-main workflow run
 [`50511221468`](https://github.com/seifreed/r2morph/actions/runs/50511221468)
 on source SHA `421cdc87adc042af842289d0b3be36bcdabc775b` also passed its native
