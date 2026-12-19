@@ -79,6 +79,11 @@ report, with three passes run, zero mutations, and structural validation
 passing. This verifies the current wheel's API contract and example execution
 for this fixture; it does not show mutation efficacy or establish Linux,
 cross-platform parity, or scale support.
+From that same installed wheel, the documented CLI `mutate` and `validate`
+commands also ran on the native Mach-O fixture: mutation completed with zero
+changes and structural validation passed; validation of the saved output then
+passed three runtime checks (exit code, stdout, stderr). This confirms command
+syntax and package execution only, not that a mutation applied successfully.
 
 Exact-main workflow run
 [`50511221468`](https://github.com/seifreed/r2morph/actions/runs/50511221468)
