@@ -170,6 +170,25 @@ def test_register_substitution_preserves_secondary_return_registers() -> None:
     expect("r1" not in {substitute for _, substitute in find_substitution_candidates(arm32_return, "arm")})
 
 
+def test_find_substitution_candidates_never_targets_abi_return_registers() -> None:
+    arm64_return = [
+        {"disasm": "mov w9, 42"},
+        {"disasm": "mov w0, w9"},
+        {"disasm": "ret"},
+    ]
+    x64_return = [
+        {"disasm": "mov r9d, 42"},
+        {"disasm": "mov eax, r9d"},
+        {"disasm": "ret"},
+    ]
+
+    arm64_targets = {substitute for _, substitute in find_substitution_candidates(arm64_return, "arm64")}
+    x64_targets = {substitute for _, substitute in find_substitution_candidates(x64_return, "x64")}
+
+    expect(arm64_targets and not arm64_targets.intersection({"w0", "w1"}))
+    expect(x64_targets and not x64_targets.intersection({"eax", "edx", "rax", "rdx"}))
+
+
 def test_find_substitution_candidates_with_tail_exit_pins_abi_result_register() -> None:
     instructions = [
         {"addr": 0x1000, "disasm": "mov rax, rdi"},

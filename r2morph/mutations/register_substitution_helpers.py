@@ -729,6 +729,10 @@ def return_value_pins(instructions: list[dict[str, Any]]) -> set[str]:
     return pinned
 
 
+def _abi_return_targets(result_registers: set[str]) -> frozenset[str]:
+    return (_RETURN_REGISTERS | _SECONDARY_RETURN_REGISTERS) if result_registers else frozenset()
+
+
 # Instructions whose register operands are implicit (not written in the disassembly),
 # so a whole-token rename cannot follow them. Renaming any spelling of these fixed
 # registers corrupts the instruction. These mnemonics are uncommon, so the whole
@@ -859,7 +863,7 @@ def find_substitution_candidates(
     if arch == "x64":
         abi_regs |= _function_live_in_registers(instructions)
     abi_bases = {_CANONICAL_REGISTER.get(register, register) for register in abi_regs}
-    target_bases = abi_bases
+    target_bases = abi_bases | _abi_return_targets(result_registers)
     caller_saved = set(register_classes.get("caller_saved", []))
     if arch == "x64":
         unused_bases = sorted(register for register in caller_saved if register not in used_bases | target_bases)
