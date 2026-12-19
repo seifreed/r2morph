@@ -37,14 +37,6 @@ REGISTER_ENCODING = {
         "ebp": 5,
         "esi": 6,
         "edi": 7,
-        "r8d": 8,
-        "r9d": 9,
-        "r10d": 10,
-        "r11d": 11,
-        "r12d": 12,
-        "r13d": 13,
-        "r14d": 14,
-        "r15d": 15,
     },
     "reg16": {
         "ax": 0,
@@ -323,9 +315,11 @@ class AssemblyService:
         if match is None:
             return None
         destination, source = (operand.lower() for operand in match.groups())
-        gp_register = destination if destination in REGISTER_ENCODING["reg32"] else source
+        gp_register = source if destination.startswith("xmm") else destination
         xmm_register = source if source.startswith("xmm") else destination
         gp_code = REGISTER_ENCODING["reg32"].get(gp_register)
+        if gp_code is None and gp_register.endswith("d"):
+            gp_code = REGISTER_ENCODING["reg64"].get(gp_register[:-1])
         try:
             xmm_code = int(xmm_register.removeprefix("xmm"))
         except ValueError:
