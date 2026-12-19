@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from r2morph.mutations.pattern_pool import clear_pattern_pools, get_pattern_pools, register_pattern_pool
+from r2morph.utils.logging import shutdown_logging
 from tests.utils.process import run_command
 
 
@@ -39,6 +40,13 @@ def pytest_sessionstart(session):
     """
     if os.name == "nt":
         faulthandler.disable()
+
+
+@pytest.fixture(autouse=True)
+def reset_package_logging():
+    """Keep package logger handlers configured by a test from leaking to later tests."""
+    yield
+    shutdown_logging()
 
 
 def pytest_collection_modifyitems(config, items):

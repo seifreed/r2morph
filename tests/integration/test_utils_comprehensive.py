@@ -18,7 +18,7 @@ if importlib.util.find_spec("yaml") is None:
 from r2morph.core.binary import Binary
 from r2morph.session import Checkpoint, MorphSession
 from r2morph.utils.assembler import R2Assembler
-from r2morph.utils.logging import setup_logging, shutdown_logging
+from r2morph.utils.logging import setup_logging
 
 _EXPECTED_CHECKPOINT_MUTATIONS_APPLIED_5 = 5
 
@@ -111,12 +111,6 @@ class TestR2AssemblerComprehensive:
 
 class TestLoggingComprehensive:
     """Comprehensive tests for logging utilities."""
-
-    @pytest.fixture(autouse=True)
-    def reset_package_logging(self):
-        shutdown_logging()
-        yield
-        shutdown_logging()
 
     def test_setup_logging_info(self):
         """Test setup logging with INFO level."""
