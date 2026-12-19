@@ -10,5 +10,7 @@ entry:
   movs r0, #42
   movs r1, #1
   adds r1, r1, #1
+  movs r2, #1
+  adds r2, r2, #1
   mov r4, r4
   bx lr

@@ -15,6 +15,7 @@ from unicorn.arm_const import (
     UC_ARM_REG_LR,
     UC_ARM_REG_PC,
     UC_ARM_REG_R0,
+    UC_ARM_REG_R1,
     UC_ARM_REG_R3,
     UC_ARM_REG_R4,
     UC_ARM_REG_R5,
@@ -36,22 +37,23 @@ from tests.utils.assertions import expect
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm32_register_substitution_thumb.exe"
 _FIXTURE_SOURCE = Path(__file__).resolve().parents[1] / "fixtures" / "pe_arm32_register_substitution_thumb.s"
-_FIXTURE_SHA256 = "989979f9ca9a09747a4d701549dcb8c13104c339961d911798dd5c03b1b935f4"
+_FIXTURE_SHA256 = "2bbe8d4eb5f688d72fc5a1a030df1b11f623ede590433f141d64a65b1899622f"
 _PE_ARMNT_MACHINE = 0x1C4
 _INSTRUCTION_BYTES = 2
-_FUNCTION_BYTES = 10
-_FUNCTION_INSTRUCTIONS = 5
+_FUNCTION_BYTES = 14
+_FUNCTION_INSTRUCTIONS = 7
 _RETURN_VALUE = 42
+_SECONDARY_RETURN_VALUE = 2
 _RETURN_SENTINEL = 0x500000
 _EXPECTED_MUTATIONS = 2
 _EXPECTED_REWRITE_OFFSETS = {
-    2: (bytes.fromhex("0121"), bytes.fromhex("0122")),
-    4: (bytes.fromhex("491c"), bytes.fromhex("521c")),
+    6: (bytes.fromhex("0122"), bytes.fromhex("0123")),
+    8: (bytes.fromhex("521c"), bytes.fromhex("5b1c")),
 }
 _FLAGS = tuple(nzcv << 28 for nzcv in range(16))
 _OBSERVABLE_REGISTERS = (
     UC_ARM_REG_R0,
-    UC_ARM_REG_R3,
+    UC_ARM_REG_R1,
     UC_ARM_REG_R4,
     UC_ARM_REG_R5,
     UC_ARM_REG_R6,
@@ -155,21 +157,34 @@ def test_pe_arm32_register_substitution_renames_only_local_thumb_register(tmp_pa
         "minimal function shape": len(instructions) == _FUNCTION_INSTRUCTIONS
         and sum(instruction["size"] for instruction in instructions) == _FUNCTION_BYTES
         and [instruction["disasm"] for instruction in instructions]
-        == ["movs r0, 0x2a", "movs r1, 1", "adds r1, r1, 1", "mov r4, r4", "bx lr"],
+        == [
+            "movs r0, 0x2a",
+            "movs r1, 1",
+            "adds r1, r1, 1",
+            "movs r2, 1",
+            "adds r2, r2, 1",
+            "mov r4, r4",
+            "bx lr",
+        ],
         "one register renamed through both instructions": result["registers_substituted"] == 1
         and result["mutations_applied"] == _EXPECTED_MUTATIONS
         and [(record.original_disasm, record.mutated_disasm) for record in records]
-        == [("movs r1, 1", "movs r2, 1"), ("adds r1, r1, 1", "adds r2, r2, 1")],
+        == [("movs r2, 1", "movs r3, 1"), ("adds r2, r2, 1", "adds r3, r3, 1")],
         "both rewrites retain 16-bit Thumb width": all(
             original_rewrites[address] == before and rewritten_bytes[address] == after
             for address, (before, after) in expected_rewrites.items()
         ),
         "only the renamed-register encoding bytes changed": changed_offsets == expected_file_changes,
-        "return-value register and return instruction preserved": rewritten_instructions[0]["disasm"]
+        "multi-register return and return instruction preserved": rewritten_instructions[0]["disasm"]
         == f"movs r0, 0x{_RETURN_VALUE:x}"
+        and rewritten_instructions[1]["disasm"] == "movs r1, 1"
+        and rewritten_instructions[2]["disasm"] == "adds r1, r1, 1"
         and rewritten_instructions[-1]["disasm"] == "bx lr",
         "ABI-observable Thumb state preserved across flags": original_states == mutated_states
-        and all(state[0] == _RETURN_VALUE and state[-1] == _RETURN_SENTINEL for state in original_states),
+        and all(
+            state[0] == _RETURN_VALUE and state[1] == _SECONDARY_RETURN_VALUE and state[-1] == _RETURN_SENTINEL
+            for state in original_states
+        ),
         "image size and headers preserved": len(original) == len(mutated) and read_pe_header(target) == header_before,
         "PE remains parseable": (reopened_architecture["arch"], reopened_architecture["bits"]) == ("arm", 16),
     }
@@ -228,7 +243,7 @@ def test_pe_arm32_register_substitution_rejects_oversized_rewrite_without_writes
 
         def oversized_assemble(instruction: str, address: int) -> bytes | None:
             assembly_attempts.append(instruction)
-            if instruction in {"movs r2, 1", "adds r2, r2, 1"}:
+            if instruction in {"movs r3, 1", "adds r3, r3, 1"}:
                 return bytes(4)
             return real_assemble(instruction, address)
 
@@ -250,7 +265,7 @@ def test_pe_arm32_register_substitution_rejects_oversized_rewrite_without_writes
         binary.save()
 
     expect(
-        any(instruction in {"movs r2, 1", "adds r2, r2, 1"} for instruction in assembly_attempts),
+        any(instruction in {"movs r3, 1", "adds r3, r3, 1"} for instruction in assembly_attempts),
         f"pinned register rewrite was not exercised: {assembly_attempts!r}",
     )
     expect(result["mutations_applied"] == 0, result)
