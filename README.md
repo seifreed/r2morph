@@ -78,16 +78,28 @@ pip install -e ".[dev]"
 
 ## Support Matrix
 
-Pass maturity depends on the exact format and architecture. Check the
-[support matrix](docs/support-matrix.json) before relying on a pass, and see
-the [pass maturity guide](docs/pass-maturity.md) for what each validation
-level means.
+The supported baseline is Linux ELF x86-64. All 22 mutation passes are Tier 1
+on this baseline. All 264 declared cells are stable within their documented
+runtime, safety, and compatibility evidence profiles. Check the [support
+matrix](docs/support-matrix.json) for pass and target details, and the
+[pass maturity guide](docs/pass-maturity.md) for validation levels. See the
+[compatibility corpus](docs/compatibility-corpus.md) for differential testing.
 
 ---
 
 ## Mutation Passes
 
-### Stable CLI passes on Linux ELF x86-64
+### Tier 1: Linux ELF x86-64
+
+Passes in this profile: `nop`, `substitute`, `register`, `instruction-expansion`,
+`block-reordering`, `dead-code-injection`, `control-flow-flattening`,
+`opaque-predicates`, `code-virtualization`, `anti-disassembly`,
+`data-flow-mutation`, `short-jump-patching`, `constant-unfolding`,
+`code-mobility`, `function-outlining`, `api-hashing`, `import-obfuscation`,
+`self-modifying-code`, `stack-strings`, `string-obfuscation`,
+`pattern-substitution`, and `polymorphic-engine`.
+
+### Stable CLI options on Linux ELF x86-64
 
 | Pass | CLI Flag | Description |
 |------|----------|-------------|
