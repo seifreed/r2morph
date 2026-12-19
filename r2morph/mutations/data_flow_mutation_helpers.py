@@ -201,7 +201,10 @@ def _x86_instruction_effects(disasm: str, registers: set[str]) -> tuple[set[str]
     used, defined = _implicit_register_effects(disasm)
     parts = disasm.replace(",", " ").replace("[", " [ ").replace("]", " ] ").split()
     read_modify_write = {"add", "and", "dec", "inc", "neg", "not", "or", "sub", "xor"}
+    mnemonic = parts[0] if parts else ""
     write_only = {"lea", "mov", "pop"}
+    if mnemonic.startswith(("mov", "vmov", "cvt", "vcvt")):
+        write_only.add(mnemonic)
     for index, part in enumerate(parts):
         if part not in registers:
             continue

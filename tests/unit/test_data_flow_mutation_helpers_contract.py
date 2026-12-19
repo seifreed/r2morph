@@ -51,6 +51,20 @@ def test_candidates_rename_only_dead_register_destinations() -> None:
     )
 
 
+def test_sse_move_and_conversion_destinations_kill_register_liveness() -> None:
+    instructions = [
+        {"addr": 0x3000, "disasm": "movd ecx, xmm6", "next_addr": 0x3004},
+        {"addr": 0x3004, "disasm": "test ecx, ecx", "next_addr": 0x3007},
+        {"addr": 0x3007, "disasm": "vcvttss2si eax, xmm4", "next_addr": 0x300B},
+        {"addr": 0x300B, "disasm": "ret"},
+    ]
+
+    live_in = analyze_function_liveness(instructions)
+
+    expect("ecx" not in live_in[0x3000])
+    expect("eax" not in live_in[0x3000])
+
+
 def test_substitute_destination_register_preserves_address_operand() -> None:
     replacement = substitute_destination_register("lea rdi, [rdi + 8]", "rdi", "r8")
 

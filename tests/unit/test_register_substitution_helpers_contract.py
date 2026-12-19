@@ -105,6 +105,17 @@ def test_find_substitution_candidates_with_syscall_excludes_abi_number_register(
     expect("eax" not in sources)
 
 
+def test_x64_syscall_does_not_pin_registers_used_only_by_int_80_abi() -> None:
+    x64_syscall = [{"disasm": "mov ecx, 7"}, {"disasm": "syscall"}]
+    int_80 = [{"disasm": "mov ecx, 7"}, {"disasm": "int 0x80"}]
+
+    x64_sources = {original for original, _ in find_substitution_candidates(x64_syscall, "x64")}
+    int_80_sources = {original for original, _ in find_substitution_candidates(int_80, "x64")}
+
+    expect("ecx" in x64_sources)
+    expect("ecx" not in int_80_sources)
+
+
 def test_find_substitution_candidates_without_syscall_still_renames_eax() -> None:
     """The syscall guard must be targeted: with no system call, eax is a normal
     caller-saved register and stays substitutable."""
@@ -184,6 +195,26 @@ def test_caller_live_registers_pins_value_used_after_callee_call() -> None:
     live = caller_live_registers(_CallerLivenessBinary(), _CALLEE_ADDRESS)
 
     expect("r10" in live)
+
+
+def test_caller_live_registers_ignores_non_call_xrefs() -> None:
+    class Binary:
+        def get_xrefs_to(self, address: int):
+            expect(address == _CALLEE_ADDRESS)
+            return [
+                {"from": _CALLER_CALL_SITE, "fcn_addr": _CALLER_ADDRESS, "type": "NULL"},
+                {"from": _CALLER_CALL_SITE + 5, "fcn_addr": _CALLER_ADDRESS, "type": "CALL"},
+            ]
+
+        def get_function_disasm(self, address: int):
+            expect(address == _CALLER_ADDRESS)
+            return [
+                {"addr": _CALLER_CALL_SITE, "disasm": "call another_function"},
+                {"addr": _CALLER_CALL_SITE + 5, "disasm": "call target"},
+                {"addr": _CALLER_CALL_SITE + 10, "disasm": "syscall"},
+            ]
+
+    expect("rcx" not in caller_live_registers(Binary(), _CALLEE_ADDRESS))
 
 
 def test_caller_live_registers_drops_register_redefined_before_syscall() -> None:

@@ -278,9 +278,10 @@ def get_register_class(arch: str, binary_format: str | None = None) -> dict[str,
 # with no textual operand at the transfer. Renaming the exact register a transfer
 # reads (argument) or whose value is read afterwards (return) silently corrupts it.
 # The sets below are the canonical 64-bit registers each transfer reads (inputs) and
-# leaves (outputs). x86 unions System V AMD64 and Microsoft x64; the 32-bit `int
-# 0x80` extras (ebx/ecx/ebp) are folded in. ARM64 uses AAPCS / svc.
-_SYSCALL_INPUT_REGISTERS = frozenset({"rax", "rdi", "rsi", "rdx", "r10", "r8", "r9", "rbx", "rcx", "rbp"})
+# leaves (outputs). `syscall` uses the x86-64 ABI; `sysenter` and `int 0x80`
+# use the 32-bit register convention. ARM64 uses AAPCS / svc.
+_SYSCALL_X64_INPUT_REGISTERS = frozenset({"rax", "rdi", "rsi", "rdx", "r10", "r8", "r9"})
+_SYSCALL_X86_INPUT_REGISTERS = frozenset({"rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp"})
 _SYSCALL_OUTPUT_REGISTERS = frozenset({"rax"})
 _SVC_INPUT_REGISTERS = frozenset({f"x{n}" for n in range(9)})
 _SVC_OUTPUT_REGISTERS = frozenset({"x0"})
@@ -435,10 +436,12 @@ def _transfer_abi(disasm: str) -> tuple[frozenset[str], frozenset[str]] | None:
     transfer = None
     if tokens:
         mnemonic = tokens[0]
-        if mnemonic in ("syscall", "sysenter") or (
-            mnemonic == "int" and len(tokens) > 1 and tokens[1].rstrip(",") in _SYSCALL_INT_VECTORS
+        if mnemonic == "syscall":
+            transfer = (_SYSCALL_X64_INPUT_REGISTERS, _SYSCALL_OUTPUT_REGISTERS)
+        elif mnemonic in ("sysenter", "int") and (
+            mnemonic == "sysenter" or (len(tokens) > 1 and tokens[1].rstrip(",") in _SYSCALL_INT_VECTORS)
         ):
-            transfer = (_SYSCALL_INPUT_REGISTERS, _SYSCALL_OUTPUT_REGISTERS)
+            transfer = (_SYSCALL_X86_INPUT_REGISTERS, _SYSCALL_OUTPUT_REGISTERS)
         elif mnemonic == "svc":
             transfer = (_SVC_INPUT_REGISTERS, _SVC_OUTPUT_REGISTERS)
         elif mnemonic == "call":
@@ -579,6 +582,8 @@ def caller_live_registers(binary: Any, function_address: int) -> set[str]:
     for xref in xrefs:
         if not isinstance(xref, dict):
             continue
+        if xref.get("type") not in {"CALL", "CODE"}:
+            continue
         caller_address = xref.get("fcn_addr")
         call_address = xref.get("from")
         if not isinstance(caller_address, int) or not isinstance(call_address, int):
@@ -588,7 +593,17 @@ def caller_live_registers(binary: Any, function_address: int) -> set[str]:
         except (ValueError, OSError, BrokenPipeError, RuntimeError):
             continue
         if isinstance(caller_instructions, list):
-            live |= _caller_live_registers(caller_instructions, call_address)
+            call_instruction = next(
+                (
+                    instruction
+                    for instruction in caller_instructions
+                    if _instruction_address(instruction) == call_address
+                ),
+                None,
+            )
+            mnemonic = str(call_instruction.get("disasm", "")).lower().split(None, 1)[0] if call_instruction else ""
+            if mnemonic in {"call", "bl", "blr", "blx"}:
+                live |= _caller_live_registers(caller_instructions, call_address)
     return live
 
 
