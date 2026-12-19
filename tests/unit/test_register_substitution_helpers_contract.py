@@ -256,6 +256,25 @@ def test_abi_live_registers_narrows_linux_arm64_exit_svc_inputs() -> None:
     expect(abi_live_registers(instructions, "ELF64") == {"x8", "x0"})
 
 
+def test_abi_live_registers_narrows_linux_arm32_exit_svc_inputs() -> None:
+    instructions = [
+        {"disasm": "mov r0, 42"},
+        {"disasm": "mov r7, 1"},
+        {"disasm": "svc #0"},
+    ]
+
+    expect(abi_live_registers(instructions, "ELF32") == {"r7", "r0"})
+
+
+def test_abi_live_registers_keeps_conservative_arm32_svc_inputs_for_unknown_syscalls() -> None:
+    instructions = [
+        {"disasm": "mov r3, 42"},
+        {"disasm": "svc #0"},
+    ]
+
+    expect(abi_live_registers(instructions, "ELF32") == {"r3"})
+
+
 def test_linux_exit_syscall_inputs_does_not_apply_arm64_svc_rules_to_elf32() -> None:
     instructions = [
         {"disasm": "mov x8, 93"},
@@ -452,6 +471,26 @@ def test_caller_live_registers_uses_only_linux_arm64_exit_status() -> None:
             ]
 
     expect(caller_live_registers(Binary(), _CALLEE_ADDRESS) == {"x0"})
+
+
+def test_caller_live_registers_uses_only_linux_arm32_exit_status() -> None:
+    class Binary:
+        def get_arch_info(self):
+            return {"format": "ELF32"}
+
+        def get_xrefs_to(self, address: int):
+            expect(address == _CALLEE_ADDRESS)
+            return [{"from": _CALLER_CALL_SITE, "fcn_addr": _CALLER_ADDRESS, "type": "CALL"}]
+
+        def get_function_disasm(self, address: int):
+            expect(address == _CALLER_ADDRESS)
+            return [
+                {"addr": _CALLER_CALL_SITE, "disasm": "bl 0x3000"},
+                {"addr": _CALLER_CALL_SITE + 4, "disasm": "mov r7, 1"},
+                {"addr": _CALLER_CALL_SITE + 8, "disasm": "svc #0"},
+            ]
+
+    expect(caller_live_registers(Binary(), _CALLEE_ADDRESS) == {"r0"})
 
 
 def test_caller_live_registers_drops_arm64_register_redefined_after_call() -> None:

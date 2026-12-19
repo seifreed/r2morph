@@ -279,12 +279,14 @@ def get_register_class(arch: str, binary_format: str | None = None) -> dict[str,
 # reads (argument) or whose value is read afterwards (return) silently corrupts it.
 # The sets below are the canonical 64-bit registers each transfer reads (inputs) and
 # leaves (outputs). `syscall` uses the x86-64 ABI; `sysenter` and `int 0x80`
-# use the 32-bit register convention. ARM64 uses AAPCS / svc.
+# use the 32-bit register convention. ARM SVC register banks depend on ELF class.
 _SYSCALL_X64_INPUT_REGISTERS = frozenset({"rax", "rdi", "rsi", "rdx", "r10", "r8", "r9"})
 _SYSCALL_X86_INPUT_REGISTERS = frozenset({"rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp"})
 _SYSCALL_OUTPUT_REGISTERS = frozenset({"rax"})
 _SVC_INPUT_REGISTERS = frozenset({f"x{n}" for n in range(9)})
 _SVC_OUTPUT_REGISTERS = frozenset({"x0"})
+_SVC_ARM32_INPUT_REGISTERS = frozenset(f"r{n}" for n in range(8))
+_SVC_ARM32_OUTPUT_REGISTERS = frozenset({"r0"})
 _CALL_INPUT_REGISTERS_X86 = frozenset({"rdi", "rsi", "rdx", "rcx", "r8", "r9"})
 _CALL_INPUT_REGISTERS_ARM = frozenset({f"x{n}" for n in range(8)})
 # Multi-register return values use RDX:RAX, X1:X0, or R1:R0 depending on ABI.
@@ -432,7 +434,7 @@ def _register_size(register: str) -> int:
     return REGISTER_SIZES.get(register, 0)
 
 
-def _transfer_abi(disasm: str) -> tuple[frozenset[str], frozenset[str]] | None:
+def _transfer_abi(disasm: str, binary_format: str | None = None) -> tuple[frozenset[str], frozenset[str]] | None:
     """(inputs, outputs) canonical register sets for a call/syscall, else None."""
     tokens = disasm.split()
     transfer = None
@@ -445,7 +447,11 @@ def _transfer_abi(disasm: str) -> tuple[frozenset[str], frozenset[str]] | None:
         ):
             transfer = (_SYSCALL_X86_INPUT_REGISTERS, _SYSCALL_OUTPUT_REGISTERS)
         elif mnemonic == "svc":
-            transfer = (_SVC_INPUT_REGISTERS, _SVC_OUTPUT_REGISTERS)
+            transfer = (
+                (_SVC_ARM32_INPUT_REGISTERS, _SVC_ARM32_OUTPUT_REGISTERS)
+                if (binary_format or "").casefold().endswith("32")
+                else (_SVC_INPUT_REGISTERS, _SVC_OUTPUT_REGISTERS)
+            )
         elif mnemonic == "call":
             transfer = (_CALL_INPUT_REGISTERS_X86, _CALL_OUTPUT_REGISTERS)
         elif mnemonic in ("bl", "blr", "blx"):
@@ -466,8 +472,8 @@ def _tail_transfer_abi(disasm: str) -> tuple[frozenset[str], frozenset[str]] | N
     return None
 
 
-def _abi_transfer(disasm: str) -> tuple[frozenset[str], frozenset[str]] | None:
-    return _transfer_abi(disasm) or _tail_transfer_abi(disasm)
+def _abi_transfer(disasm: str, binary_format: str | None = None) -> tuple[frozenset[str], frozenset[str]] | None:
+    return _transfer_abi(disasm, binary_format) or _tail_transfer_abi(disasm)
 
 
 def _linux_exit_syscall_inputs(
@@ -485,6 +491,8 @@ def _linux_exit_syscall_inputs(
         exit_numbers, number_register, argument = {1, 252}, "rax", "rbx"
     elif mnemonic == "svc" and (binary_format or "").casefold().endswith("64"):
         exit_numbers, number_register, argument = {93, 94}, "x8", "x0"
+    elif mnemonic == "svc" and (binary_format or "").casefold().endswith("32"):
+        exit_numbers, number_register, argument = {1, 248}, "r7", "r0"
     else:
         return None
 
@@ -499,7 +507,7 @@ def _linux_exit_syscall_inputs(
                 with suppress(ValueError):
                     number = int(operands[1].strip().lstrip("$#"), 0)
             break
-        transfer = _abi_transfer(previous)
+        transfer = _abi_transfer(previous, binary_format)
         if transfer is not None:
             break
     return frozenset({number_register, argument}) if number in exit_numbers else None
@@ -509,7 +517,7 @@ def _caller_transfer_inputs(
     instructions: list[dict[str, Any]], index: int, binary_format: str | None
 ) -> frozenset[str]:
     disasm = str(instructions[index].get("disasm", "")).lower()
-    transfer = _abi_transfer(disasm)
+    transfer = _abi_transfer(disasm, binary_format)
     if transfer is None:
         return frozenset()
     return _linux_exit_syscall_inputs(instructions, index, binary_format) or transfer[0]
@@ -730,7 +738,7 @@ def abi_live_registers(instructions: list[dict[str, Any]], binary_format: str | 
     unsafe: set[str] = set()
     total = len(disasms)
     for index, disasm in enumerate(disasms):
-        transfer = _abi_transfer(disasm)
+        transfer = _abi_transfer(disasm, binary_format)
         if transfer is None:
             continue
         inputs, outputs = transfer
@@ -740,7 +748,7 @@ def abi_live_registers(instructions: list[dict[str, Any]], binary_format: str | 
         # the previous transfer (which clobbers caller-saved registers).
         pending_inputs = set(inputs)
         for prior in range(index - 1, -1, -1):
-            if _abi_transfer(disasms[prior]) is not None:
+            if _abi_transfer(disasms[prior], binary_format) is not None:
                 break
             destination = _destination_register(disasms[prior])
             if destination is None:
@@ -755,7 +763,7 @@ def abi_live_registers(instructions: list[dict[str, Any]], binary_format: str | 
         # Outputs: tokens that read the return register before it is redefined.
         pending_outputs = set(outputs)
         for later in range(index + 1, total):
-            if not pending_outputs or _abi_transfer(disasms[later]) is not None:
+            if not pending_outputs or _abi_transfer(disasms[later], binary_format) is not None:
                 break
             for token in _source_registers(disasms[later]):
                 if _CANONICAL_REGISTER.get(token) in pending_outputs:
