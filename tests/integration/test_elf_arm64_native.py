@@ -25,11 +25,16 @@ __attribute__((noinline)) static int direct_target(int value) {
 __attribute__((noinline)) static int indirect_target(int value) {
     return (value ^ 21) - 2;
 }
+__attribute__((noinline)) static int caller_saved_temporary(int value) {
+    int result;
+    __asm__ volatile("mov w9, %w1\\n\\tmov %w0, w9" : "=r"(result) : "r"(value) : "x9");
+    return result;
+}
 static call_target volatile selected_target = indirect_target;
 __attribute__((noinline)) static int composed(int value) {
     uint32_t table[4] = {3, 5, 7, 11};
     int loaded = (int)table[value & 3];
-    int result = selected_target(direct_target(value + loaded));
+    int result = caller_saved_temporary(selected_target(direct_target(value + loaded)));
     for (int index = 0; index < 2; ++index) {
         result += index;
     }
@@ -75,10 +80,10 @@ def _build_arm64_elf(
         "    svc #0\n"
         ".type compute,%function\n"
         "compute:\n"
-        "    mov w1, #0x40\n"
-        "    mov w1, w1\n"
-        "    sub w1, w1, #22\n"
-        "    mov w0, w1\n"
+        "    mov w9, #0x40\n"
+        "    mov w9, w9\n"
+        "    sub w9, w9, #22\n"
+        "    mov w0, w9\n"
         "    ret\n"
         ".size _start, .-_start\n"
     )
