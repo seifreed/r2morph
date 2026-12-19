@@ -611,28 +611,29 @@ def _function_live_in_registers(instructions: list[dict[str, Any]]) -> set[str]:
     """Registers live at function entry, including uses reached through branches."""
     addressed = [instruction.get("addr") for instruction in instructions]
     if instructions and all(isinstance(address, int) for address in addressed):
-        live_in = analyze_function_liveness(instructions, "x86_64")
+        live_in_by_address = analyze_function_liveness(instructions, "x86_64")
         entry_address = addressed[0]
-        entry_live = live_in.get(entry_address)
-        if entry_live is not None:
-            return {
-                canonical for register in entry_live if (canonical := _CANONICAL_REGISTER.get(register)) is not None
-            }
+        if isinstance(entry_address, int):
+            entry_live = live_in_by_address.get(entry_address)
+            if entry_live is not None:
+                return {
+                    canonical for register in entry_live if (canonical := _CANONICAL_REGISTER.get(register)) is not None
+                }
 
     # Synthetic instruction lists without addresses cannot describe branch flow.
     defined: set[str] = set()
-    live_in: set[str] = set()
+    linear_live_in: set[str] = set()
     for instruction in instructions:
         disasm = instruction.get("disasm", "").lower()
         for register in _source_registers(disasm):
             canonical = _CANONICAL_REGISTER.get(register)
             if canonical is not None and canonical not in defined:
-                live_in.add(register)
+                linear_live_in.add(register)
         destination = _destination_register(disasm)
         canonical_destination = _CANONICAL_REGISTER.get(destination) if destination is not None else None
         if canonical_destination is not None:
             defined.add(canonical_destination)
-    return live_in
+    return linear_live_in
 
 
 def abi_live_registers(instructions: list[dict[str, Any]]) -> set[str]:
