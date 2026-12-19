@@ -70,7 +70,7 @@ runtime validation only with binaries you trust.
 format or architecture.
 Register substitution skips x86 conditional moves because they preserve the
 destination when the condition is false. It also pins register families used
-implicitly by `xlat` and `cmpxchg` instructions.
+implicitly by `xlat`, `cmpxchg`, and loop-control instructions.
 Its live-in analysis preserves inputs used by read-modify-write instructions
 (including `lock`-prefixed arithmetic) and unary multiply/divide forms, so
 register renaming preserves values supplied at function entry.

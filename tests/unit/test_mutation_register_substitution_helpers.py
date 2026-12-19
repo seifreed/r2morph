@@ -1,4 +1,5 @@
 from r2morph.mutations.register_substitution import RegisterSubstitutionPass
+from r2morph.mutations.register_substitution_helpers import implicit_operand_pins
 from tests.utils.assertions import expect
 
 _SUBSTITUTE_REGISTER_NUMBER = 10
@@ -78,6 +79,20 @@ def test_register_substitution_pins_read_modify_write_live_in():
         candidates = pass_obj._find_substitution_candidates(instructions, "x64")
 
         expect(all(original != original_register for original, _ in candidates))
+
+
+def test_register_substitution_pins_implicit_loop_counter():
+    pass_obj = RegisterSubstitutionPass()
+    for mnemonic in ("loop", "loope", "loopne", "loopnz", "loopz", "jcxz", "jecxz", "jrcxz"):
+        instructions = [
+            {"disasm": "endbr64"},
+            {"disasm": "mov rcx, rdi"},
+            {"disasm": f"{mnemonic} 0x10"},
+            {"disasm": "ret"},
+        ]
+        expect("rcx" in implicit_operand_pins(instructions))
+        candidates = pass_obj._find_substitution_candidates(instructions, "x64")
+        expect(all(original != "rcx" for original, _ in candidates))
 
 
 def test_aarch64_conditional_select_rewrite_preserves_condition_and_other_fields():
