@@ -228,6 +228,16 @@ def test_abi_live_registers_narrows_known_linux_exit_syscall_inputs() -> None:
     expect(abi_live_registers(instructions, "ELF32") == {"eax", "ebx"})
 
 
+def test_abi_live_registers_narrows_linux_arm64_exit_svc_inputs() -> None:
+    instructions = [
+        {"disasm": "mov x0, 42"},
+        {"disasm": "mov x8, 93"},
+        {"disasm": "svc #0"},
+    ]
+
+    expect(abi_live_registers(instructions, "ELF64") == {"x8", "x0"})
+
+
 def test_find_substitution_candidates_with_arm64_call_excludes_argument_register() -> None:
     """x0 holds the first argument read implicitly by `bl`; renaming it (x0->x4)
     corrupts the call. It must not be a candidate when a call is present."""
@@ -395,6 +405,26 @@ def test_caller_live_registers_uses_only_exit_syscall_argument() -> None:
 
     expect(x64_exit == {"rdi"})
     expect(x86_exit == {"rbx"})
+
+
+def test_caller_live_registers_uses_only_linux_arm64_exit_status() -> None:
+    class Binary:
+        def get_arch_info(self):
+            return {"format": "ELF64"}
+
+        def get_xrefs_to(self, address: int):
+            expect(address == _CALLEE_ADDRESS)
+            return [{"from": _CALLER_CALL_SITE, "fcn_addr": _CALLER_ADDRESS, "type": "CALL"}]
+
+        def get_function_disasm(self, address: int):
+            expect(address == _CALLER_ADDRESS)
+            return [
+                {"addr": _CALLER_CALL_SITE, "disasm": "bl 0x3000"},
+                {"addr": _CALLER_CALL_SITE + 4, "disasm": "mov x8, 93"},
+                {"addr": _CALLER_CALL_SITE + 8, "disasm": "svc #0"},
+            ]
+
+    expect(caller_live_registers(Binary(), _CALLEE_ADDRESS) == {"x0"})
 
 
 def test_caller_live_registers_drops_arm64_register_redefined_after_call() -> None:

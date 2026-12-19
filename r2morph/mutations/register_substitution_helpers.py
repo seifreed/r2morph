@@ -480,9 +480,11 @@ def _linux_exit_syscall_inputs(
     parts = disasm.split()
     mnemonic = parts[0] if parts else ""
     if mnemonic == "syscall":
-        exit_numbers, argument = {60, 231}, "rdi"
+        exit_numbers, number_register, argument = {60, 231}, "rax", "rdi"
     elif mnemonic == "int" and len(parts) > 1 and parts[1].rstrip(",") in {"0x80", "80h"}:
-        exit_numbers, argument = {1, 252}, "rbx"
+        exit_numbers, number_register, argument = {1, 252}, "rax", "rbx"
+    elif mnemonic == "svc":
+        exit_numbers, number_register, argument = {93, 94}, "x8", "x0"
     else:
         return None
 
@@ -490,17 +492,17 @@ def _linux_exit_syscall_inputs(
     for instruction in reversed(instructions[:index]):
         previous = str(instruction.get("disasm", "")).lower()
         destination = _destination_register(previous)
-        if destination is not None and _CANONICAL_REGISTER.get(destination) == "rax":
+        if destination is not None and _CANONICAL_REGISTER.get(destination) == number_register:
             previous_parts = previous.split(None, 1)
             operands = previous_parts[1].split(",", 1) if len(previous_parts) == _MIN_INSTRUCTION_PART_COUNT else []
             if previous_parts[0] in {"mov", "movabs"} and len(operands) == _MIN_INSTRUCTION_PART_COUNT:
                 with suppress(ValueError):
-                    number = int(operands[1].strip().lstrip("$"), 0)
+                    number = int(operands[1].strip().lstrip("$#"), 0)
             break
         transfer = _abi_transfer(previous)
-        if transfer is not None and "rax" in transfer[1]:
+        if transfer is not None:
             break
-    return frozenset({"rax", argument}) if number in exit_numbers else None
+    return frozenset({number_register, argument}) if number in exit_numbers else None
 
 
 def _caller_transfer_inputs(
