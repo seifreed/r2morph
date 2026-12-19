@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "source_commit": "d7c77c990306f9f5bee4a545644f3ce63741f316",
+  "validation_date_utc": "2026-12-19",
+  "host": {
+    "operating_system": "Darwin",
+    "os_release": "27.3.0",
+    "machine_architecture": "arm64",
+    "python_version": "3.15.3"
+  },
+  "suite": "unit",
+  "command": "uv run --no-sync python -W error -m pytest -q tests/unit -m 'not slow' --no-cov --tb=short",
+  "results": {
+    "collected": 7202,
+    "passed": 7200,
+    "failed": 0,
+    "skipped": 7,
+    "duration_seconds": 278.95
+  },
+  "limitations": [
+    "This local macOS arm64 run covers the unit suite, not the complete integration or platform matrix.",
+    "The captured pytest summary does not include reasons for the seven skipped tests."
+  ]
+}
