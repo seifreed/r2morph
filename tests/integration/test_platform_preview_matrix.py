@@ -148,7 +148,11 @@ def _build_target(
                 text=True,
             )
         else:
-            binary_path = _build_arm64_elf(tmp_path, complex_fixture=complex_fixture)
+            binary_path = _build_arm64_elf(
+                tmp_path,
+                complex_fixture=complex_fixture,
+                register_fixture=mutation_name == "RegisterSubstitution",
+            )
         return binary_path, _run_arm64
     if target == "x86-32":
         _require_x86_32_execution()
