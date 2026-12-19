@@ -216,6 +216,18 @@ def test_abi_live_registers_empty_when_no_transfer_present() -> None:
     expect(abi_live_registers([{"disasm": "mov eax, ebx"}, {"disasm": "int3"}]) == set())
 
 
+def test_abi_live_registers_narrows_known_linux_exit_syscall_inputs() -> None:
+    instructions = [
+        {"disasm": "mov ecx, 20"},
+        {"disasm": "add ecx, 22"},
+        {"disasm": "mov ebx, ecx"},
+        {"disasm": "mov eax, 1"},
+        {"disasm": "int 0x80"},
+    ]
+
+    expect(abi_live_registers(instructions, "ELF32") == {"eax", "ebx"})
+
+
 def test_find_substitution_candidates_with_arm64_call_excludes_argument_register() -> None:
     """x0 holds the first argument read implicitly by `bl`; renaming it (x0->x4)
     corrupts the call. It must not be a candidate when a call is present."""
@@ -360,6 +372,7 @@ def test_caller_live_registers_pins_syscall_arguments_after_callee_call() -> Non
 def test_caller_live_registers_uses_only_exit_syscall_argument() -> None:
     class Binary:
         def __init__(self, transfer: str, number: str) -> None:
+            self.binary_format = "ELF64" if transfer == "syscall" else "ELF32"
             self.instructions = [
                 {"addr": _CALLER_CALL_SITE, "disasm": "call 0x3000"},
                 {"addr": _CALLER_CALL_SITE + 5, "disasm": f"mov eax, {number}"},
@@ -367,7 +380,7 @@ def test_caller_live_registers_uses_only_exit_syscall_argument() -> None:
             ]
 
         def get_arch_info(self):
-            return {"format": "ELF"}
+            return {"format": self.binary_format}
 
         def get_xrefs_to(self, address: int):
             expect(address == _CALLEE_ADDRESS)

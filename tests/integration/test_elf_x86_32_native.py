@@ -63,6 +63,21 @@ _SELF_MODIFYING_FAILED_WRITE_CALL = 2
 _SELF_MODIFYING_MIN_ROLLBACK_WRITE_CALLS = 4
 _MOV_ONE_REGISTERS = ("eax", "ebx", "ecx", "edx", "esi", "edi")
 _X86_32_GPRS = ("eax", "ebx", "ecx", "edx", "esi", "edi")
+_REGISTER_SUBSTITUTION_SOURCE = (
+    ".text\n"
+    ".globl _start\n"
+    ".type _start,@function\n"
+    "_start:\n"
+    "    movl $20, %ecx\n"
+    "    addl $22, %ecx\n"
+    "    movl %ecx, %ebx\n"
+    "    nop\n"
+    "    nop\n"
+    "    nop\n"
+    "    movl $1, %eax\n"
+    "    int $0x80\n"
+    ".size _start, .-_start\n"
+)
 
 
 @pytest.fixture(autouse=True)
@@ -872,6 +887,7 @@ def _build_x86_32_elf(
         ".size compute, .-compute\n"
     )
     fixture_source = {
+        "register_substitution": _REGISTER_SUBSTITUTION_SOURCE,
         "api_hashing": api_hashing_source,
         "anti_disassembly": anti_disassembly_source,
         "code_mobility": code_mobility_source,
@@ -4555,7 +4571,7 @@ def test_elf_x86_32_register_substitution_preserves_native_exit_code(tmp_path: P
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_x86_32_elf(tmp_path)
+    binary_path = _build_x86_32_elf(tmp_path, fixture="register_substitution")
     original = run_command([binary_path], text=True, timeout=30)
 
     with Binary(binary_path, writable=True) as binary:
@@ -4578,7 +4594,7 @@ def test_elf_x86_32_register_substitution_probability_zero_is_full_image_noop(tm
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_x86_32_elf(tmp_path)
+    binary_path = _build_x86_32_elf(tmp_path, fixture="register_substitution")
     original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     mutation_pass = RegisterSubstitutionPass(
@@ -4609,7 +4625,7 @@ def test_elf_x86_32_register_substitution_partial_write_restores_full_image(
     if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
         pytest.skip("native ELF x86 32-bit execution requires a Linux x86-64 runner")
 
-    binary_path = _build_x86_32_elf(tmp_path)
+    binary_path = _build_x86_32_elf(tmp_path, fixture="register_substitution")
     original_image = binary_path.read_bytes()
     original = run_command([binary_path], text=True, timeout=30)
     mutation_pass = RegisterSubstitutionPass(

@@ -470,11 +470,11 @@ def _abi_transfer(disasm: str) -> tuple[frozenset[str], frozenset[str]] | None:
     return _transfer_abi(disasm) or _tail_transfer_abi(disasm)
 
 
-def _linux_exit_syscall_argument(
+def _linux_exit_syscall_inputs(
     instructions: list[dict[str, Any]], index: int, binary_format: str | None
-) -> str | None:
-    """Return the sole argument register for a statically identified Linux exit syscall."""
-    if (binary_format or "").casefold() != "elf":
+) -> frozenset[str] | None:
+    """Return input registers for a statically identified Linux exit syscall."""
+    if not (binary_format or "").casefold().startswith("elf"):
         return None
     disasm = str(instructions[index].get("disasm", "")).lower()
     parts = disasm.split()
@@ -500,7 +500,7 @@ def _linux_exit_syscall_argument(
         transfer = _abi_transfer(previous)
         if transfer is not None and "rax" in transfer[1]:
             break
-    return argument if number in exit_numbers else None
+    return frozenset({"rax", argument}) if number in exit_numbers else None
 
 
 def _caller_transfer_inputs(
@@ -510,8 +510,7 @@ def _caller_transfer_inputs(
     transfer = _abi_transfer(disasm)
     if transfer is None:
         return frozenset()
-    exit_argument = _linux_exit_syscall_argument(instructions, index, binary_format)
-    return frozenset({exit_argument}) if exit_argument is not None else transfer[0]
+    return _linux_exit_syscall_inputs(instructions, index, binary_format) or transfer[0]
 
 
 def _binary_format(binary: Any) -> str | None:
@@ -719,7 +718,7 @@ def _function_live_in_registers(instructions: list[dict[str, Any]]) -> set[str]:
     return linear_live_in
 
 
-def abi_live_registers(instructions: list[dict[str, Any]]) -> set[str]:
+def abi_live_registers(instructions: list[dict[str, Any]], binary_format: str | None = None) -> set[str]:
     """Register tokens whose value a call/syscall consumes (argument, by the last
     write that reaches the transfer) or produces and is then read (return value).
     Renaming these would corrupt the transfer; everything else stays substitutable.
@@ -733,6 +732,7 @@ def abi_live_registers(instructions: list[dict[str, Any]]) -> set[str]:
         if transfer is None:
             continue
         inputs, outputs = transfer
+        inputs = _linux_exit_syscall_inputs(instructions, index, binary_format) or inputs
 
         # Inputs: the token that last writes each argument register, scanning back to
         # the previous transfer (which clobbers caller-saved registers).
@@ -904,7 +904,7 @@ def find_substitution_candidates(
     # no renameable operand; never rename them and never overwrite them.
     result_registers = return_value_pins(instructions)
     abi_regs = (
-        abi_live_registers(instructions)
+        abi_live_registers(instructions, binary_format)
         | result_registers
         | implicit_operand_pins(instructions)
         | memory_operand_pins(instructions)
