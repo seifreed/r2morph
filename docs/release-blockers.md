@@ -65,6 +65,15 @@ saved both the output binary and report. Wheel SHA-256:
 macOS ARM64/Python 3.15.3 package evidence for that fixture; it does not replace
 the pending exact-main CI, cross-platform parity, or scale evidence.
 
+Exact-main workflow run
+[`50511221468`](https://github.com/seifreed/r2morph/actions/runs/50511221468)
+on source SHA `421cdc87adc042af842289d0b3be36bcdabc775b` also passed its native
+Linux ARM64 job. The uploaded JUnit reports contain 44 ARM64 integration cases
+and four instruction-substitution cases, with zero failures, errors, or skips.
+They cover the listed native fixtures and rollback/no-op checks only; they do
+not establish general ARM64 parity. The broader CI and platform aggregation
+remain in progress.
+
 `SelfModifyingCode × ELF64 AArch64` accepts the pinned static `ET_EXEC` fixture
 with a page-local straight-line leaf body. Exact-main Linux ARM64 run
 [`49094627048`](https://github.com/seifreed/r2morph/actions/runs/49094627048)
