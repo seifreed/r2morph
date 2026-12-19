@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 _MIN_INSTRUCTION_PART_COUNT = 2
 _X64_IN_PLACE_32_BIT_BASES = frozenset({"rax", "rcx", "rdx"})
-_READ_DESTINATION_MNEMONICS = frozenset(
+_READ_FIRST_OPERAND_MNEMONICS = frozenset(
     {
         "adc",
         "add",
@@ -25,6 +25,9 @@ _READ_DESTINATION_MNEMONICS = frozenset(
         "cmpxchg",
         "dec",
         "inc",
+        "div",
+        "idiv",
+        "mul",
         "neg",
         "not",
         "or",
@@ -488,15 +491,15 @@ def _source_registers(disasm: str) -> set[str]:
     operands = parts[1].split(",")
     tokens = set(_register_tokens(parts[1]))
     destination = _destination_register(disasm)
-    reads_destination = (
-        mnemonic in _READ_DESTINATION_MNEMONICS
+    reads_first_operand = (
+        mnemonic in _READ_FIRST_OPERAND_MNEMONICS
         or mnemonic.startswith("cmov")
-        or (mnemonic == "imul" and len(operands) == _MIN_INSTRUCTION_PART_COUNT)
+        or (mnemonic == "imul" and len(operands) <= _MIN_INSTRUCTION_PART_COUNT)
     )
     if (
         destination is not None
         and destination not in _register_tokens(",".join(operands[1:]))
-        and not reads_destination
+        and not reads_first_operand
     ):
         tokens.discard(destination)
     return tokens

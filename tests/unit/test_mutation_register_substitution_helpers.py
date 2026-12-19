@@ -56,16 +56,27 @@ def test_register_substitution_helpers():
 
 def test_register_substitution_pins_read_modify_write_live_in():
     pass_obj = RegisterSubstitutionPass()
-    for read_write in ("shl rdx, 2", "add rdx, 1", "cmovne rdx, rsi", "imul rdx, rsi", "bt rdx, 0"):
+    read_first_operand = (
+        ("shl rdx, 2", "rdx"),
+        ("add rdx, 1", "rdx"),
+        ("cmovne rdx, rsi", "rdx"),
+        ("imul rdx, rsi", "rdx"),
+        ("bt rdx, 0", "rdx"),
+        ("mul rsi", "rsi"),
+        ("div rsi", "rsi"),
+        ("idiv rsi", "rsi"),
+        ("imul rsi", "rsi"),
+    )
+    for read_write, original_register in read_first_operand:
         instructions = [
             {"disasm": "endbr64"},
             {"disasm": read_write},
-            {"disasm": "cmp rdx, 0x10"},
+            {"disasm": f"cmp {original_register}, 0x10"},
             {"disasm": "ret"},
         ]
         candidates = pass_obj._find_substitution_candidates(instructions, "x64")
 
-        expect(all(original != "rdx" for original, _ in candidates))
+        expect(all(original != original_register for original, _ in candidates))
 
 
 def test_aarch64_conditional_select_rewrite_preserves_condition_and_other_fields():
