@@ -37,6 +37,14 @@ REGISTER_ENCODING = {
         "ebp": 5,
         "esi": 6,
         "edi": 7,
+        "r8d": 8,
+        "r9d": 9,
+        "r10d": 10,
+        "r11d": 11,
+        "r12d": 12,
+        "r13d": 13,
+        "r14d": 14,
+        "r15d": 15,
     },
     "reg16": {
         "ax": 0,
@@ -330,9 +338,18 @@ class AssemblyService:
             opcode = 0x6E
         else:
             return None
-        rex = bytes([0x44]) if xmm_code >= _EXTENDED_REGISTER_ENCODING_START else b""
+        rex = 0x40
+        has_rex = False
+        if gp_code >= _EXTENDED_REGISTER_ENCODING_START:
+            rex |= 0x01
+            gp_code &= 0x07
+            has_rex = True
+        if xmm_code >= _EXTENDED_REGISTER_ENCODING_START:
+            rex |= 0x04
+            has_rex = True
         modrm = 0xC0 | ((xmm_code & 0x07) << 3) | gp_code
-        return b"\x66" + rex + bytes([0x0F, opcode, modrm])
+        rex_prefix = bytes([rex]) if has_rex else b""
+        return b"\x66" + rex_prefix + bytes([0x0F, opcode, modrm])
 
     def _assemble_segment_prefix_fallback(self, binary: Binary, instruction: str) -> bytes | None:
         """

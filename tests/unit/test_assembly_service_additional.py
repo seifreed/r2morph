@@ -1,4 +1,5 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -21,6 +22,21 @@ def test_assembly_service_normalizes_arm64_stack_offsets() -> None:
 
 def test_movd_fallback_encodes_xmm_to_gp_register() -> None:
     expect(AssemblyService._assemble_movd_fallback("movd edx, xmm6") == b"\x66\x0f\x7e\xf2")
+
+
+def test_movd_fallback_encodes_extended_gp_and_xmm_registers() -> None:
+    expect(AssemblyService._assemble_movd_fallback("movd r9d, xmm6") == b"\x66\x41\x0f\x7e\xf1")
+    expect(AssemblyService._assemble_movd_fallback("movd xmm6, r9d") == b"\x66\x41\x0f\x6e\xf1")
+    expect(AssemblyService._assemble_movd_fallback("movd r9d, xmm8") == b"\x66\x45\x0f\x7e\xc1")
+
+
+def test_assembly_service_uses_extended_movd_fallback_when_r2_rejects_it() -> None:
+    binary = SimpleNamespace(
+        r2=SimpleNamespace(cmd=lambda _: ""),
+        _resolve_symbolic_vars=lambda instruction, _: instruction,
+    )
+
+    expect(AssemblyService().assemble(binary, "movd r9d, xmm6") == b"\x66\x41\x0f\x7e\xf1")
 
 
 def test_assembly_service_resolve_symbolic_vars():

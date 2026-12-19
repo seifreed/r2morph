@@ -595,7 +595,7 @@ def test_elf_arm64_nop_insertion_restores_partial_instruction_write(
 ) -> None:
     _require_arm64_execution()
 
-    binary_path = _build_arm64_elf(tmp_path, register_fixture=True)
+    binary_path = _build_arm64_elf(tmp_path)
     original = binary_path.read_bytes()
     with Binary(binary_path, writable=True) as binary:
         binary.analyze()
@@ -928,7 +928,7 @@ def test_elf_arm64_instruction_substitution_validator_rejection_restores_full_im
 def test_elf_arm64_register_substitution_preserves_native_exit_code(tmp_path: Path) -> None:
     _require_arm64_execution()
 
-    binary_path = _build_arm64_elf(tmp_path)
+    binary_path = _build_arm64_elf(tmp_path, register_fixture=True)
     original = _run_arm64(binary_path)
 
     with Binary(binary_path, writable=True) as binary:
