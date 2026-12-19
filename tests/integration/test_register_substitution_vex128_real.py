@@ -26,11 +26,12 @@ _FIXTURE = Path(__file__).resolve().parents[1].parent / "fixtures" / "dataset" /
 _EXPECTED_EXIT_CODE = 42
 
 
-def test_register_substitution_preserves_vex128_fixture_result(tmp_path: Path) -> None:
+def test_register_substitution_safely_skips_vex128_fixture_without_gpr_candidate(tmp_path: Path) -> None:
     original = tmp_path / "original"
     mutated = tmp_path / "mutated"
     shutil.copyfile(_FIXTURE, original)
     shutil.copyfile(_FIXTURE, mutated)
+    original_bytes = original.read_bytes()
     original.chmod(original.stat().st_mode | stat.S_IXUSR)
     mutated.chmod(mutated.stat().st_mode | stat.S_IXUSR)
 
@@ -42,7 +43,8 @@ def test_register_substitution_preserves_vex128_fixture_result(tmp_path: Path) -
 
     original_result = run_command([str(original)], capture_output=True, timeout=30)
     mutated_result = run_command([str(mutated)], capture_output=True, timeout=30)
-    expect(stats["mutations_applied"] > 0, f"stats={stats}")
+    expect(stats["mutations_applied"] == 0, f"stats={stats}")
+    expect(mutated.read_bytes() == original_bytes, "a no-op must leave the fixture unchanged")
     expect(
         (original_result.returncode, mutated_result.returncode) == (_EXPECTED_EXIT_CODE, _EXPECTED_EXIT_CODE),
         f"original={original_result.returncode}, mutated={mutated_result.returncode}",

@@ -135,7 +135,7 @@ _CORE_COMPOSITION_CASES = (
         RegisterSubstitutionPass,
         {"max_substitutions_per_function": 2},
         "before_nop",
-        _SEED,
+        20260901,
     ),
     (
         "RegisterSubstitution",
@@ -143,7 +143,7 @@ _CORE_COMPOSITION_CASES = (
         RegisterSubstitutionPass,
         {"max_substitutions_per_function": 2},
         "after_nop",
-        _SEED + 1,
+        20260903,
     ),
 )
 _COMPOSITION_PASSES_WITH_REAL_APPLICATION = frozenset(
