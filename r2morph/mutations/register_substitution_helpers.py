@@ -683,19 +683,21 @@ def abi_live_registers(instructions: list[dict[str, Any]]) -> set[str]:
 
 
 def return_value_pins(instructions: list[dict[str, Any]]) -> set[str]:
-    """Pin ABI return-register families in functions that contain a return."""
+    """Pin ABI result registers for returns and terminal tail exits."""
     disasms = [str(insn.get("disasm", "")).lower().strip() for insn in instructions]
     has_return = any(disasm.split()[:1] in (["ret"], ["retn"]) for disasm in disasms)
+    last_mnemonic = disasms[-1].split(None, 1)[0] if disasms and disasms[-1] else ""
+    has_tail_exit = last_mnemonic in {"jmp", "b", "br", "bx"}
     has_arm32_return = any(
         disasm.startswith(("bx lr", "mov pc, lr")) or (disasm.startswith("pop ") and " pc" in disasm)
         for disasm in disasms
     )
-    if not has_return and not has_arm32_return:
+    if not has_return and not has_arm32_return and not has_tail_exit:
         return set()
     pinned: set[str] = set()
     for base in _RETURN_REGISTERS:
         pinned |= _REGISTER_FAMILY.get(base, {base})
-    if has_arm32_return:
+    if has_arm32_return or has_tail_exit:
         pinned.add("r0")
     return pinned
 
