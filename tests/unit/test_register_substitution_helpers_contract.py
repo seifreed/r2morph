@@ -131,6 +131,25 @@ def test_find_substitution_candidates_with_return_pins_abi_result_register() -> 
     expect(return_value_pins(instructions) >= {"eax", "rax"})
 
 
+def test_register_substitution_preserves_secondary_return_registers() -> None:
+    x64_return = [{"disasm": "mov edx, 0x20d"}, {"disasm": "ret"}]
+    x64_call_result = [
+        {"disasm": "call sym.return_str"},
+        {"disasm": "test edx, edx"},
+        {"disasm": "ret"},
+    ]
+    arm64_return = [{"disasm": "mov x1, x0"}, {"disasm": "ret"}]
+    arm32_return = [{"disasm": "mov r1, 0x20d"}, {"disasm": "bx lr"}]
+
+    expect("edx" not in {original for original, _ in find_substitution_candidates(x64_return, "x64")})
+    expect("edx" not in {substitute for _, substitute in find_substitution_candidates(x64_return, "x64")})
+    expect("edx" in abi_live_registers(x64_call_result))
+    expect("x1" not in {original for original, _ in find_substitution_candidates(arm64_return, "arm64")})
+    expect("x1" not in {substitute for _, substitute in find_substitution_candidates(arm64_return, "arm64")})
+    expect("r1" not in {original for original, _ in find_substitution_candidates(arm32_return, "arm")})
+    expect("r1" not in {substitute for _, substitute in find_substitution_candidates(arm32_return, "arm")})
+
+
 def test_find_substitution_candidates_with_tail_exit_pins_abi_result_register() -> None:
     instructions = [
         {"addr": 0x1000, "disasm": "mov rax, rdi"},

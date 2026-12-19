@@ -287,8 +287,10 @@ _SVC_INPUT_REGISTERS = frozenset({f"x{n}" for n in range(9)})
 _SVC_OUTPUT_REGISTERS = frozenset({"x0"})
 _CALL_INPUT_REGISTERS_X86 = frozenset({"rdi", "rsi", "rdx", "rcx", "r8", "r9"})
 _CALL_INPUT_REGISTERS_ARM = frozenset({f"x{n}" for n in range(8)})
-_CALL_OUTPUT_REGISTERS = frozenset({"rax", "x0"})
-_RETURN_REGISTERS = frozenset({"rax", "x0"})
+# Multi-register return values use RDX:RAX, X1:X0, or R1:R0 depending on ABI.
+_CALL_OUTPUT_REGISTERS = frozenset({"rax", "rdx", "x0", "x1", "r0", "r1"})
+_RETURN_REGISTERS = frozenset({"rax", "x0", "r0"})
+_SECONDARY_RETURN_REGISTERS = frozenset({"rdx", "x1", "r1"})
 
 _SYSCALL_INT_VECTORS = frozenset({"0x80", "80h", "0x2e", "2eh"})
 _DIRECT_TAIL_TARGET_PREFIXES = ("sym.", "fcn.", "imp.")
@@ -695,7 +697,8 @@ def return_value_pins(instructions: list[dict[str, Any]]) -> set[str]:
     if not has_return and not has_arm32_return and not has_tail_exit:
         return set()
     pinned: set[str] = set()
-    for base in _RETURN_REGISTERS:
+    used_bases = _register_bases(instructions)
+    for base in _RETURN_REGISTERS | (_SECONDARY_RETURN_REGISTERS & used_bases):
         pinned |= _REGISTER_FAMILY.get(base, {base})
     if has_arm32_return or has_tail_exit:
         pinned.add("r0")
