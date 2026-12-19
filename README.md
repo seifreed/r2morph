@@ -71,6 +71,8 @@ format or architecture.
 Register substitution skips x86 conditional moves because they preserve the
 destination when the condition is false. It also pins register families used
 implicitly by `xlat` and `cmpxchg` instructions.
+Its live-in analysis treats read-modify-write destinations such as `shl rdx, 2`
+as inputs, so register renaming preserves values supplied at function entry.
 The support matrix records a validation level for each exact pass/format/
 architecture cell. Its 22 official Linux ELF x86-64 cells are
 `native-validated`; other cells are conservatively `fixture-validated`, with

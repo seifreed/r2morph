@@ -54,6 +54,20 @@ def test_register_substitution_helpers():
     expect(pass_obj._substituted_disasm({"disasm": "str w8, [var_8h]"}, "w8", "w1") == "str w1, [var_8h]")
 
 
+def test_register_substitution_pins_read_modify_write_live_in():
+    pass_obj = RegisterSubstitutionPass()
+    for read_write in ("shl rdx, 2", "add rdx, 1", "cmovne rdx, rsi", "imul rdx, rsi", "bt rdx, 0"):
+        instructions = [
+            {"disasm": "endbr64"},
+            {"disasm": read_write},
+            {"disasm": "cmp rdx, 0x10"},
+            {"disasm": "ret"},
+        ]
+        candidates = pass_obj._find_substitution_candidates(instructions, "x64")
+
+        expect(all(original != "rdx" for original, _ in candidates))
+
+
 def test_aarch64_conditional_select_rewrite_preserves_condition_and_other_fields():
     original = bytes.fromhex("2020801a")  # csel w0, w1, w0, hs
     rewritten = RegisterSubstitutionPass._rewrite_aarch64_conditional_select(

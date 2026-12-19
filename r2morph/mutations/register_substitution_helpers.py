@@ -13,6 +13,38 @@ logger = logging.getLogger(__name__)
 
 _MIN_INSTRUCTION_PART_COUNT = 2
 _X64_IN_PLACE_32_BIT_BASES = frozenset({"rax", "rcx", "rdx"})
+_READ_DESTINATION_MNEMONICS = frozenset(
+    {
+        "adc",
+        "add",
+        "and",
+        "bt",
+        "btc",
+        "btr",
+        "bts",
+        "cmpxchg",
+        "dec",
+        "inc",
+        "neg",
+        "not",
+        "or",
+        "rcl",
+        "rcr",
+        "rol",
+        "ror",
+        "sal",
+        "sar",
+        "sbb",
+        "shl",
+        "shld",
+        "shr",
+        "shrd",
+        "sub",
+        "xadd",
+        "xchg",
+        "xor",
+    }
+)
 
 REGISTER_CLASSES: dict[str, dict[str, list[str]]] = {
     "x86": {
@@ -452,10 +484,20 @@ def _source_registers(disasm: str) -> set[str]:
     parts = disasm.split(None, 1)
     if len(parts) < _MIN_INSTRUCTION_PART_COUNT:
         return set()
+    mnemonic = parts[0].lower()
     operands = parts[1].split(",")
     tokens = set(_register_tokens(parts[1]))
     destination = _destination_register(disasm)
-    if destination is not None and destination not in _register_tokens(",".join(operands[1:])):
+    reads_destination = (
+        mnemonic in _READ_DESTINATION_MNEMONICS
+        or mnemonic.startswith("cmov")
+        or (mnemonic == "imul" and len(operands) == _MIN_INSTRUCTION_PART_COUNT)
+    )
+    if (
+        destination is not None
+        and destination not in _register_tokens(",".join(operands[1:]))
+        and not reads_destination
+    ):
         tokens.discard(destination)
     return tokens
 
