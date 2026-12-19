@@ -799,11 +799,16 @@ def return_value_pins(instructions: list[dict[str, Any]]) -> set[str]:
 def _abi_return_targets(result_registers: set[str], arch: str) -> frozenset[str]:
     if not result_registers:
         return frozenset()
-    # A32 has only four caller-saved GPRs; reserve r1 only for an observed pair return.
-    secondary = _SECONDARY_RETURN_REGISTERS
-    if arch == "arm":
-        secondary = frozenset(_CANONICAL_REGISTER.get(register, register) for register in result_registers) & secondary
-    return _RETURN_REGISTERS | secondary
+    primary = {"x64": "rax", "x86": "rax", "arm64": "x0", "arm": "r0"}.get(arch)
+    secondary = {"x64": "rdx", "x86": "rdx", "arm64": "x1", "arm": "r1"}.get(arch)
+    if primary is None or secondary is None:
+        return frozenset()
+    if arch in {"x64", "arm64"}:
+        return frozenset({primary, secondary})
+    # The small x86 and A32 caller-saved banks need the secondary target only
+    # when the disassembly shows a pair return.
+    observed = {_CANONICAL_REGISTER.get(register, register) for register in result_registers}
+    return frozenset({primary} | ({secondary} & observed))
 
 
 # Instructions whose register operands are implicit (not written in the disassembly),

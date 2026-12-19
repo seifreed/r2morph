@@ -217,6 +217,20 @@ def test_find_substitution_candidates_with_arm32_return_pins_r0() -> None:
     expect("r1" in _abi_return_targets(pair_return, "arm"))
 
 
+def test_abi_return_targets_are_scoped_to_the_active_architecture() -> None:
+    expect(_abi_return_targets({"rax", "x0", "r0"}, "x64") == {"rax", "rdx"})
+    expect(_abi_return_targets({"rax", "x0", "r0"}, "x86") == {"rax"})
+    expect(_abi_return_targets({"rax", "x0", "r0"}, "arm64") == {"x0", "x1"})
+    expect(_abi_return_targets({"rax", "x0", "r0"}, "arm") == {"r0"})
+    expect(_abi_return_targets({"eax", "edx"}, "x86") == {"rax", "rdx"})
+
+
+def test_x86_register_substitution_keeps_edx_available_for_single_return() -> None:
+    instructions = [{"disasm": "mov ecx, ecx"}, {"disasm": "ret"}]
+
+    expect(find_substitution_candidates(instructions, "x86") == [("ecx", "edx")])
+
+
 def test_arm32_single_register_return_leaves_r1_available_as_a_substitute() -> None:
     instructions = [
         {"disasm": "mov r2, 40"},
