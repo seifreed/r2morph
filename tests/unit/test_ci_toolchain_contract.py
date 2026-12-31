@@ -1563,19 +1563,13 @@ def test_windows_ci_runs_native_pe_preview_smoke_with_both_mingw_targets() -> No
         "pe-register-substitution-x86": (
             "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
         ),
-        "pe-import-obfuscation-x86-64": "runner.os == 'Windows' && matrix.python-version == '3.12'",
-        "pe-import-obfuscation-x86": (
-            "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
-            "&& steps.pe-import-obfuscation-x86-64.outcome == 'success'"
-        ),
+        "pe-import-obfuscation-x86-64": "always() && runner.os == 'Windows' && matrix.python-version == '3.12'",
+        "pe-import-obfuscation-x86": "always() && runner.os == 'Windows' && matrix.python-version == '3.12'",
         "pe-self-modifying-code-x86": (
             "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
             "&& steps.pe-import-obfuscation-x86.outcome == 'success'"
         ),
-        "pe-self-modifying-code-x86-64": (
-            "always() && runner.os == 'Windows' && matrix.python-version == '3.12' "
-            "&& steps.pe-self-modifying-code-x86.outcome == 'success'"
-        ),
+        "pe-self-modifying-code-x86-64": "always() && runner.os == 'Windows' && matrix.python-version == '3.12'",
     }
 
     expect(
@@ -2088,7 +2082,7 @@ def test_native_windows_pe_x86_64_register_substitution_requires_complete_junit_
     )
 
     expect(
-        smoke["if"] == "runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        smoke["if"] == "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
         and smoke["continue-on-error"] is True
         and '--junitxml="$RUNNER_TEMP/windows-pe-register-substitution-x86-64.xml"' in smoke["run"]
         and all(case in smoke["run"] for case in required_cases)
@@ -2126,7 +2120,7 @@ def test_native_windows_pe_x86_64_data_flow_mutation_requires_complete_transacti
     )
 
     expect(
-        smoke["if"] == "runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
+        smoke["if"] == "always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'"
         and smoke["continue-on-error"] is True
         and '--junitxml="$RUNNER_TEMP/windows-pe-data-flow-mutation-x86-64-transactional.xml"' in smoke["run"]
         and all(case in smoke["run"] for case in required_cases)

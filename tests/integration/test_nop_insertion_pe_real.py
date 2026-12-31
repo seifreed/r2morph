@@ -1831,6 +1831,7 @@ def _build_function_outlining_pe_x86_fixture(tmp_path: Path) -> tuple[Path, str 
 
 def test_function_outlining_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
     binary_path, runtime = _build_function_outlining_pe_x86_fixture(tmp_path)
+    shutil.copy2(binary_path, binary_path.with_suffix(".original.exe"))
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0, f"generated PE x86 outlining fixture failed: {original!r}")
 

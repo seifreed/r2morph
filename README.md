@@ -205,6 +205,10 @@ Place workflow options after the subcommand. Simple-mode `-i`, `-o`, `-a`,
 `-f`, and `--seed` before a subcommand are rejected rather than ignored.
 CLI option-error tests cover both plain and forced-color diagnostics and verify
 that invalid options do not start the workflow or clear the analysis cache.
+Windows CI runs independent PE transaction suites even after another mutation
+suite fails; their JUnit gates still reject missing, skipped, or failing cases.
+Failing native PE x86 FunctionOutlining runs retain their generated source and
+original/mutated executables as a reproduction artifact for five days.
 Unknown validation modes, rollback policies, symbolic policies, and report
 formats are rejected with status 2. Timeouts and function display limits must
 be positive. Mutation workflows currently reject `--cache` because they do

@@ -28,6 +28,26 @@ _EXPECTED_ELF_AARCH64_ANTI_DISASSEMBLY_APT_COMMANDS = 2
 _EXPECTED_ADVERSARIAL_MAX_PARALLEL = 8
 
 
+def test_independent_windows_pe_evidence_suites_survive_other_test_failures() -> None:
+    workflow = yaml.safe_load((_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["cross-platform-tests"]["steps"]
+    required = {
+        "Run native PE x86-64 DataFlowMutation transactional cases",
+        "Run native PE OpaquePredicates transactional cases",
+        "Run native PE PatternSubstitution cases",
+        "Run native PE x86 and x86-64 ControlFlowFlattening transaction cases",
+        "Run native PE x86-64 RegisterSubstitution cases",
+        "Run native PE x86-64 ImportObfuscation transactional cases",
+        "Run native PE x86 ImportObfuscation transactional cases",
+        "Run native PE x86-64 SelfModifyingCode smoke",
+    }
+    selected = [step for step in steps if step["name"] in required]
+    expect({step["name"] for step in selected} == required)
+    for step in selected:
+        expect(step["if"].startswith("always() && runner.os == 'Windows'"), step["name"])
+        expect("steps." not in step["if"], step["name"])
+
+
 def test_ubuntu_package_index_updates_are_time_bounded() -> None:
     for workflow_path in _DEPENDENCY_WORKFLOWS:
         commands = workflow_path.read_text(encoding="utf-8").splitlines()

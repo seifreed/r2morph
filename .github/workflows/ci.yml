@@ -5541,7 +5541,7 @@ jobs:
 
       - name: Run native PE x86-64 DataFlowMutation transactional cases
         id: pe-data-flow-mutation-x86-64-transactional
-        if: runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
         timeout-minutes: 5
         continue-on-error: true
         shell: bash
@@ -6118,12 +6118,22 @@ jobs:
         shell: bash
         run: |
           python -W error -m pytest -s -vv --no-cov --tb=short -o faulthandler_timeout=60 \
+            --basetemp="$RUNNER_TEMP/pe-function-outlining-x86-repro" \
             --junitxml="$RUNNER_TEMP/windows-pe-function-outlining-x86-transactional.xml" \
             tests/integration/test_nop_insertion_pe_real.py::test_function_outlining_pe_x86_preserves_native_observables \
             tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_function_outlining_probability_zero_is_byte_noop \
             tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_function_outlining_partial_write_restores_full_image \
             tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_function_outlining_validation_rejection_restores_full_image \
             tests/integration/test_nop_insertion_pe_real.py::test_pe_x86_function_outlining_validation_exception_restores_full_image
+
+      - name: Upload failing native PE x86 FunctionOutlining fixture
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-function-outlining-x86-transactional.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-pe-function-outlining-x86-repro-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pe-function-outlining-x86-repro
+          if-no-files-found: error
+          retention-days: 5
 
       - name: Require native PE x86 FunctionOutlining transactional JUnit evidence
         if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
@@ -6263,7 +6273,7 @@ jobs:
 
       - name: Run native PE OpaquePredicates transactional cases
         id: pe-opaque-predicates-transactional
-        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-opaque-predicates-x86-64.outcome == 'success'
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
         timeout-minutes: 10
         continue-on-error: true
         shell: bash
@@ -6324,7 +6334,7 @@ jobs:
 
       - name: Run native PE PatternSubstitution cases
         id: pe-pattern-substitution
-        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-opaque-predicates-transactional.outcome == 'success'
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
         timeout-minutes: 10
         continue-on-error: true
         shell: bash
@@ -6487,7 +6497,7 @@ jobs:
             tests/integration/test_nop_insertion_pe_real.py::test_control_flow_flattening_pe_x86_64_preserves_native_observables
 
       - name: Run native PE x86 and x86-64 ControlFlowFlattening transaction cases
-        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-control-flow-flattening-x86-64.outcome == 'success'
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
         timeout-minutes: 10
         shell: bash
         run: |
@@ -6953,7 +6963,7 @@ jobs:
 
       - name: Run native PE x86-64 RegisterSubstitution cases
         id: pe-register-substitution-x86-64
-        if: runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
+        if: always() && runner.os == 'Windows' && runner.arch == 'X64' && matrix.python-version == '3.12'
         timeout-minutes: 5
         continue-on-error: true
         shell: bash
@@ -7071,7 +7081,7 @@ jobs:
 
       - name: Run native PE x86-64 ImportObfuscation transactional cases
         id: pe-import-obfuscation-x86-64
-        if: runner.os == 'Windows' && matrix.python-version == '3.12'
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
         timeout-minutes: 5
         continue-on-error: true
         shell: bash
@@ -7084,7 +7094,7 @@ jobs:
 
       - name: Run native PE x86 ImportObfuscation transactional cases
         id: pe-import-obfuscation-x86
-        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-import-obfuscation-x86-64.outcome == 'success'
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
         timeout-minutes: 5
         continue-on-error: true
         shell: bash
@@ -7171,7 +7181,7 @@ jobs:
 
       - name: Run native PE x86-64 SelfModifyingCode smoke
         id: pe-self-modifying-code-x86-64
-        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12' && steps.pe-self-modifying-code-x86.outcome == 'success'
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.12'
         timeout-minutes: 5
         continue-on-error: true
         shell: bash
