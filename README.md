@@ -203,6 +203,8 @@ report. Structural validation alone does not establish runtime equivalence.
 
 Place workflow options after the subcommand. Simple-mode `-i`, `-o`, `-a`,
 `-f`, and `--seed` before a subcommand are rejected rather than ignored.
+CLI option-error tests cover both plain and forced-color diagnostics and verify
+that invalid options do not start the workflow or clear the analysis cache.
 Unknown validation modes, rollback policies, symbolic policies, and report
 formats are rejected with status 2. Timeouts and function display limits must
 be positive. Mutation workflows currently reject `--cache` because they do

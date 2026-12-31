@@ -3,6 +3,7 @@ from __future__ import annotations
 from unittest.mock import patch
 
 import pytest
+from rich.text import Text
 from typer.testing import CliRunner
 
 from r2morph import cli
@@ -12,6 +13,7 @@ _USAGE_ERROR = 2
 
 
 @pytest.mark.parametrize("command", ["morph", "mutate"])
+@pytest.mark.parametrize("force_color", ["0", "1"])
 @pytest.mark.parametrize(
     ("flag", "value"),
     [
@@ -23,16 +25,17 @@ _USAGE_ERROR = 2
         ("--cache", None),
     ],
 )
-def test_mutation_options_fail_before_side_effects(tmp_path, command, flag, value) -> None:
+def test_mutation_options_fail_before_side_effects(tmp_path, command, flag, value, force_color) -> None:
     source = tmp_path / "in.bin"
     source.write_bytes(b"preserve input")
     args = [command, str(source), "--clear-cache", flag]
     if value is not None:
         args.append(value)
     with patch.object(cli, "_run_morph_workflow") as run, patch.object(cli, "import_module") as load:
-        result = CliRunner().invoke(cli.app, args)
+        result = CliRunner().invoke(cli.app, args, env={"FORCE_COLOR": force_color})
     expect(result.exit_code == _USAGE_ERROR, result.output)
-    expect(flag in result.output and not run.called and not load.called)
+    expect(flag in Text.from_ansi(result.output).plain, result.output)
+    expect(not run.called and not load.called)
     expect(source.read_bytes() == b"preserve input")
 
 
