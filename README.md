@@ -203,7 +203,7 @@ report. Structural validation alone does not establish runtime equivalence.
 
 Place workflow options after the subcommand. Simple-mode `-i`, `-o`, `-a`,
 `-f`, and `--seed` before a subcommand are rejected rather than ignored.
-CLI option-error tests cover both plain and forced-color diagnostics and verify
+CLI option-error tests explicitly select and verify both plain and colored diagnostics, and check
 that invalid options do not start the workflow or clear the analysis cache.
 Windows CI runs independent PE transaction suites even after another mutation
 suite fails; their JUnit gates still reject missing, skipped, or failing cases.

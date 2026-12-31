@@ -13,7 +13,7 @@ _USAGE_ERROR = 2
 
 
 @pytest.mark.parametrize("command", ["morph", "mutate"])
-@pytest.mark.parametrize("force_color", ["0", "1"])
+@pytest.mark.parametrize("force_terminal", [False, True])
 @pytest.mark.parametrize(
     ("flag", "value"),
     [
@@ -25,15 +25,20 @@ _USAGE_ERROR = 2
         ("--cache", None),
     ],
 )
-def test_mutation_options_fail_before_side_effects(tmp_path, command, flag, value, force_color) -> None:
+def test_mutation_options_fail_before_side_effects(tmp_path, command, flag, value, force_terminal) -> None:
     source = tmp_path / "in.bin"
     source.write_bytes(b"preserve input")
     args = [command, str(source), "--clear-cache", flag]
     if value is not None:
         args.append(value)
-    with patch.object(cli, "_run_morph_workflow") as run, patch.object(cli, "import_module") as load:
-        result = CliRunner().invoke(cli.app, args, env={"FORCE_COLOR": force_color})
+    with (
+        patch.object(cli, "_run_morph_workflow") as run,
+        patch.object(cli, "import_module") as load,
+        patch("typer.rich_utils.FORCE_TERMINAL", force_terminal),
+    ):
+        result = CliRunner().invoke(cli.app, args)
     expect(result.exit_code == _USAGE_ERROR, result.output)
+    expect(("\x1b[" in result.output) == force_terminal, result.output)
     expect(flag in Text.from_ansi(result.output).plain, result.output)
     expect(not run.called and not load.called)
     expect(source.read_bytes() == b"preserve input")
