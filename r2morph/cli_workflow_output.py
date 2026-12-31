@@ -33,7 +33,9 @@ class GateOutputOptions:
     report_format: str = "json"
 
 
-def print_mutation_summary(result: dict[str, Any], output_path: Path | None = None) -> None:
+def print_mutation_summary(
+    result: dict[str, Any], output_path: Path | None = None, *, output_changed: bool | None = None
+) -> None:
     table = Table(title="Mutation Engine Results")
     table.add_column("Metric", style="cyan")
     table.add_column("Value", style="green")
@@ -66,7 +68,14 @@ def print_mutation_summary(result: dict[str, Any], output_path: Path | None = No
 
     console.print(table)
     if output_path is not None:
-        console.print(f"\n[bold green]OK[/bold green] Binary saved to: {output_path}")
+        if output_changed is False:
+            console.print("\n[bold yellow]NO CHANGES[/bold yellow] Output is byte-identical to the input.")
+            console.print(f"Binary saved to: {output_path}")
+        elif not result.get("total_mutations", 0):
+            console.print("\n[yellow]No mutations retained; see pass results and rollback reasons.[/yellow]")
+            console.print(f"Binary saved to: {output_path}")
+        else:
+            console.print(f"\n[bold green]OK[/bold green] Binary saved to: {output_path}")
 
 
 def evaluate_and_write_gates(

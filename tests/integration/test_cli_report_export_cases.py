@@ -33,11 +33,8 @@ except ImportError:
 class TestCLI(CLIIntegrationBase):
     """CLI integration coverage for one cohesive command workflow."""
 
-    def test_cli_mutate_generated_report_supports_report_filters(self, ls_elf, tmp_path):
+    def test_cli_mutate_generated_report_supports_report_filters(self, deterministic_nop_elf, tmp_path):
         """Test `mutate --report` output can be consumed by `report --only-*` end-to-end."""
-        if not ls_elf.exists():
-            pytest.skip("ELF binary not available")
-
         output_path = tmp_path / "cli_symbolic.bin"
         report = tmp_path / "cli_symbolic.report.json"
 
@@ -47,22 +44,19 @@ class TestCLI(CLIIntegrationBase):
                 "-m",
                 "r2morph.cli",
                 "mutate",
-                str(ls_elf),
+                str(deterministic_nop_elf),
                 "-o",
                 str(output_path),
                 "--report",
                 str(report),
                 "--validation-mode",
                 "symbolic",
-                "--allow-limited-symbolic",
                 "--seed",
                 "1337",
                 "-m",
                 "nop",
-                "-m",
-                "substitute",
-                "-m",
-                "register",
+                "-a",
+                "-f",
             ],
             capture_output=True,
             text=True,
@@ -74,17 +68,12 @@ class TestCLI(CLIIntegrationBase):
         expect(report.exists())
 
         payload = json.loads(report.read_text(encoding="utf-8"))
-        if not payload["mutations"]:
-            # The minimal ELF fixture (1 function) legitimately yields no
-            # kept mutations for nop/substitute/register; there is then
-            # no report-filter input to exercise here.
-            pytest.skip("CLI mutate produced no kept mutations on the minimal fixture")
+        expect(payload["mutations"], "CLI report must contain retained mutations for filter coverage")
         mutation = next(
             (item for item in payload["mutations"] if item.get("metadata", {}).get("symbolic_status")),
             None,
         )
-        if mutation is None:
-            pytest.skip("No symbolic mutation metadata produced by CLI mutate run")
+        expect(mutation is not None, "CLI report must contain symbolic mutation metadata")
 
         pass_name = mutation[MUTATION_NAME_KEY]
         symbolic_status = mutation["metadata"]["symbolic_status"]
@@ -141,11 +130,8 @@ class TestCLI(CLIIntegrationBase):
         expect(not (f'"symbolic_status": "{symbolic_status}"' not in status_result.stdout))
         expect(not (f'"only_status": "{symbolic_status}"' not in status_result.stdout))
 
-    def test_cli_report_can_export_filtered_json(self, ls_elf, tmp_path):
+    def test_cli_report_can_export_filtered_json(self, deterministic_nop_elf, tmp_path):
         """Test `report --output` writes a filtered JSON artifact from a real CLI report."""
-        if not ls_elf.exists():
-            pytest.skip("ELF binary not available")
-
         output_path = tmp_path / "cli_export.bin"
         report = tmp_path / "cli_export.report.json"
 
@@ -155,22 +141,19 @@ class TestCLI(CLIIntegrationBase):
                 "-m",
                 "r2morph.cli",
                 "mutate",
-                str(ls_elf),
+                str(deterministic_nop_elf),
                 "-o",
                 str(output_path),
                 "--report",
                 str(report),
                 "--validation-mode",
                 "symbolic",
-                "--allow-limited-symbolic",
                 "--seed",
                 "1337",
                 "-m",
                 "nop",
-                "-m",
-                "substitute",
-                "-m",
-                "register",
+                "-a",
+                "-f",
             ],
             capture_output=True,
             text=True,
@@ -185,8 +168,7 @@ class TestCLI(CLIIntegrationBase):
             (item for item in payload.get("mutations", []) if item.get("metadata", {}).get("symbolic_status")),
             None,
         )
-        if mutation is None:
-            pytest.skip("No symbolic mutation metadata produced by CLI mutate run")
+        expect(mutation is not None, "CLI report must contain symbolic mutation metadata")
 
         pass_name = mutation[MUTATION_NAME_KEY]
         symbolic_status = mutation["metadata"]["symbolic_status"]

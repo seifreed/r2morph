@@ -80,6 +80,7 @@ KNOWN_COMMANDS = {
     "report",
     "version",
     "cache",
+    "experimental",
 }
 
 
@@ -115,6 +116,14 @@ def _handle_main(options: MainCommandOptions) -> None:
     """
     setup_logging("DEBUG" if (options.verbose or options.debug) else None)
     if options.ctx.invoked_subcommand is not None:
+        if (
+            options.input_opt is not None
+            or options.output_opt is not None
+            or options.aggressive
+            or options.force
+            or options.seed is not None
+        ):
+            raise typer.BadParameter("Simple-mode options cannot precede a subcommand; place its options after it.")
         return
 
     input_file, output_file = resolve_main_cli_paths(
@@ -141,6 +150,8 @@ def _handle_main(options: MainCommandOptions) -> None:
                     debug=options.debug,
                 )
             )
+    except typer.Exit:
+        raise
     except Exception as e:
         console.print(f"[bold red]Error:[/bold red] {sanitize_log_text(str(e))}")
         if options.verbose or options.debug:
@@ -263,7 +274,7 @@ experimental_app.command("analyze-enhanced")(analyze_enhanced)
 @app.command()
 def functions(
     binary: Annotated[Path, typer.Argument(help="Path to binary file", exists=True)],
-    limit: int = typer.Option(20, "--limit", "-l", help="Maximum functions to display"),
+    limit: int = typer.Option(20, "--limit", "-l", min=1, help="Maximum functions to display"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Enable verbose output"),
 ) -> None:
     """
@@ -308,16 +319,28 @@ def _handle_morph(options: MorphCommandOptions) -> None:
     Examples:
         r2morph mutate binary.exe -o output.exe
         r2morph mutate binary.exe -m nop -m substitute --report report.json
-        r2morph mutate binary.exe --cache  # Enable caching for faster repeated runs
+        r2morph mutate binary.exe --clear-cache  # Clear cached analysis before running
     """
     setup_logging("DEBUG" if options.verbose else None)
 
     output = options.output or options.binary.parent / f"{options.binary.stem}_morphed{options.binary.suffix}"
 
-    if options.clear_cache:
-        analysis_cache = import_module("r2morph.core.analysis_cache").AnalysisCache
-        cleared = analysis_cache().clear()
-        console.print(f"[cyan]Cleared {cleared} cache entries[/cyan]")
+    for flag, value, choices in (
+        ("--validation-mode", options.validation_mode, ("structural", "runtime", "symbolic", "off")),
+        ("--rollback-policy", options.rollback_policy, ("fail-fast", "skip-invalid-pass", "skip-invalid-mutation")),
+        (
+            "--limited-symbolic-policy",
+            options.limited_symbolic_policy,
+            ("block", "degrade-runtime", "degrade-structural"),
+        ),
+        ("--format", options.report_format.lower(), ("json", "sarif")),
+    ):
+        if value not in choices:
+            raise typer.BadParameter(f"Choose from: {', '.join(choices)}", param_hint=flag)
+    if options.cache:
+        raise typer.BadParameter(
+            "Analysis caching is unavailable in this workflow; omit --cache.", param_hint="--cache"
+        )
 
     selected_mutations = options.mutations or ["nop", "substitute", "register"]
     unknown = [
@@ -328,6 +351,11 @@ def _handle_morph(options: MorphCommandOptions) -> None:
     if unknown:
         console.print(f"[bold red]Error:[/bold red] Unknown mutations: {', '.join(unknown)}")
         raise typer.Exit(2)
+
+    if options.clear_cache:
+        analysis_cache = import_module("r2morph.core.analysis_cache").AnalysisCache
+        cleared = analysis_cache().clear()
+        console.print(f"[cyan]Cleared {cleared} cache entries[/cyan]")
 
     with observed_operation(logger, "cli.mutate", event_name="cli.mutate"):
         _run_morph_workflow(
@@ -419,6 +447,8 @@ def diff(
 
 def _handle_report(options: ReportViewOptions) -> None:
     """Display a previously generated engine report."""
+    if options.output_format.lower() not in {"json", "sarif"}:
+        raise typer.BadParameter("Choose from: json, sarif", param_hint="--format")
     with observed_operation(logger, "cli.report", event_name="cli.report"):
         handle_report_command(
             options.report_file,
@@ -500,23 +530,16 @@ def main() -> None:
         parser.add_argument("-v", "--verbose", action="store_true")
         parser.add_argument("-d", "--debug", action="store_true")
         args = parser.parse_args(argv)
-        input_file = Path(args.input_opt or args.input_file)
-        output_file = Path(args.output_opt or args.output_file) if (args.output_opt or args.output_file) else None
-        setup_logging("DEBUG" if (args.verbose or args.debug) else None)
-        with observed_operation(logger, "cli.simple_mode", event_name="cli.simple_mode"):
-            _run_simple_mode(
-                SimpleModeRequest(
-                    input_file=input_file,
-                    output_file=output_file,
-                    aggressive=args.aggressive,
-                    force=args.force,
-                    seed=args.seed,
-                    verbose=args.verbose,
-                    debug=args.debug,
-                )
-            )
-        return
-    app()
+        argv = ["--input", args.input_opt or args.input_file]
+        output_file = args.output_opt or args.output_file
+        if output_file is not None:
+            argv.extend(["--output", output_file])
+        if args.seed is not None:
+            argv.extend(["--seed", str(args.seed)])
+        for flag in ("aggressive", "force", "verbose", "debug"):
+            if getattr(args, flag):
+                argv.append(f"--{flag}")
+    app(args=argv)
 
 
 if __name__ == "__main__":

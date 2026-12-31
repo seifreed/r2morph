@@ -9,6 +9,7 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
+from r2morph.cli_path_resolution import validate_output_paths
 from r2morph.cli_workflow_output import GateOutputOptions, evaluate_and_write_gates, print_mutation_summary
 from r2morph.cli_workflow_selection import (
     build_config,
@@ -25,6 +26,7 @@ from r2morph.cli_workflow_validation_policy import ValidationModeRequest
 from r2morph.core.config import EngineConfig
 from r2morph.core.engine import MorphEngine
 from r2morph.core.engine_run import EngineRunOptions
+from r2morph.utils.hashing import hash_file
 from r2morph.utils.logging import sanitize_log_text, setup_logging
 from r2morph.validation import BinaryValidator
 from r2morph.validation.validator_runtime import RuntimeComparisonConfig
@@ -115,6 +117,9 @@ def _run_simple_mode(request: SimpleModeRequest) -> None:
     output_file = request.output_file
     if output_file is None:
         output_file = request.input_file.parent / f"{request.input_file.stem}_morphed{request.input_file.suffix}"
+    report_path = output_file.parent / f"{output_file.stem}.report.json"
+    validate_output_paths(request.input_file, output_file, report_path)
+    input_hash = hash_file(request.input_file)
 
     mode_str = "[bold red]AGGRESSIVE[/bold red]" if request.aggressive else "[bold green]STANDARD[/bold green]"
     force_str = " [bold yellow](FORCE)[/bold yellow]" if request.force else ""
@@ -131,7 +136,6 @@ def _run_simple_mode(request: SimpleModeRequest) -> None:
             config = build_config(request.aggressive, request.force)
             _add_mutations(engine, ["nop", "substitute", "register"], config, seed=request.seed)
 
-            report_path = output_file.parent / f"{output_file.stem}.report.json"
             result = engine.run(
                 EngineRunOptions(
                     validation_mode="structural",
@@ -143,8 +147,11 @@ def _run_simple_mode(request: SimpleModeRequest) -> None:
 
             engine.save(output_file)
 
-        print_mutation_summary(result, output_file)
+        output_changed = hash_file(output_file) != input_hash
+        print_mutation_summary(result, output_file, output_changed=output_changed)
         console.print(f"[cyan]Report:[/cyan] {report_path}")
+        if request.force and not output_changed:
+            raise typer.Exit(1)
 
 
 def _run_morph_workflow(request: MorphWorkflowRequest) -> None:
@@ -175,6 +182,10 @@ def _run_morph_workflow(request: MorphWorkflowRequest) -> None:
 
     with console.status("[bold green]Transforming binary..."):
         try:
+            report_ext = ".sarif" if request.report_format.lower() == "sarif" else ".report.json"
+            report_path = request.report or request.output.parent / f"{request.output.stem}{report_ext}"
+            validate_output_paths(request.binary, request.output, report_path)
+            input_hash = hash_file(request.binary)
             with MorphEngine(
                 config={
                     "seed": request.seed,
@@ -197,8 +208,6 @@ def _run_morph_workflow(request: MorphWorkflowRequest) -> None:
                         normalize_whitespace=request.runtime_normalize_whitespace,
                     )
 
-                report_ext = ".sarif" if request.report_format.lower() == "sarif" else ".report.json"
-                report_path = request.report or request.output.parent / f"{request.output.stem}{report_ext}"
                 result = engine.run(
                     EngineRunOptions(
                         validation_mode=effective_validation_mode,
@@ -212,7 +221,8 @@ def _run_morph_workflow(request: MorphWorkflowRequest) -> None:
                 )
                 engine.save(request.output)
 
-            print_mutation_summary(result, request.output)
+            output_changed = hash_file(request.output) != input_hash
+            print_mutation_summary(result, request.output, output_changed=output_changed)
             console.print(f"[cyan]Report:[/cyan] {report_path}")
             report_payload = engine.build_report(result)
             evaluate_and_write_gates(
@@ -225,6 +235,8 @@ def _run_morph_workflow(request: MorphWorkflowRequest) -> None:
                     report_format=request.report_format,
                 ),
             )
+            if request.force and not output_changed:
+                raise typer.Exit(1)
         except typer.Exit:
             raise
         except Exception as e:

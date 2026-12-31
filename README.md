@@ -113,29 +113,30 @@ Passes in this profile: `nop`, `substitute`, `register`, `instruction-expansion`
 
 ### Additional passes
 
-Other passes are available through target-specific support profiles. Their
-maturity varies; consult the support matrix and pass maturity guide before
-using them.
+Other passes are available through the Python API with target-specific support
+profiles. The CLI currently accepts only `nop`, `substitute`, `register`,
+`expand`, and `block`; the additional passes below are not CLI mutation names.
+Consult the support matrix and pass maturity guide before using them.
 
-| Pass | CLI Flag | Description |
-|------|----------|-------------|
-| **Dead Code Injection** | `-m dead-code` | Injects semantically neutral code in padding regions |
-| **Control Flow Flattening** | `-m cff` | Inserts opaque predicates and jump obfuscation |
-| **Opaque Predicates** | `-m opaque` | Writes opaque predicate instructions into basic blocks |
-| **Code Virtualization** | `-m code-virtualization` | Translates instructions to VM bytecode with dispatcher |
-| **Anti-Disassembly** | `-m anti-disassembly` | Injects anti-disassembly snippets |
-| **Data Flow Mutation** | `-m data-flow` | Data flow analysis-driven safe substitutions |
-| **Short Jump Patching** | `-m short-jump` | Patches short jumps to equivalent sequences |
-| **Constant Unfolding** | `-m constant-unfolding` | Unfolds constant expressions into multi-instruction equivalents |
-| **Code Mobility** | `-m code-mobility` | Relocates blocks to code caves with trampolines |
-| **Function Outlining** | `-m function-outlining` | Distributes function chunks across code caves |
-| **API Hashing** | `-m api-hashing` | Hash trampolines obscuring PLT references |
-| **Import Obfuscation** | `-m import-obfuscation` | Jump stub indirection for import calls |
-| **Self-Modifying Code** | `-m self-modifying` | XOR-encrypts function bodies with runtime decryptor |
-| **Stack Strings** | — | Rewrites selected strings into stack construction sequences |
-| **String Obfuscation** | — | Reversibly encodes selected string data |
-| **Pattern Substitution** | — | Applies target-specific instruction pattern rewrites |
-| **Polymorphic Engine** | — | Generates equivalent instruction sequences |
+| Pass | Description |
+|------|-------------|
+| **Dead Code Injection** | Injects semantically neutral code in padding regions |
+| **Control Flow Flattening** | Inserts opaque predicates and jump obfuscation |
+| **Opaque Predicates** | Writes opaque predicate instructions into basic blocks |
+| **Code Virtualization** | Translates instructions to VM bytecode with dispatcher |
+| **Anti-Disassembly** | Injects anti-disassembly snippets |
+| **Data Flow Mutation** | Data flow analysis-driven safe substitutions |
+| **Short Jump Patching** | Patches short jumps to equivalent sequences |
+| **Constant Unfolding** | Unfolds constant expressions into multi-instruction equivalents |
+| **Code Mobility** | Relocates blocks to code caves with trampolines |
+| **Function Outlining** | Distributes function chunks across code caves |
+| **API Hashing** | Hash trampolines obscuring PLT references |
+| **Import Obfuscation** | Jump stub indirection for import calls |
+| **Self-Modifying Code** | XOR-encrypts function bodies with runtime decryptor |
+| **Stack Strings** | Rewrites selected strings into stack construction sequences |
+| **String Obfuscation** | Reversibly encodes selected string data |
+| **Pattern Substitution** | Applies target-specific instruction pattern rewrites |
+| **Polymorphic Engine** | Generates equivalent instruction sequences |
 
 ---
 
@@ -183,6 +184,46 @@ r2morph report report.json --format sarif -o report.sarif
 ---
 
 ## CLI Reference
+
+The installed `r2morph` command and `python -m r2morph.cli` share the same
+dispatcher. Both accept `r2morph input.exe [output.exe]` and the option form
+`r2morph -i input.exe -o output.exe`. Explicit `-i`/`-o` options take precedence
+over positional paths. Subcommands come first: `r2morph morph input.exe -a -f`;
+`r2morph -i input.exe -a -f morph` is invalid because `morph` needs its own
+input argument. `-f` is a boolean force flag, not a format or command selector.
+
+Saving a file does not guarantee that a safe mutation was available. The CLI
+compares the input and saved output SHA-256 digests and prints `NO CHANGES`
+when they are identical. With `-f`/`--force`, that outcome exits with status 1;
+without it, the run completes with status 0 and the warning. The output and
+diagnostic report are retained in both cases. `--aggressive` increases mutation
+attempts within the existing safety rules; it cannot guarantee a change to
+every binary. Inspect mutation counts, pass errors, and rollback reasons in the
+report. Structural validation alone does not establish runtime equivalence.
+
+Place workflow options after the subcommand. Simple-mode `-i`, `-o`, `-a`,
+`-f`, and `--seed` before a subcommand are rejected rather than ignored.
+Unknown validation modes, rollback policies, symbolic policies, and report
+formats are rejected with status 2. Timeouts and function display limits must
+be positive. Mutation workflows currently reject `--cache` because they do
+not consume the analysis cache; `--clear-cache` and `r2morph cache` remain
+available for cache maintenance.
+
+Input, binary output, and report must refer to different files. The CLI rejects
+collisions, including existing symlinks and hard links, before loading the
+binary so a report cannot overwrite the executable. In-place mutation is not
+supported by these CLI workflows.
+
+See the [CLI report review](docs/cli-report-review-2026-12-31.md) for verified
+invocations, regression coverage, and the limits of the PE fixture checks.
+Report-filter integration tests use a compiled deterministic fixture and fail
+if the expected retained mutation or symbolic-status metadata is missing;
+an empty report no longer silently skips those checks.
+
+Generated campaigns under `temp/`, macOS resource metadata, local IDA databases,
+and the unrelated local `uv.lock` are excluded from version control. The
+existing unverified local report snapshots are also ignored; published support
+claims continue to require their checked-in evidence.
 
 ### Commands
 

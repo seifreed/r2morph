@@ -131,7 +131,7 @@ all = [
 ]
 
 [project.scripts]
-r2morph = "r2morph.cli:app"
+r2morph = "r2morph.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/seifreed/r2morph"

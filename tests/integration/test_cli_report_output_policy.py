@@ -33,11 +33,8 @@ except ImportError:
 class TestCLI(CLIIntegrationBase):
     """CLI integration coverage for one cohesive command workflow."""
 
-    def test_cli_report_require_results_uses_exit_code_for_ci(self, ls_elf, tmp_path):
+    def test_cli_report_require_results_uses_exit_code_for_ci(self, deterministic_nop_elf, tmp_path):
         """Test `report --require-results` succeeds or fails based on real filtered output."""
-        if not ls_elf.exists():
-            pytest.skip("ELF binary not available")
-
         output_path = tmp_path / "cli_require.bin"
         report = tmp_path / "cli_require.report.json"
 
@@ -47,22 +44,19 @@ class TestCLI(CLIIntegrationBase):
                 "-m",
                 "r2morph.cli",
                 "mutate",
-                str(ls_elf),
+                str(deterministic_nop_elf),
                 "-o",
                 str(output_path),
                 "--report",
                 str(report),
                 "--validation-mode",
                 "symbolic",
-                "--allow-limited-symbolic",
                 "--seed",
                 "1337",
                 "-m",
                 "nop",
-                "-m",
-                "substitute",
-                "-m",
-                "register",
+                "-a",
+                "-f",
             ],
             capture_output=True,
             text=True,
@@ -75,8 +69,7 @@ class TestCLI(CLIIntegrationBase):
             (item for item in payload.get("mutations", []) if item.get("metadata", {}).get("symbolic_status")),
             None,
         )
-        if mutation is None:
-            pytest.skip("No symbolic mutation metadata produced by CLI mutate run")
+        expect(mutation is not None, "CLI report must contain symbolic mutation metadata")
 
         pass_name = mutation[MUTATION_NAME_KEY]
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from itertools import combinations
 from pathlib import Path
 
 
@@ -16,10 +17,18 @@ def resolve_main_cli_paths(
 
     if input_file is None and positional_args:
         input_file = Path(positional_args[0])
-        if len(positional_args) > 1:
+        if output_file is None and len(positional_args) > 1:
             output_file = Path(positional_args[1])
 
     return input_file, output_file
+
+
+def validate_output_paths(input_file: Path, output_file: Path, report_file: Path) -> None:
+    """Reject path aliases that would overwrite the input or another artifact."""
+    paths = (("Input", input_file), ("Output", output_file), ("Report", report_file))
+    for (left_name, left), (right_name, right) in combinations(paths, 2):
+        if left.resolve() == right.resolve() or (left.exists() and right.exists() and left.samefile(right)):
+            raise ValueError(f"{left_name} and {right_name} must refer to different files")
 
 
 def build_missing_input_help_lines() -> list[str]:

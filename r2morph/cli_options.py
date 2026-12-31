@@ -62,7 +62,7 @@ class MainCommandOptions:
         typer.Option("--output", "-o", help="Output binary file (alternative style)"),
     ] = None
     aggressive: Annotated[bool, typer.Option("--aggressive", "-a", help="Aggressive mode: more mutations")] = False
-    force: Annotated[bool, typer.Option("--force", "-f", help="Force mutations to differ from original")] = False
+    force: Annotated[bool, typer.Option("--force", "-f", help="Exit 1 if output bytes are identical")] = False
     seed: Annotated[int | None, typer.Option("--seed", help="Deterministic mutation seed")] = None
     verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Enable verbose output")] = False
     debug: Annotated[bool, typer.Option("--debug", "-d", help="Enable debug output")] = False
@@ -92,10 +92,10 @@ class MorphCommandOptions:
     output: Annotated[Path | None, typer.Option("--output", "-o", help="Output path for morphed binary")] = None
     mutations: Annotated[
         list[str] | None,
-        typer.Option("--mutation", "-m", help="Mutations to apply (stable: nop, substitute, register)"),
+        typer.Option("--mutation", "-m", help="Mutations to apply: nop, substitute, register, expand, block"),
     ] = None
     aggressive: Annotated[bool, typer.Option("--aggressive", "-a", help="Aggressive mode: more mutations")] = False
-    force: Annotated[bool, typer.Option("--force", "-f", help="Force mutations to differ from original")] = False
+    force: Annotated[bool, typer.Option("--force", "-f", help="Exit 1 if output bytes are identical")] = False
     validation_mode: Annotated[
         str,
         typer.Option("--validation-mode", help="structural, runtime, symbolic, off"),
@@ -125,7 +125,9 @@ class MorphCommandOptions:
         bool,
         typer.Option("--runtime-normalize-whitespace", help="Ignore trailing whitespace differences"),
     ] = False
-    runtime_timeout: Annotated[int, typer.Option("--runtime-timeout", help="Timeout per runtime test in seconds")] = 10
+    runtime_timeout: Annotated[
+        int, typer.Option("--runtime-timeout", min=1, help="Timeout per runtime test in seconds")
+    ] = 10
     min_severity: Annotated[
         str | None,
         typer.Option("--min-severity", help="Minimum required final-report pass severity"),
@@ -135,7 +137,9 @@ class MorphCommandOptions:
         typer.Option("--require-pass-severity", help="Require PassName=severity in the final report"),
     ] = None
     seed: Annotated[int | None, typer.Option("--seed", help="Deterministic mutation seed")] = None
-    cache: Annotated[bool, typer.Option("--cache", help="Enable analysis caching")] = False
+    cache: Annotated[bool, typer.Option("--cache", help="Unavailable for mutation workflows (returns an error)")] = (
+        False
+    )
     clear_cache: Annotated[bool, typer.Option("--clear-cache", help="Clear analysis cache before running")] = False
     report_format: Annotated[str, typer.Option("--format", help="Report format: json or sarif")] = "json"
     verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Enable verbose output")] = False
@@ -154,7 +158,7 @@ class ValidateCommandOptions:
         bool,
         typer.Option("--normalize-whitespace", help="Ignore trailing whitespace differences"),
     ] = False
-    timeout: Annotated[int, typer.Option("--timeout", help="Timeout per test case in seconds")] = 10
+    timeout: Annotated[int, typer.Option("--timeout", min=1, help="Timeout per test case in seconds")] = 10
 
 
 @dataclass(frozen=True)

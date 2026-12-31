@@ -1,7 +1,7 @@
 # Public API and CLI compatibility contract
 
 This contract defines the compatibility surface intended for the 1.0 release.
-The current `0.4.0-alpha.3` release remains pre-stable; the contract does not
+The current `0.4.0-beta.1` release remains pre-stable; the contract does not
 claim that 1.0 criteria have already been met.
 
 ## Python API
@@ -24,7 +24,8 @@ installed-package contract and engine-run tests.
 
 ## CLI
 
-The installed `r2morph` command is bound to `r2morph.cli:app`. Its top-level
+The installed `r2morph` command is bound to `r2morph.cli:main`, sharing positional
+dispatch and callback error handling with module execution. Its top-level
 commands, the `morph`/`mutate` aliases, and the long options of `mutate` are
 compatibility surfaces. The regression test for these names is
 `tests/unit/test_public_surface_contract.py`, including when CI imports the
@@ -34,6 +35,13 @@ The default command, `analyze`, `functions`, `validate`, `diff`, `report`,
 `version`, `cache`, and `experimental analyze-enhanced` are listed explicitly
 so changes to command routing are reviewed as API changes. The short options
 remain aliases for their corresponding long options.
+
+An identical saved output is reported as `NO CHANGES`. Without `--force` the
+run retains status 0; with `--force` it returns 1 and preserves the output and
+diagnostic report. Invalid choices and misplaced simple-mode options return
+status 2. Mutation `--cache` remains a recognized option but reports that it is
+unavailable instead of silently doing nothing. CLI mutation workflows reject
+input/output/report path aliases; in-place mutation is not supported.
 
 ## Compatibility policy for 1.0 and later
 

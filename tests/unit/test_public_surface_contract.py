@@ -97,7 +97,7 @@ def test_mutate_short_option_aliases_remain_compatible() -> None:
     expect(aliases == _MUTATE_SHORT_OPTION_ALIASES)
 
 
-def test_console_script_remains_bound_to_the_supported_cli_app() -> None:
+def test_console_script_uses_the_same_dispatcher_as_module_execution() -> None:
     project = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
 
-    expect(project["scripts"]["r2morph"] == "r2morph.cli:app")
+    expect(project["scripts"]["r2morph"] == "r2morph.cli:main")

@@ -38,6 +38,12 @@ def test_evaluate_and_write_gates_writes_json(tmp_path) -> None:
     expect(report_path.exists())
 
 
+def test_print_mutation_summary_does_not_claim_success_for_unchanged_bytes(tmp_path, capsys) -> None:
+    print_mutation_summary({"total_mutations": 1}, tmp_path / "out.bin", output_changed=False)
+    output = capsys.readouterr().out
+    expect("NO CHANGES" in output and "identical" in output and "OK" not in output)
+
+
 def test_evaluate_and_write_gates_rejects_min_severity(tmp_path) -> None:
     with pytest.raises(typer.Exit):
         evaluate_and_write_gates(
