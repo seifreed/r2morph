@@ -1832,6 +1832,16 @@ def _build_function_outlining_pe_x86_fixture(tmp_path: Path) -> tuple[Path, str 
 def test_function_outlining_pe_x86_preserves_native_observables(tmp_path: Path) -> None:
     binary_path, runtime = _build_function_outlining_pe_x86_fixture(tmp_path)
     shutil.copy2(binary_path, binary_path.with_suffix(".original.exe"))
+    original_bytes = binary_path.read_bytes()
+    image = PEHandler(binary_path)._parse_lief()
+    expect(image is not None, "PE loader relocation metadata is required")
+    relocation_fields = [
+        (int(image.rva_to_offset(entry.address)), (int(entry.size) + 7) // 8)
+        for block in image.relocations
+        for entry in block.entries
+        if entry.size
+    ]
+    expect(bool(relocation_fields), "fixture must exercise PE loader fixups")
     original = _run_pe(binary_path, runtime)
     expect(original.returncode == 0, f"generated PE x86 outlining fixture failed: {original!r}")
 
@@ -1842,6 +1852,12 @@ def test_function_outlining_pe_x86_preserves_native_observables(tmp_path: Path) 
 
     handler = PEHandler(binary_path)
     expect(handler.fix_checksum() and handler.validate_integrity()[0])
+    outlined_bytes = binary_path.read_bytes()
+    for offset, size in relocation_fields:
+        expect(
+            outlined_bytes[offset : offset + size] == original_bytes[offset : offset + size],
+            f"function outlining changed a PE loader fixup at file offset {offset:#x}",
+        )
     outlined = _run_pe(binary_path, runtime)
     expect(
         result["chunks_relocated"] > 0,

@@ -190,6 +190,38 @@ def _function_overlaps_unwind_frame(function: dict[str, Any], frames: dict[int, 
     return any(frame.function_start < function_end and address < frame.function_end for frame in frames.values())
 
 
+def _read_pe_relocation_ranges(binary: Any) -> list[tuple[int, int]] | None:
+    """Protect loader fixup fields, which cannot be moved without repairing the relocation table."""
+    try:
+        if not hasattr(binary, "get_arch_info") or binary.get_arch_info().get("format") not in {
+            "PE",
+            "PE32",
+            "PE64",
+            "PE32+",
+        }:
+            return []
+        image = PEHandler(binary.path)._parse_lief()
+        if image is None:
+            return None
+        base = (binary.r2.cmdj("ij") or {}).get("bin", {}).get("baddr")
+        if not isinstance(base, int) or base < 0:
+            return None
+        sections = {(section.get("paddr"), section.get("vaddr")) for section in binary.get_sections()}
+        if not image.sections or any(
+            (int(section.offset), base + int(section.virtual_address)) not in sections for section in image.sections
+        ):
+            return None
+        return [
+            (base + int(entry.address), base + int(entry.address) + (int(entry.size) + 7) // 8)
+            for block in image.relocations
+            for entry in block.entries
+            if entry.size
+        ]
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError, OverflowError) as error:
+        logger.debug("Failed to read PE relocation metadata before outlining: %s", error)
+        return None
+
+
 @dataclass
 class OutlinedChunk:
     """A chunk of outlined code."""
@@ -688,11 +720,10 @@ class FunctionOutliningPass(MutationPass):
 
         caves = CaveFinder(binary).find_caves()
         cave_idx = 0
-        self._relocated_ranges = []
-
         unwind_frames, unwind_error = _read_unwind_frames(binary)
-        if unwind_error is not None:
-            logger.warning("Skipping function outlining: %s", unwind_error)
+        protected_ranges = _read_pe_relocation_ranges(binary)
+        if unwind_error is not None or protected_ranges is None:
+            logger.warning("Skipping function outlining: %s", unwind_error or "PE relocation metadata unavailable")
             return {
                 "functions_outlined": 0,
                 "chunks_relocated": 0,
@@ -700,6 +731,13 @@ class FunctionOutliningPass(MutationPass):
                 "total_blocks": 0,
                 "average_chunks_per_function": 0,
             }
+
+        self._relocated_ranges = protected_ranges
+        caves = [
+            cave
+            for cave in caves
+            if not any(cave.address < end and start < cave.address + cave.size for start, end in protected_ranges)
+        ]
 
         if self._session is not None:
             self._create_mutation_checkpoint("function_outlining")

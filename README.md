@@ -209,6 +209,10 @@ Windows CI runs independent PE transaction suites even after another mutation
 suite fails; their JUnit gates still reject missing, skipped, or failing cases.
 Failing native PE x86 FunctionOutlining runs retain their generated source and
 original/mutated executables as a reproduction artifact for five days.
+PE x86/x86-64 FunctionOutlining preserves loader relocation fields and excludes
+affected chunks and caves. It skips mutation when LIEF cannot read the PE metadata
+or the analysis base cannot be verified against section RVAs; it does not repair
+relocation tables to support moving those fields.
 Unknown validation modes, rollback policies, symbolic policies, and report
 formats are rejected with status 2. Timeouts and function display limits must
 be positive. Mutation workflows currently reject `--cache` because they do
