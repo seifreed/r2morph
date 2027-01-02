@@ -1,6 +1,6 @@
 # Release Blockers
 
-## Active 1.0 scope — 2026-12-08
+## Active 1.0 scope — 2027-01-02
 
 Current matrix evidence is 242/242 non-official cells (100%), with no
 `not-supported` combinations. The active `cross_platform_parity` criterion has
@@ -8,16 +8,16 @@ the explicit scope `bounded-eight-group-platform-smoke`: it requires the exact
 main run to produce eight complete JUnit reports covering every mapped pass
 cell, with no failures, errors, or skips. This scope verifies the selected
 fixtures and modeled states only; it does not establish parity for every input
-or general production support. Exact-main run
-[`47974564937`](https://github.com/seifreed/r2morph/actions/runs/47974564937)
+or general production support. Candidate Platform Evidence run
+[`53315107358`](https://github.com/seifreed/r2morph/actions/runs/53315107358)
 passed all eight platform jobs. The aggregated report
-[`platform-evidence-summary-47974564937.json`](platform-evidence-summary-47974564937.json)
-records 583 cases with zero failures, errors, or skips and is bound to source
-SHA `45fd69304ba7f27ca5ea641059d8d5588750fb89`. The one-zero release gate is
+[`platform-evidence-summary-53315107358.json`](platform-evidence-summary-53315107358.json)
+records 1077 cases with zero failures, errors, or skips and is bound to source
+SHA `6f6cca3dcce24991663c466868f4759f249fb48d`. The one-zero release gate is
 blocked by the separate `scale_representativeness` criterion. It requires a
 reproducible report covering all 16 language, symbol, and size profiles; the
-benchmark workflow exists, but representative corpus measurements are not yet
-available. The bounded platform smoke does not establish general platform
+benchmark workflow exists, but a qualifying complete representative measurement
+report is not yet available. The bounded platform smoke does not establish general platform
 support.
 For stable-major tags, the gate requires platform and scale evidence from the candidate
 commit or an ancestor whose only later changes publish that evidence: the
@@ -4434,3 +4434,34 @@ This is installed-package evidence for the stated macOS/Python environment and
 benign fixtures. It does not establish Linux package execution, general native
 platform parity, representative scale, or 1.0 readiness. The beta is prepared
 locally but not published; the active scale blocker remains open.
+
+
+## Candidate bounded platform evidence — 2027-01-02
+
+The dedicated [Platform Evidence run 53315107358](https://github.com/seifreed/r2morph/actions/runs/53315107358),
+attempt 1, passed the eight declared fixture-backed native, emulated, and
+object-only platform groups on source `6f6cca3dcce24991663c466868f4759f249fb48d`.
+The [published summary](platform-evidence-summary-53315107358.json) records
+1077 cases, with zero failures, errors, or skips. Independently rebuilding it
+from all eight downloaded JUnit reports with the same source's
+`scripts/platform_evidence.py` produced exactly the official aggregate.
+
+Aggregate artifact ID: `18474235276`.
+Artifact ZIP SHA-256: `d0b5de42a048c85f116eebad12c224b2dd7b6db53a08c15729b4f6995bfeb0a9`,
+independently verified against GitHub's artifact digest.
+Published summary SHA-256: `88edb8b55c6b378790df4c3a9477fac4985133d41b39ebb4b2a3cd7392f502c2`.
+The immutable regression is
+[`test_published_platform_smoke_53315107358.py`](../tests/unit/test_published_platform_smoke_53315107358.py).
+
+This completes only `bounded-eight-group-platform-smoke` for the measured
+source and later evidence-only commits. It does not establish general native
+platform parity, production support, or representative scale. The separate
+Platform Evidence workflow does not satisfy the full differential-campaign
+requirement for release publication. The active `scale_representativeness`
+blocker remains open; earlier platform summaries remain historical evidence.
+
+The local non-slow unit suite on code-equivalent evidence-only HEAD `b80329f`
+also passed 7342 tests, with 3 skipped and exit status 0, on macOS ARM64 with
+Python 3.12.10. Its command was
+`DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib python -W error -m pytest tests/unit -m 'not slow' --no-cov -q`.
+This local result is not a claim that the full candidate CI has completed.
