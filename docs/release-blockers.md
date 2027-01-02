@@ -9,11 +9,11 @@ main run to produce eight complete JUnit reports covering every mapped pass
 cell, with no failures, errors, or skips. This scope verifies the selected
 fixtures and modeled states only; it does not establish parity for every input
 or general production support. Candidate Platform Evidence run
-[`53315107358`](https://github.com/seifreed/r2morph/actions/runs/53315107358)
+[`53319001847`](https://github.com/seifreed/r2morph/actions/runs/53319001847)
 passed all eight platform jobs. The aggregated report
-[`platform-evidence-summary-53315107358.json`](platform-evidence-summary-53315107358.json)
+[`platform-evidence-summary-53319001847.json`](platform-evidence-summary-53319001847.json)
 records 1077 cases with zero failures, errors, or skips and is bound to source
-SHA `6f6cca3dcce24991663c466868f4759f249fb48d`. The one-zero release gate is
+SHA `247605a1fbb40acf5000ea2ab60cf9ced89cb183`. The one-zero release gate is
 blocked by the separate `scale_representativeness` criterion. It requires a
 reproducible report covering all 16 language, symbol, and size profiles; the
 benchmark workflow exists, but a qualifying complete representative measurement
@@ -4411,7 +4411,7 @@ passed the structural test; this remains object-only, with no executable-image
 or runtime claim. Cross-platform parity remains open.
 
 
-## Candidate package/runtime contract — 2027-01-02
+## Historical package/runtime contract — 2027-01-02 — 6f6cca3d
 
 A clean Git archive of source `6f6cca3dcce24991663c466868f4759f249fb48d`
 was built into an sdist and a wheel derived from that sdist. A fresh non-editable
@@ -4436,7 +4436,7 @@ platform parity, representative scale, or 1.0 readiness. The beta is prepared
 locally but not published; the active scale blocker remains open.
 
 
-## Candidate bounded platform evidence — 2027-01-02
+## Historical bounded platform evidence — 2027-01-02 — 6f6cca3d
 
 The dedicated [Platform Evidence run 53315107358](https://github.com/seifreed/r2morph/actions/runs/53315107358),
 attempt 1, passed the eight declared fixture-backed native, emulated, and
@@ -4465,3 +4465,54 @@ also passed 7342 tests, with 3 skipped and exit status 0, on macOS ARM64 with
 Python 3.12.10. Its command was
 `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib python -W error -m pytest tests/unit -m 'not slow' --no-cov -q`.
 This local result is not a claim that the full candidate CI has completed.
+
+## Candidate package/runtime contract — 2027-01-02 — 247605a1
+
+The `0.4.0b1` wheel and sdist from source
+`247605a1fbb40acf5000ea2ab60cf9ced89cb183` were prepared locally. A fresh
+non-editable install on macOS ARM64 27.3.1 with Python 3.12.10 imported from
+`site-packages` and passed 58 selected runtime/API/state contracts with zero
+failures, errors, or skips. The stable `basic_usage.py` and
+`validation_example.py` examples, the README Python block, both API-guide
+Python blocks, and CLI `mutate`, `validate`, and `report` completed. Real
+empty-engine runtime checks recorded `passed` and `not_run`; original fixture
+aliases remained byte-identical. The original and transformed benign native
+Mach-O ARM64 fixture both printed `22` and exited with code 0.
+
+Wheel SHA-256: `c8fb05e8e957cdda3d6d5184ab83cbbe63bffc797602cbd6f3d362d7739ab110`.
+Sdist SHA-256: `e1b2a5f18e2f0afd3838c53ed3a63f48793e6c766fef836658ba0525a3a1b40f`.
+Publication-safe verification-manifest SHA-256: `0e2b5ff184696cbb6dda52df1b4c0b1118d0e544d60b73ca9d5acb6f9ea5bc13`.
+Recheck harness SHA-256: `cdff0888db0c4e298c077085a3638084b02c8a2de39e0bae08063a41000f8952`.
+Runtime regression-test SHA-256: `4f3f41376ad173787fc61a0c4cdcedac9b1a67733b6c3dd6b1054db91ab8de29`.
+Fixture SHA-256: `98ac172ab1a3ded32988b1d30a355fcdae97b4bdb1118c3071fc60dd2c870d68`.
+
+This is installed-package evidence for the stated macOS/Python environment and
+benign fixture. It does not establish Linux package execution, general native
+platform parity, representative scale, or 1.0 readiness. The beta is prepared
+locally but not published; the active scale blocker remains open. The 7342-test
+local unit result above belongs to the historical `6f6cca3d` source lineage.
+
+## Candidate bounded platform evidence — 2027-01-02 — 247605a1
+
+The dedicated [Platform Evidence run 53319001847](https://github.com/seifreed/r2morph/actions/runs/53319001847),
+attempt 1, passed the eight declared fixture-backed native, emulated, and
+object-only platform groups on source `247605a1fbb40acf5000ea2ab60cf9ced89cb183`.
+The [published summary](platform-evidence-summary-53319001847.json) records
+1077 cases, with zero failures, errors, or skips. Independently rebuilding it
+from all eight downloaded JUnit reports with the same source's
+`scripts/platform_evidence.py` produced exactly the official aggregate.
+
+Aggregate artifact ID: `18474688241` (27735 bytes).
+Artifact ZIP SHA-256: `35c51345312c41d7e51327a2bc98c987859eaa31272e4c8c4cef51d8e9c38ada`,
+independently verified against GitHub's artifact digest.
+Published summary SHA-256: `f5965effbab327b348e6884ac7c0674549b1e335006487ba1ba39710e5677d01`.
+The immutable regression is
+[`test_published_platform_smoke_53319001847.py`](../tests/unit/test_published_platform_smoke_53319001847.py).
+
+This completes only `bounded-eight-group-platform-smoke` for the measured
+source and later evidence-only commits. It does not establish general native
+platform parity, production support, or representative scale. The separate
+Platform Evidence workflow does not satisfy the full differential-campaign
+requirement for release publication. The active `scale_representativeness`
+blocker remains open; earlier platform summaries remain historical evidence.
+The full candidate CI and release campaigns remain pending.
