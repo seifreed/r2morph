@@ -18,6 +18,7 @@ from tests.utils.assertions import expect
 
 _ROOT = Path(__file__).resolve().parents[2]
 _EXPECTED_MEDIAN = 3.0
+_REUSABLE_CORPUS_CONSUMER_COUNT = 2
 _BENCHMARK_ENVIRONMENT = {
     "os": "Linux",
     "os_release": "6.8.0",
@@ -140,11 +141,34 @@ def test_scale_workflow_builds_or_accepts_and_retains_its_corpus() -> None:
     expect("scale-corpus-${{ github.run_id }}" in workflow)
     expect("corpus_run_id:" in workflow and "actions: read" in workflow)
     expect("inputs.manifest_path == '' && inputs.corpus_run_id == ''" in workflow)
-    expect("scale-corpus-${{ inputs.corpus_run_id }}" in workflow)
+    expect("select_reusable_corpus_artifact" in workflow and "--paginate --slurp" in workflow)
+    expect("name: ${{ steps.reusable-corpus.outputs.artifact_name }}" in workflow)
+    expect(
+        workflow.count("name: ${{ needs.build-corpus.outputs.corpus_artifact_name }}")
+        == _REUSABLE_CORPUS_CONSUMER_COUNT
+    )
     expect("run-id: ${{ inputs.corpus_run_id || github.run_id }}" in workflow)
     expect('builds[0].get("conclusion") != "success"' in workflow)
     expect("include: ${{ fromJSON(needs.build-corpus.outputs.shards) }}" in workflow)
     expect("actions/download-artifact@v8" in workflow and "scripts/merge_scale_reports.py" in workflow)
+
+
+@pytest.mark.parametrize("corpus_expired", [False, True])
+def test_reusable_corpus_falls_back_to_retained_evidence(corpus_expired: bool) -> None:
+    artifacts = [
+        {"name": "scale-corpus-123", "expired": corpus_expired},
+        {"name": "scale-benchmark-123", "expired": False},
+    ]
+    name = scale_benchmark.select_reusable_corpus_artifact(artifacts, "123")
+    expect(name == ("scale-benchmark-123" if corpus_expired else "scale-corpus-123"))
+
+
+def test_reusable_corpus_rejects_expired_or_unrelated_artifacts() -> None:
+    with pytest.raises(ValueError, match="no retained corpus"):
+        scale_benchmark.select_reusable_corpus_artifact(
+            [{"name": "scale-corpus-123", "expired": True}, {"name": "scale-benchmark-456", "expired": False}],
+            "123",
+        )
 
 
 def test_report_redacts_local_repository_and_binary_paths(monkeypatch: pytest.MonkeyPatch) -> None:

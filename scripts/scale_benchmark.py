@@ -32,6 +32,14 @@ DEFAULT_PASSES = ("ControlFlowFlattening", "RegisterSubstitution", "DeadCodeInje
 SUPPORTED_LANGUAGES = {"C", "C++", "Rust", "Go"}
 
 
+def select_reusable_corpus_artifact(artifacts: Sequence[Mapping[str, Any]], run_id: str) -> str:
+    """Prefer the original corpus, falling back to its retained evidence bundle."""
+    for name in (f"scale-corpus-{run_id}", f"scale-benchmark-{run_id}"):
+        if any(artifact.get("name") == name and artifact.get("expired") is False for artifact in artifacts):
+            return name
+    raise ValueError("corpus run has no retained corpus or scale evidence artifact")
+
+
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:

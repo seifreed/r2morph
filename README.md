@@ -89,6 +89,11 @@ used to produce their linked evidence.
 
 ---
 
+The [scale benchmark](docs/scale-benchmark.md) can reuse a verified corpus from
+its original artifact or the retained scale-evidence bundle. New corpus
+artifacts are retained for 90 days; expired artifacts do not count as successful
+measurements, and manifest hashes are checked before reuse.
+
 ## Mutation Passes
 
 ### Tier 1: Linux ELF x86-64

@@ -127,8 +127,11 @@ pinned corpus once on Ubuntu 24.04 x86-64. To reuse an existing build, provide
 `corpus_run_id`; the workflow accepts only a main-branch scale run with a
 successful corpus-build job, downloads its pinned artifact, and revalidates
 the manifest, binary hashes, ELF targets, and symbol metadata before measuring.
-The source artifact must still be retained by GitHub Actions (seven days by
-default). Either option measures each binary/pass pair on a separate runner,
+The source artifact must still be retained by GitHub Actions. New corpus builds
+are retained for 90 days. If an older corpus artifact has expired, reuse falls
+back to that run's retained 90-day scale evidence bundle, which contains the same
+manifest and binaries; the same manifest and binary checks still apply.
+Either option measures each binary/pass pair on a separate runner,
 then merges the shards after checking their source commit, manifest hash,
 binary metadata, and pass coverage. The merged report records each shard's
 runner environment so results remain interpretable across runners. Rust, Go,

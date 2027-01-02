@@ -36,6 +36,7 @@ jobs:
     timeout-minutes: 360
     outputs:
       shards: ${{ steps.manifest.outputs.shards }}
+      corpus_artifact_name: ${{ steps.reusable-corpus.outputs.artifact_name || format('scale-corpus-{0}', github.run_id) }}
     steps:
       - name: Checkout main corpus
         uses: actions/checkout@v5
@@ -66,6 +67,7 @@ jobs:
           PY
 
       - name: Validate reusable corpus run
+        id: reusable-corpus
         if: inputs.manifest_path == '' && inputs.corpus_run_id != ''
         env:
           CORPUS_RUN_ID: ${{ inputs.corpus_run_id }}
@@ -77,12 +79,15 @@ jobs:
           fi
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CORPUS_RUN_ID" > "$RUNNER_TEMP/corpus-run.json"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CORPUS_RUN_ID/jobs?per_page=100" > "$RUNNER_TEMP/corpus-jobs.json"
-          python - "$RUNNER_TEMP/corpus-run.json" "$RUNNER_TEMP/corpus-jobs.json" <<'PY'
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$CORPUS_RUN_ID/artifacts?per_page=100" > "$RUNNER_TEMP/corpus-artifacts.json"
+          python - "$RUNNER_TEMP/corpus-run.json" "$RUNNER_TEMP/corpus-jobs.json" "$RUNNER_TEMP/corpus-artifacts.json" <<'PY'
           import json
+          import os
           import sys
           from pathlib import Path
+          from scripts.scale_benchmark import select_reusable_corpus_artifact
 
-          run, jobs = (json.loads(Path(path).read_text(encoding="utf-8")) for path in sys.argv[1:])
+          run, jobs, pages = (json.loads(Path(path).read_text(encoding="utf-8")) for path in sys.argv[1:])
           builds = [job for job in jobs["jobs"] if job["name"] == "build-corpus"]
           if (
               run.get("path") != ".github/workflows/scale-benchmark.yml"
@@ -92,13 +97,18 @@ jobs:
               or builds[0].get("conclusion") != "success"
           ):
               raise SystemExit("CORPUS_RUN_ID must be a main-branch scale run with a successful corpus build")
+          artifact_name = select_reusable_corpus_artifact(
+              [artifact for page in pages for artifact in page["artifacts"]], str(run["id"])
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"artifact_name={artifact_name}\n")
           PY
 
       - name: Download reusable corpus
         if: inputs.manifest_path == '' && inputs.corpus_run_id != ''
         uses: actions/download-artifact@v8
         with:
-          name: scale-corpus-${{ inputs.corpus_run_id }}
+          name: ${{ steps.reusable-corpus.outputs.artifact_name }}
           run-id: ${{ inputs.corpus_run_id }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/r2morph-scale-corpus
@@ -197,7 +207,7 @@ jobs:
             ${{ runner.temp }}/r2morph-scale-corpus/manifest.json
             ${{ runner.temp }}/r2morph-scale-corpus/binaries/**
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
 
   measure:
     needs: build-corpus
@@ -232,7 +242,7 @@ jobs:
         if: inputs.manifest_path == ''
         uses: actions/download-artifact@v8
         with:
-          name: scale-corpus-${{ inputs.corpus_run_id || github.run_id }}
+          name: ${{ needs.build-corpus.outputs.corpus_artifact_name }}
           run-id: ${{ inputs.corpus_run_id || github.run_id }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/r2morph-scale-corpus
@@ -297,7 +307,7 @@ jobs:
         if: inputs.manifest_path == ''
         uses: actions/download-artifact@v8
         with:
-          name: scale-corpus-${{ inputs.corpus_run_id || github.run_id }}
+          name: ${{ needs.build-corpus.outputs.corpus_artifact_name }}
           run-id: ${{ inputs.corpus_run_id || github.run_id }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/scale-corpus
