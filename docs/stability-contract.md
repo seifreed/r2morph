@@ -40,6 +40,8 @@ signals considered; it is zero for `not_run`. Runtime CLI validation exits with
 validation through `EngineRunOptions` requires a runtime validator; it cannot
 report success without one. Engine results retain the serialized runtime
 observations under `validation.runtime`.
+An engine with no mutation passes still performs the requested runtime
+comparison and records its result, while mutation counters remain zero.
 
 ## CLI
 

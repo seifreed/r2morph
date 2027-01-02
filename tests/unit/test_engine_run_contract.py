@@ -7,7 +7,10 @@ from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from r2morph.core.engine_run import EngineRunOptions, run
+from r2morph.pipeline import Pipeline
 from r2morph.protocols import PipelineRunOptions
 from r2morph.utils.logging import setup_logging, shutdown_logging
 from tests.utils.assertions import expect, expect_all
@@ -150,3 +153,56 @@ def test_engine_run_emits_correlated_outcome_event(tmp_path: Path) -> None:
         event["duration_ms"] >= 0,
         len(event["correlation_id"]) == _EXPECTED_CORRELATION_ID_LENGTH_32,
     )
+
+
+@pytest.mark.parametrize("passed", [True, False])
+@pytest.mark.parametrize("with_session", [True, False])
+def test_empty_pipeline_runtime_result_matches_saved_report(tmp_path: Path, passed: bool, with_session: bool) -> None:
+    binary = _FakeBinary(tmp_path / "working", analyzed=True)
+    original = tmp_path / "original"
+    runtime_validator = _FakeRuntimeValidator(passed)
+    rollbacks = []
+    engine = SimpleNamespace(
+        binary=binary,
+        pipeline=Pipeline(),
+        config={},
+        _session=SimpleNamespace(rollback_to=rollbacks.append) if with_session else None,
+        _original_path=original,
+        _stats={},
+        _last_result=None,
+        save_report=lambda path, result: path.write_text(json.dumps(result)),
+    )
+    report_path = tmp_path / "report.json"
+
+    result = run(
+        engine,
+        EngineRunOptions(validation_mode="runtime", runtime_validator=runtime_validator, report_path=report_path),
+    )
+
+    expect(runtime_validator.calls == [(original, binary.path)])
+    expect(result["validation"]["runtime"]["passed"] == passed)
+    expect(result["validation"]["all_passed"] == passed)
+    expect(result["passes_run"] == result["total_mutations"] == result["discarded_mutations"] == 0)
+    expect(not result["pass_results"] and not result["mutations"])
+    expect(json.loads(report_path.read_text()) == result)
+    expect(rollbacks == (["initial"] if with_session and not passed else []))
+    expect(binary.reloaded == (with_session and not passed))
+
+
+def test_empty_pipeline_runtime_fail_fast_raises_validation_error(tmp_path: Path) -> None:
+    engine = SimpleNamespace(
+        binary=_FakeBinary(tmp_path / "working", analyzed=True),
+        pipeline=Pipeline(),
+        config={},
+        _session=SimpleNamespace(rollback_to=lambda _name: True),
+        _original_path=tmp_path / "original",
+        _stats={},
+    )
+
+    with pytest.raises(RuntimeError, match="Runtime validation failed"):
+        run(
+            engine,
+            EngineRunOptions(
+                validation_mode="runtime", runtime_validator=_FakeRuntimeValidator(False), rollback_policy="fail-fast"
+            ),
+        )

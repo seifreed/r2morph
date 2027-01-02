@@ -163,6 +163,8 @@ reported as `not_run`, never as a pass.
 Runtime JSON results, text summaries, and structured CLI logs distinguish
 `passed`, `failed`, `not_run`, and `error`. Only `passed` produces a successful
 validation exit status.
+Requested runtime validation also runs with an empty mutation pipeline and
+records its outcome in the returned engine result and saved report.
 
 ---
 

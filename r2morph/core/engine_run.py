@@ -11,6 +11,7 @@ from typing import Any, cast
 
 import r2morph.core.randomness as random
 from r2morph.core.report_helpers_validation import _build_pass_validation_context, _enrich_validation_policy
+from r2morph.pipeline import Pipeline
 from r2morph.protocols import PipelineRunOptions
 from r2morph.utils.logging import observed_operation
 from r2morph.validation import BinaryValidator, ValidationManager
@@ -60,6 +61,7 @@ def _apply_runtime_validation(
     binary = engine.binary
     if binary is None:
         raise RuntimeError("No binary loaded. Call load_binary() first.")
+    result.update({**Pipeline._new_run_results(rollback_policy), **result})
     runtime_result = runtime_validator.validate(engine._original_path, binary.path)
     result["validation"]["runtime"] = runtime_result.to_dict()
     result["validation"]["all_passed"] = result["validation"].get("all_passed", True) and runtime_result.passed
