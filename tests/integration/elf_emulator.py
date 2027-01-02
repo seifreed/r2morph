@@ -44,6 +44,7 @@ _AT_RANDOM = 25
 _AT_EXECFN = 31
 _SYSCALL_MAP_BASE = 0x6000_0000_0000
 _PAGE_SIZE = 0x1000
+_MAX_EMULATED_MEMORY_BYTES = 512 * 1024 * 1024
 # Keep the stack in a high canonical user-space range, clear of both ordinary
 # images and large appended VM segments. RSP starts mid-region so both pushes
 # and reads stay mapped.
@@ -138,11 +139,29 @@ _YMM_SIZE_BYTES = 32
 _YMM_LANE_COUNT = 2
 
 
+class EmulationMemoryLimitError(RuntimeError):
+    """The bounded emulator cannot allocate the requested target address space."""
+
+
 def _map_pages(mu: Any, mapped: set[int], start: int, length: int) -> None:
-    for page in range(start & ~(_PAGE_SIZE - 1), (start + length + _PAGE_SIZE - 1) & ~(_PAGE_SIZE - 1), _PAGE_SIZE):
-        if page not in mapped:
-            mu.mem_map(page, _PAGE_SIZE)
-            mapped.add(page)
+    first_page = start & ~(_PAGE_SIZE - 1)
+    end_page = (start + length + _PAGE_SIZE - 1) & ~(_PAGE_SIZE - 1)
+    page_budget = _MAX_EMULATED_MEMORY_BYTES // _PAGE_SIZE
+    if (end_page - first_page) // _PAGE_SIZE > page_budget:
+        raise EmulationMemoryLimitError(f"mapping exceeds emulator memory budget of {_MAX_EMULATED_MEMORY_BYTES} bytes")
+    pages = range(first_page, end_page, _PAGE_SIZE)
+    unmapped = [page for page in pages if page not in mapped]
+    if len(mapped) + len(unmapped) > page_budget:
+        raise EmulationMemoryLimitError(f"mapping exceeds emulator memory budget of {_MAX_EMULATED_MEMORY_BYTES} bytes")
+    runs: list[tuple[int, int]] = []
+    for page in unmapped:
+        if runs and page == runs[-1][1]:
+            runs[-1] = (runs[-1][0], page + _PAGE_SIZE)
+        else:
+            runs.append((page, page + _PAGE_SIZE))
+    for first, end in runs:
+        mu.mem_map(first, end - first)
+        mapped.update(range(first, end, _PAGE_SIZE))
 
 
 def _initialize_process_stack(mu: Any) -> None:

@@ -101,6 +101,10 @@ Analysis scope is recorded separately; repeated runs do not establish coverage
 of additional independent programs.
 The standalone scale-report merger preserves failed and omitted measurements;
 producing a merged report does not make an incomplete campaign release-ready.
+The auxiliary ELF emulator batches contiguous page mappings and caps mapped
+memory at 512 MiB. Reservations beyond that budget produce an explicit
+`EmulationMemoryLimitError`; unavailable emulation is not a successful runtime
+comparison. Native observations and full baseline static metrics remain separate.
 
 ## Mutation Passes
 

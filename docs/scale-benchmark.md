@@ -90,6 +90,14 @@ to the first 100 functions by address, while retaining full baseline static
 metrics. Such runs are labeled `bounded-static-address-scope`; they are not
 evidence of full-program mutation analysis or applicability.
 
+The optional Unicorn oracle has a cumulative 512 MiB mapped-memory budget.
+Excessive mappings fail before allocation with `EmulationMemoryLimitError`,
+which remains an explicit emulator error in raw measurements. This bounds
+unsupported virtual-memory reservations, such as large Go runtime arenas;
+native runtime and full static measurements remain separate. Adjacent missing
+pages are mapped together instead of creating one Unicorn region per 4 KiB
+page. Neither change establishes emulated OS/runtime support for those programs.
+
 The opt-in integration checks require a complete manifest covering all four
 languages, both symbol states, and both size classes for each language. Run
 them on Linux with:
