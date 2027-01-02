@@ -99,6 +99,8 @@ application/omission rates, and corpus representativeness. The
 languages, and symbol/size profiles independently of seeds and pass shards.
 Analysis scope is recorded separately; repeated runs do not establish coverage
 of additional independent programs.
+The standalone scale-report merger preserves failed and omitted measurements;
+producing a merged report does not make an incomplete campaign release-ready.
 
 ## Mutation Passes
 

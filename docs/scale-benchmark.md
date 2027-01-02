@@ -164,6 +164,12 @@ Representative corpus measurements are still pending, so this workflow does
 not establish 1.0 scale readiness until a complete run passes and its report is
 published in the readiness evidence ledger.
 
+The merger supports direct invocation, including outside the checkout working
+directory: `python /path/to/r2morph/scripts/merge_scale_reports.py shard-*.json
+--output partial-scale-results.json`. This preserves failed measurement rows
+for review; generating a merged report does not make the campaign successful
+or close scale readiness.
+
 The large FFmpeg build statically links GPL-enabled x264, x265, VPX, and AOM
 codec libraries plus BSD-licensed OpenJPEG and WebP. The builder removes x265's
 `-lgcc_s` entry in a temporary

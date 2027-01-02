@@ -9,7 +9,10 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from scripts.scale_benchmark import DEFAULT_PASSES, compare_reports, summarize_representativeness
+if __package__:
+    from scripts.scale_benchmark import DEFAULT_PASSES, compare_reports, summarize_representativeness
+else:
+    from scale_benchmark import DEFAULT_PASSES, compare_reports, summarize_representativeness
 
 
 def merge_reports(  # noqa: PLR0912 - shard trust-boundary checks stay explicit.

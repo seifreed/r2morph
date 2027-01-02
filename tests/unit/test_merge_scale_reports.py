@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,7 @@ from scripts.merge_scale_reports import merge_reports
 from scripts.one_zero_release_gate import _validate_scale_evidence
 from scripts.scale_benchmark import DEFAULT_PASSES
 from tests.utils.assertions import expect
+from tests.utils.process import run_command
 
 _PASS_COUNT = len(DEFAULT_PASSES)
 
@@ -56,6 +58,24 @@ def test_merge_scale_reports_combines_passes_and_records_each_runner() -> None:
     expect(len(merged["environment"]["shards"]) == _PASS_COUNT)
     expect(merged["representativeness"]["binary_count"] == 1)
     expect(merged["representativeness"]["unclassified_binary_count"] == 1)
+
+
+def test_merge_scale_report_script_runs_outside_checkout_without_pythonpath(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    shards = []
+    for pass_name in DEFAULT_PASSES:
+        path = tmp_path / f"{pass_name}.json"
+        path.write_text(json.dumps(_report(pass_name)), encoding="utf-8")
+        shards.append(str(path))
+    output = tmp_path / "merged.json"
+    script = Path(__file__).resolve().parents[2] / "scripts" / "merge_scale_reports.py"
+
+    result = run_command([sys.executable, str(script), *shards, "--output", str(output)], cwd=tmp_path, timeout=30)
+
+    expect(result.returncode == 0, result.stderr)
+    merged = json.loads(output.read_text(encoding="utf-8"))
+    expect(len(merged["results"]) == 1)
+    expect(len(merged["results"][0]["measurements"]) == len(DEFAULT_PASSES))
 
 
 def test_merge_scale_reports_rejects_missing_passes() -> None:
