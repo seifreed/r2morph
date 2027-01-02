@@ -84,7 +84,7 @@ if __name__ == "__main__":
 
 def _git(root: Path, *arguments: str) -> str:
     return subprocess.run(  # noqa: S603 - fixed Git operations in disposable test repositories.
-        ["git", "-C", str(root), *arguments],  # noqa: S607
+        ["git", "-c", "core.autocrlf=false", "-C", str(root), *arguments],  # noqa: S607
         check=True,
         capture_output=True,
         text=True,
@@ -164,10 +164,18 @@ def _manifest(tmp_path: Path) -> Path:
     return manifest
 
 
+@pytest.mark.parametrize("autocrlf", ["false", "true"])
 def test_pair_uses_each_checkout_in_real_worker_despite_candidate_import_paths(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, autocrlf: str
 ) -> None:
+    # Command configuration can override local/global Git settings on CI runners.
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "core.autocrlf")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", autocrlf)
     baseline, candidate, baseline_sha, candidate_sha = _source_pair(tmp_path)
+    for relative in paired._PROTOCOL_FILES:
+        expect((baseline / relative).read_bytes() == (candidate / relative).read_bytes())
+    expect(paired.protocol_fingerprint(baseline) == paired.protocol_fingerprint(candidate))
     manifest = _manifest(tmp_path)
     workflow_sha = _git(candidate, "commit-tree", "HEAD^{tree}", "-p", candidate_sha, "-m", "workflow fixture")
     environment = tmp_path / "venv"
