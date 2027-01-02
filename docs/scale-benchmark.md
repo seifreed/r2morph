@@ -168,9 +168,47 @@ binaries as a 90-day Actions artifact. Pass a repository-relative
 `manifest_path` to measure a separately prepared corpus instead. The report
 binds its manifest by SHA-256 and records the r2morph source commit. The builder
 does not add binaries to the source repo.
-Representative corpus measurements are still pending, so this workflow does
-not establish 1.0 scale readiness until a complete run passes and its report is
-published in the readiness evidence ledger.
+Scale readiness requires a complete candidate-bound report that passes the
+corpus, attempt and applicability checks and is published in the readiness
+evidence ledger.
+
+To measure a baseline and candidate together, set `baseline_source_sha` to a
+full 40-character lowercase commit SHA reachable from `main`, and leave
+`baseline_path` empty. The candidate is the dispatch commit; the workflow commit
+is recorded separately. Both clean checkouts must have identical scale harness
+and merger, fixture harness, worker supervision, emulator, radare2 installer, and dependency
+declarations. A changed measurement protocol is rejected before measurements;
+package version metadata alone does not change this protocol fingerprint.
+
+Paired mode creates one job per binary/pass/seed. It runs the baseline first and
+the candidate second, each through its own checkout's fixture harness in fresh
+Python processes with verified module and worker paths. Both receive the same
+absolute corpus manifest, binary, runtime arguments, seed, repeat inventory, and
+3600-second timeout. The shared interpreter and installed dependencies stay the
+same between the two measurements. Baseline-first ordering can still affect
+caches and timing; pairing controls the recorded environment, not all runtime
+variation.
+
+The original mode keeps one job per binary/pass. Paired mode expands that matrix
+by `repeats`, without truncating work: the pinned corpus with five repeats uses
+240 jobs. Configurations beyond GitHub's 256-job matrix limit are rejected. A
+pair contains one attempt per source so both sides fit within the hosted job's
+six-hour limit even when each worker reaches its original deadline. See
+[GitHub Actions limits](https://docs.github.com/en/actions/reference/limits).
+
+The artifact retains every paired attempt and both `scale-baseline-results.json`
+and `scale-results.json`. Their `source_commit` values come from the corresponding
+checkout; `paired_provenance` keeps baseline, candidate and workflow commits plus
+the shared protocol fingerprint. Environment maps identify each binary/pass and
+seed and retain actual kernel metadata. Raw attempts are combined before
+recomputing p50/p95; shard percentiles are never averaged. Paired aggregation
+rejects missing/duplicate seeds or whole binary/pass groups against the common
+manifest. The existing strict
+comparator still requires identical complete environment maps. Both aggregates
+are written before comparison, so a failed comparison preserves the measurements.
+Omissions, measurement errors and unsupported emulator results remain explicit;
+the existing gate still requires an observed application of every representative
+pass across the corpus. A paired report alone does not close scale readiness.
 
 The merger supports direct invocation, including outside the checkout working
 directory: `python /path/to/r2morph/scripts/merge_scale_reports.py shard-*.json

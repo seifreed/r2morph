@@ -101,6 +101,13 @@ Analysis scope is recorded separately; repeated runs do not establish coverage
 of additional independent programs.
 The standalone scale-report merger preserves failed and omitted measurements;
 producing a merged report does not make an incomplete campaign release-ready.
+An optional `baseline_source_sha` mode measures baseline and candidate
+sequentially on the same runner for each binary/pass/seed. It verifies immutable
+main-reachable sources, identical measurement protocols and dependency
+declarations, and imports each checkout in fresh Python processes. Both raw
+aggregates retain source/workflow SHAs and each seed's actual environment;
+comparison still rejects environmental differences and leaves omissions,
+measurement failures, and the per-pass applicability gate visible.
 The auxiliary ELF emulator batches contiguous page mappings and caps mapped
 memory at 512 MiB. Reservations beyond that budget produce an explicit
 `EmulationMemoryLimitError`; unavailable emulation is not a successful runtime

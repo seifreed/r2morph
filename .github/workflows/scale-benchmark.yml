@@ -15,6 +15,10 @@ concurrency:
         description: Optional repository-relative prior report for comparison
         required: false
         type: string
+      baseline_source_sha:
+        description: Optional full main-reachable baseline commit; measure paired seeds on the same runner
+        required: false
+        type: string
       corpus_run_id:
         description: Optional completed main-branch scale run whose pinned corpus artifact is reused
         required: false
@@ -43,6 +47,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           lfs: true
+          fetch-depth: ${{ inputs.baseline_source_sha == '' && '1' || '0' }}
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -52,7 +57,12 @@ jobs:
       - name: Validate baseline path
         env:
           BASELINE_PATH: ${{ inputs.baseline_path }}
+          BASELINE_SOURCE_SHA: ${{ inputs.baseline_source_sha }}
         run: |
+          if [[ -n "$BASELINE_PATH" && -n "$BASELINE_SOURCE_SHA" ]]; then
+            echo "Choose either BASELINE_PATH or BASELINE_SOURCE_SHA" >&2
+            exit 1
+          fi
           if [[ -z "$BASELINE_PATH" ]]; then
             exit 0
           fi
@@ -65,6 +75,34 @@ jobs:
           if not path.is_relative_to(root) or not path.is_file():
               raise SystemExit("BASELINE_PATH must name a file in the main checkout")
           PY
+
+      - name: Validate paired source reference
+        if: inputs.baseline_source_sha != ''
+        env:
+          BASELINE_SOURCE_SHA: ${{ inputs.baseline_source_sha }}
+          CANDIDATE_SOURCE_SHA: ${{ github.sha }}
+        run: |
+          python scripts/paired_scale_benchmark.py validate-reference \
+            --candidate "$GITHUB_WORKSPACE" --candidate-sha "$CANDIDATE_SOURCE_SHA" \
+            --baseline-sha "$BASELINE_SOURCE_SHA"
+
+      - name: Checkout paired baseline
+        if: inputs.baseline_source_sha != ''
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.baseline_source_sha }}
+          path: .scale-baseline
+          lfs: true
+
+      - name: Validate paired measurement protocol
+        if: inputs.baseline_source_sha != ''
+        env:
+          BASELINE_SOURCE_SHA: ${{ inputs.baseline_source_sha }}
+          CANDIDATE_SOURCE_SHA: ${{ github.sha }}
+        run: |
+          python scripts/paired_scale_benchmark.py validate \
+            --baseline "$GITHUB_WORKSPACE/.scale-baseline" --baseline-sha "$BASELINE_SOURCE_SHA" \
+            --candidate "$GITHUB_WORKSPACE" --candidate-sha "$CANDIDATE_SOURCE_SHA"
 
       - name: Validate reusable corpus run
         id: reusable-corpus
@@ -145,6 +183,8 @@ jobs:
           MANIFEST_INPUT: ${{ inputs.manifest_path }}
           CORPUS_RUN_ID: ${{ inputs.corpus_run_id }}
           GENERATED_DIR: ${{ runner.temp }}/r2morph-scale-corpus
+          BASELINE_SOURCE_SHA: ${{ inputs.baseline_source_sha }}
+          REPEATS: ${{ inputs.repeats }}
         run: |
           if [[ -n "$MANIFEST_INPUT" && -n "$CORPUS_RUN_ID" ]]; then
             echo "Choose either MANIFEST_PATH or CORPUS_RUN_ID" >&2
@@ -194,6 +234,9 @@ jobs:
               for binary in entries
               for pass_name in passes
           ]
+          if os.environ["BASELINE_SOURCE_SHA"]:
+              from scripts.paired_scale_benchmark import paired_matrix
+              shards = paired_matrix(shards, int(os.environ["REPEATS"]))
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("shards=" + json.dumps(shards) + "\n")
           PY
@@ -223,6 +266,15 @@ jobs:
         uses: actions/checkout@v5
         with:
           ref: ${{ github.sha }}
+          lfs: true
+          fetch-depth: ${{ inputs.baseline_source_sha == '' && '1' || '0' }}
+
+      - name: Checkout paired baseline
+        if: inputs.baseline_source_sha != ''
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.baseline_source_sha }}
+          path: .scale-baseline
           lfs: true
 
       - name: Set up Python
@@ -259,6 +311,7 @@ jobs:
           fi
 
       - name: Measure one binary and pass
+        if: inputs.baseline_source_sha == ''
         env:
           REPEATS: ${{ inputs.repeats }}
           BINARY_ID: ${{ matrix.binary_id }}
@@ -269,12 +322,40 @@ jobs:
             --repeats "$REPEATS" --timeout-seconds 3600 --passes "$PASS_NAME" \
             --binary-id "$BINARY_ID" --output "$REPORT_PATH"
 
+      - name: Measure paired baseline and candidate seed
+        if: inputs.baseline_source_sha != ''
+        env:
+          BASELINE_SOURCE_SHA: ${{ inputs.baseline_source_sha }}
+          CANDIDATE_SOURCE_SHA: ${{ github.sha }}
+          WORKFLOW_SOURCE_SHA: ${{ github.workflow_sha }}
+          REPEATS: ${{ inputs.repeats }}
+          REPETITION: ${{ matrix.repetition }}
+          BINARY_ID: ${{ matrix.binary_id }}
+          PASS_NAME: ${{ matrix.pass_name }}
+          REPORT_PATH: ${{ runner.temp }}/scale-paired-shard-${{ matrix.shard_id }}-${{ matrix.repetition }}.json
+        run: |
+          python scripts/paired_scale_benchmark.py run \
+            --baseline "$GITHUB_WORKSPACE/.scale-baseline" --baseline-sha "$BASELINE_SOURCE_SHA" \
+            --candidate "$GITHUB_WORKSPACE" --candidate-sha "$CANDIDATE_SOURCE_SHA" \
+            --workflow-sha "$WORKFLOW_SOURCE_SHA" --manifest "$EFFECTIVE_MANIFEST_PATH" \
+            --binary-id "$BINARY_ID" --pass-name "$PASS_NAME" --repetition "$REPETITION" \
+            --repeats "$REPEATS" --timeout-seconds 3600 --output "$REPORT_PATH"
+
       - name: Store measurement shard
-        if: always()
+        if: always() && inputs.baseline_source_sha == ''
         uses: actions/upload-artifact@v7
         with:
           name: scale-shard-${{ matrix.shard_id }}
           path: ${{ runner.temp }}/scale-shard-${{ matrix.shard_id }}.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Store paired measurement attempt
+        if: always() && inputs.baseline_source_sha != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: scale-paired-shard-${{ matrix.shard_id }}-${{ matrix.repetition }}
+          path: ${{ runner.temp }}/scale-paired-shard-${{ matrix.shard_id }}-${{ matrix.repetition }}.json
           if-no-files-found: warn
           retention-days: 7
 
@@ -296,10 +377,20 @@ jobs:
           python-version: "3.15"
 
       - name: Download completed measurement shards
+        if: inputs.baseline_source_sha == ''
         uses: actions/download-artifact@v8
         with:
           pattern: scale-shard-*
           path: ${{ runner.temp }}/scale-shards
+          merge-multiple: true
+        continue-on-error: true
+
+      - name: Download paired measurement attempts
+        if: inputs.baseline_source_sha != ''
+        uses: actions/download-artifact@v8
+        with:
+          pattern: scale-paired-shard-*
+          path: ${{ runner.temp }}/scale-paired-shards
           merge-multiple: true
         continue-on-error: true
 
@@ -314,6 +405,7 @@ jobs:
         continue-on-error: true
 
       - name: Merge measurement shards
+        if: inputs.baseline_source_sha == ''
         env:
           BASELINE_PATH: ${{ inputs.baseline_path }}
           REPORT_PATH: ${{ runner.temp }}/scale-results.json
@@ -326,6 +418,23 @@ jobs:
           fi
           python scripts/merge_scale_reports.py "${args[@]}"
 
+      - name: Merge both paired measurements and compare strictly
+        if: inputs.baseline_source_sha != ''
+        env:
+          BASELINE_SOURCE_SHA: ${{ inputs.baseline_source_sha }}
+          CANDIDATE_SOURCE_SHA: ${{ github.sha }}
+          WORKFLOW_SOURCE_SHA: ${{ github.workflow_sha }}
+          SHARD_DIR: ${{ runner.temp }}/scale-paired-shards
+          MANIFEST_INPUT: ${{ inputs.manifest_path }}
+        run: |
+          manifest="$MANIFEST_INPUT"
+          if [[ -z "$manifest" ]]; then
+            manifest="$RUNNER_TEMP/scale-corpus/manifest.json"
+          fi
+          python scripts/paired_scale_benchmark.py merge "$SHARD_DIR"/*.json \
+            --baseline-sha "$BASELINE_SOURCE_SHA" --candidate-sha "$CANDIDATE_SOURCE_SHA" \
+            --workflow-sha "$WORKFLOW_SOURCE_SHA" --manifest "$manifest" --output-directory "$RUNNER_TEMP"
+
       - name: Assemble scale evidence
         if: always()
         env:
@@ -334,10 +443,13 @@ jobs:
           REPORT_PATH: ${{ runner.temp }}/scale-results.json
           UPLOAD_DIR: ${{ runner.temp }}/scale-upload
           SHARD_DIR: ${{ runner.temp }}/scale-shards
+          PAIRED_SHARD_DIR: ${{ runner.temp }}/scale-paired-shards
         run: |
           mkdir -p "$UPLOAD_DIR"
           [[ ! -f "$REPORT_PATH" ]] || cp "$REPORT_PATH" "$UPLOAD_DIR/"
+          [[ ! -f "$RUNNER_TEMP/scale-baseline-results.json" ]] || cp "$RUNNER_TEMP/scale-baseline-results.json" "$UPLOAD_DIR/"
           cp "$SHARD_DIR"/*.json "$UPLOAD_DIR/" 2>/dev/null || true
+          cp "$PAIRED_SHARD_DIR"/*.json "$UPLOAD_DIR/" 2>/dev/null || true
           if [[ -n "$MANIFEST_PATH" ]]; then
             cp "$MANIFEST_PATH" "$UPLOAD_DIR/manifest.json"
           elif [[ -f "$GENERATED_CORPUS/manifest.json" ]]; then
