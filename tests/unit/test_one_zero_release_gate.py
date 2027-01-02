@@ -13,6 +13,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from scripts.check_release_contract import _check_one_zero_release_gate
 from scripts.one_zero_release_gate import _platform_source_matches_candidate, _validate_scale_evidence
 from tests.utils.assertions import expect
@@ -201,17 +203,24 @@ def test_one_zero_gate_allows_alpha_with_complete_readiness() -> None:
     expect(_check_one_zero_release_gate("0.4.0-alpha.3", _READINESS, _ROOT) is None)
 
 
-def test_one_zero_gate_blocks_stable_major_without_scale_corpus() -> None:
+def test_current_readiness_matches_evidence_gate() -> None:
     readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
+    blockers = sorted(name for name in _CRITERIA if readiness["criteria"][name]["status"] != "complete")
 
-    expect(
-        readiness["status"] == "blocked"
-        and readiness["blocking_criteria"] == ["scale_representativeness"]
-        and readiness["criteria"]["scale_representativeness"]["status"] == "open"
-    )
+    expect(readiness["blocking_criteria"] == blockers and readiness["status"] == ("blocked" if blockers else "ready"))
+    expect(_check_one_zero_release_gate("0.4.0", _READINESS, _ROOT) is None)
+
+
+def test_one_zero_gate_blocks_stable_major_without_scale_corpus(tmp_path: Path) -> None:
+    readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
+    readiness["criteria"]["scale_representativeness"]["status"] = "open"
+    readiness["status"] = "blocked"
+    readiness["blocking_criteria"] = ["scale_representativeness"]
+    readiness_path = tmp_path / "readiness.json"
+    readiness_path.write_text(json.dumps(readiness), encoding="utf-8")
     rejected = False
     try:
-        _check_one_zero_release_gate("1.0.0", _READINESS, _ROOT)
+        _check_one_zero_release_gate("1.0.0", readiness_path, _ROOT)
     except ValueError as error:
         rejected = "scale_representativeness" in str(error)
 
@@ -223,6 +232,7 @@ def test_one_zero_gate_blocks_stable_major_with_open_readiness(tmp_path: Path) -
     readiness["status"] = "blocked"
     readiness["blocking_criteria"] = ["cross_platform_parity", "scale_representativeness"]
     readiness["criteria"]["cross_platform_parity"]["status"] = "open"
+    readiness["criteria"]["scale_representativeness"]["status"] = "open"
     readiness_path = tmp_path / "readiness.json"
     readiness_path.write_text(json.dumps(readiness), encoding="utf-8")
     rejected = False
@@ -251,7 +261,10 @@ def test_readiness_keeps_resistance_results_informational_and_out_of_scope() -> 
     )
 
 
-def test_stable_release_gate_ignores_resistance_evidence_marked_as_a_non_goal(tmp_path: Path) -> None:
+@pytest.mark.parametrize("scale_complete", [False, True])
+def test_stable_release_gate_ignores_resistance_evidence_marked_as_a_non_goal(
+    tmp_path: Path, scale_complete: bool
+) -> None:
     readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
     scale_report = _complete_scale_criterion(readiness, tmp_path, repository_evidence=True)
     source_sha = "b" * 40
@@ -261,13 +274,20 @@ def test_stable_release_gate_ignores_resistance_evidence_marked_as_a_non_goal(tm
     parity_evidence = readiness["criteria"]["cross_platform_parity"]["evidence"]
     parity_evidence.remove(_PUBLISHED_PLATFORM_SUMMARY)
     parity_evidence.append(reference)
-    readiness["status"] = "ready"
-    readiness["blocking_criteria"] = []
+    if not scale_complete:
+        readiness["criteria"]["scale_representativeness"]["status"] = "open"
+    readiness["status"] = "ready" if scale_complete else "blocked"
+    readiness["blocking_criteria"] = [] if scale_complete else ["scale_representativeness"]
     path = tmp_path / "readiness.json"
     path.write_text(json.dumps(readiness), encoding="utf-8")
 
     try:
-        expect(_check_one_zero_release_gate("1.0.0", path, _ROOT, candidate_source_sha=source_sha) is None)
+        expect(_check_one_zero_release_gate("0.4.0", path, _ROOT) is None)
+        if scale_complete:
+            expect(_check_one_zero_release_gate("1.0.0", path, _ROOT, candidate_source_sha=source_sha) is None)
+        else:
+            with pytest.raises(ValueError, match=r"stable-major release blocked.*scale_representativeness"):
+                _check_one_zero_release_gate("1.0.0", path, _ROOT, candidate_source_sha=source_sha)
     finally:
         summary.unlink()
         scale_report.unlink()
@@ -282,8 +302,6 @@ def test_readiness_tracks_host_shard_without_closing_open_criteria() -> None:
         and _HOST_ADVERSARIAL_SHARD in criteria["published_resistance_results"]["evidence"]
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "blocked"
-        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -297,8 +315,6 @@ def test_readiness_tracks_thirteenth_host_shard_without_closing_open_criteria() 
         and report in criteria["published_resistance_results"]["evidence"]
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "blocked"
-        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -318,8 +334,6 @@ def test_readiness_tracks_current_host_shard_without_closing_open_criteria() -> 
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "blocked"
-        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -339,8 +353,6 @@ def test_readiness_tracks_current_all_pass_host_shard_without_closing_open_crite
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "blocked"
-        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -360,8 +372,6 @@ def test_readiness_tracks_fourteenth_all_pass_host_shard_without_closing_open_cr
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "blocked"
-        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -381,8 +391,6 @@ def test_readiness_tracks_fifteenth_all_pass_host_shard_without_closing_open_cri
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "blocked"
-        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -402,8 +410,6 @@ def test_readiness_tracks_new_32_shard_ida_evidence_without_closing_open_criteri
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "blocked"
-        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -423,8 +429,6 @@ def test_readiness_tracks_sixteenth_all_pass_host_shard_without_closing_open_cri
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "blocked"
-        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
@@ -444,8 +448,6 @@ def test_readiness_tracks_seventeenth_all_pass_host_shard_without_closing_open_c
         )
         and criteria["all_named_adversarial_analyzers"]["status"] == "complete"
         and criteria["published_resistance_results"]["status"] == "not-in-scope"
-        and readiness["status"] == "blocked"
-        and readiness["blocking_criteria"] == ["scale_representativeness"]
     )
 
 
