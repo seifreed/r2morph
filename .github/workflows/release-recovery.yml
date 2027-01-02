@@ -23,6 +23,14 @@ jobs:
   recover-release:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout release notes tooling
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.workflow_sha }}
+
+      - name: Preserve release notes tooling
+        run: cp scripts/release_notes.py "$RUNNER_TEMP/r2morph-release-notes.py"
+
       - name: Checkout immutable release tag
         uses: actions/checkout@v5
         with:
@@ -40,6 +48,18 @@ jobs:
           test "$(jq -r '.headSha' <<< "$run_json")" = "$tag_sha"
           jobs_valid=$(jq -r '[.jobs[] | select(.name == "validate-release" or .name == "build" or .name == "test" or .name == "publish-pypi")] | length == 4 and all(.conclusion == "success")' <<< "$run_json")
           test "$jobs_valid" = "true"
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Generate changelog
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          release_version=${RELEASE_TAG#v}
+          python "$RUNNER_TEMP/r2morph-release-notes.py" --version "$release_version" --output /tmp/changes.md
 
       - name: Download validated artifacts
         env:
@@ -59,18 +79,6 @@ jobs:
             dist/*.whl
             dist/*.tar.gz
             dist/sbom.cdx.json
-
-      - name: Generate changelog
-        env:
-          RELEASE_TAG: ${{ inputs.release_tag }}
-        run: |
-          release_version=${RELEASE_TAG#v}
-          awk -v version="$release_version" '
-            $0 == "## " version { found = 1; next }
-            found && /^## / { exit }
-            found { print }
-          ' CHANGELOG.md > /tmp/changes.md
-          test -s /tmp/changes.md
 
       - name: Create Release
         uses: softprops/action-gh-release@v2

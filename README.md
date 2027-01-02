@@ -189,6 +189,11 @@ the full differential campaign required for releases. Stable-major gates require
 both platform and scale evidence to match the candidate, allowing only later
 commits that publish that same evidence.
 
+Release validation checks for one nonempty changelog section for the tag version
+before publishing to PyPI. Both plain version headings and headings ending in
+`(candidate)` are accepted; duplicate version sections are rejected. Release
+recovery uses the same notes extraction.
+
 ---
 
 ## Quick Start

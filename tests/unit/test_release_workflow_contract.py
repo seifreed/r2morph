@@ -171,3 +171,52 @@ def test_release_manifest_is_created_after_sbom_and_verified_before_use() -> Non
             and "scripts/release_manifest.py verify" in verify_step["run"]
             and '--source-sha "$GITHUB_SHA"' in verify_step["run"]
         )
+
+
+def test_release_notes_preflight_blocks_build_and_pypi_on_failure() -> None:
+    workflow: dict[str, Any] = yaml.safe_load((_ROOT / ".github/workflows/release.yml").read_text())
+    jobs = workflow["jobs"]
+    steps = jobs["validate-release"]["steps"]
+    notes_step = next(step for step in steps if step.get("name") == "Validate release notes")
+    version_step = next(step for step in steps if step.get("name") == "Validate tag matches package version")
+    final_notes = next(step for step in jobs["create-release"]["steps"] if step.get("name") == "Generate changelog")
+
+    expect(
+        steps.index(version_step) < steps.index(notes_step)
+        and notes_step["run"] == final_notes["run"]
+        and notes_step["env"]["RELEASE_VERSION"] == "${{ steps.get_version.outputs.version }}"
+        and "scripts/release_notes.py" in notes_step["run"]
+        and "continue-on-error" not in notes_step
+        and "if" not in notes_step
+        and "continue-on-error" not in jobs["validate-release"]
+        and jobs["build"]["needs"] == "validate-release"
+        and "validate-release" in jobs["publish-pypi"]["needs"]
+        and "if" not in jobs["build"]
+        and "always()" not in jobs["publish-pypi"].get("if", "")
+    )
+
+
+def test_recovery_uses_same_notes_parser_before_attestation_and_release() -> None:
+    workflow: dict[str, Any] = yaml.safe_load((_ROOT / ".github/workflows/release-recovery.yml").read_text())
+    steps = workflow["jobs"]["recover-release"]["steps"]
+    names = [step.get("name") for step in steps]
+    notes_step = steps[names.index("Generate changelog")]
+    tooling_checkout = steps[names.index("Checkout release notes tooling")]
+
+    expect(
+        names.index("Checkout release notes tooling")
+        < names.index("Preserve release notes tooling")
+        < names.index("Checkout immutable release tag")
+        < names.index("Validate source run")
+        < names.index("Generate changelog")
+        < names.index("Attest release artifacts")
+        < names.index("Create Release")
+        and 'python "$RUNNER_TEMP/r2morph-release-notes.py" --version "$release_version" --output /tmp/changes.md'
+        in notes_step["run"]
+        and tooling_checkout["with"] == {"ref": "${{ github.workflow_sha }}"}
+        and steps[names.index("Preserve release notes tooling")]["run"]
+        == 'cp scripts/release_notes.py "$RUNNER_TEMP/r2morph-release-notes.py"'
+        and "awk" not in notes_step["run"]
+        and "continue-on-error" not in notes_step
+        and "if" not in notes_step
+    )
