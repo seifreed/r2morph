@@ -166,6 +166,12 @@ validation exit status.
 Requested runtime validation also runs with an empty mutation pipeline and
 records its outcome in the returned engine result and saved report.
 
+The manual `Platform Evidence` workflow repeats the eight bounded platform
+groups on one source SHA. It reuses the differential tests but does not replace
+the full differential campaign required for releases. Stable-major gates require
+both platform and scale evidence to match the candidate, allowing only later
+commits that publish that same evidence.
+
 ---
 
 ## Quick Start

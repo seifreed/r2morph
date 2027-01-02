@@ -19,10 +19,10 @@ reproducible report covering all 16 language, symbol, and size profiles; the
 benchmark workflow exists, but representative corpus measurements are not yet
 available. The bounded platform smoke does not establish general platform
 support.
-For stable-major tags, the gate requires platform evidence from the candidate
+For stable-major tags, the gate requires platform and scale evidence from the candidate
 commit or an ancestor whose only later changes publish that evidence: the
-readiness ledger, this blocker note, the platform summary, or its published
-evidence test. Any other source, test, fixture, workflow, or build-input change
+readiness ledger, this blocker note, the platform summary, its published
+evidence test, or `docs/scale-results.json`. Any other source, test, fixture, workflow, or build-input change
 after measurement invalidates the evidence. Historical readiness status alone
 cannot approve a newer product state.
 The release workflow records SHA-256 values for the wheel, source archive, and

@@ -1,0 +1,14 @@
+name: Platform Evidence
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  platform-evidence:
+    uses: ./.github/workflows/differential-corpus.yml
+    with:
+      platform_only: true

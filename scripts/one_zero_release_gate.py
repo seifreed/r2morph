@@ -46,6 +46,7 @@ _MIN_SCALE_REPEATS = 3
 _PLATFORM_EVIDENCE_ONLY_PATHS = {
     "docs/one-zero-readiness.json",
     "docs/release-blockers.md",
+    "docs/scale-results.json",
 }
 
 
@@ -89,6 +90,11 @@ def check_one_zero_release_gate(
             measured_source_sha, candidate_source_sha, evidence_root
         ):
             raise ValueError("cross-platform evidence source SHA does not match the release candidate")
+        _validate_scale_evidence(
+            criteria["scale_representativeness"]["evidence"],
+            evidence_root,
+            candidate_source_sha=candidate_source_sha,
+        )
 
 
 def _validate_criteria(criteria: dict[str, Any], evidence_root: Path) -> list[str]:  # noqa: PLR0912
@@ -124,7 +130,7 @@ def _validate_criteria(criteria: dict[str, Any], evidence_root: Path) -> list[st
 
 
 def _validate_scale_evidence(  # noqa: PLR0912, PLR0915 - explicit report trust-boundary checks.
-    evidence: list[Any], evidence_root: Path
+    evidence: list[Any], evidence_root: Path, *, candidate_source_sha: str | None = None
 ) -> None:
     reports = []
     for reference in evidence:
@@ -166,6 +172,10 @@ def _validate_scale_evidence(  # noqa: PLR0912, PLR0915 - explicit report trust-
         or not isinstance(results, list)
     ):
         raise ValueError("scale benchmark report has invalid metadata")
+    if candidate_source_sha is not None and not _platform_source_matches_candidate(
+        report["source_commit"], candidate_source_sha, evidence_root
+    ):
+        raise ValueError("scale benchmark source commit does not match the release candidate")
 
     for result in results:
         binary = result.get("binary") if isinstance(result, dict) else None

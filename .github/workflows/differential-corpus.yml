@@ -8,9 +8,16 @@ concurrency:
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      platform_only:
+        description: Run only the bounded eight-group platform evidence
+        type: boolean
+        default: false
 
 jobs:
   differential-corpus:
+    if: ${{ !inputs.platform_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     strategy:
@@ -677,6 +684,7 @@ jobs:
 
   vm-semantic-campaign:
     name: VM semantic native parity campaign (${{ matrix.seed }}, shard ${{ matrix.fixture_shard }})
+    if: ${{ !inputs.platform_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -810,7 +818,7 @@ jobs:
 
   vm-semantic-campaign-aggregate:
     name: Aggregate VM semantic native parity campaign
-    if: ${{ always() && !cancelled() }}
+    if: ${{ always() && !cancelled() && !inputs.platform_only }}
     needs: vm-semantic-campaign
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -941,7 +949,7 @@ jobs:
 
   aggregate-differential-corpus:
     name: Aggregate differential corpus evidence
-    if: ${{ always() && !cancelled() }}
+    if: ${{ always() && !cancelled() && !inputs.platform_only }}
     needs:
       - differential-corpus
       - public-compatibility-corpus
@@ -2208,6 +2216,7 @@ jobs:
 
   public-compatibility-corpus:
     name: Public compatibility corpus (${{ matrix.public_shard }})
+    if: ${{ !inputs.platform_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     strategy:

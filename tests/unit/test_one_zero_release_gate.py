@@ -19,7 +19,15 @@ from tests.utils.assertions import expect
 
 _ROOT = Path(__file__).resolve().parents[2]
 _READINESS = _ROOT / "docs" / "one-zero-readiness.json"
-_PUBLISHED_PLATFORM_SUMMARY = "docs/platform-evidence-summary-47974564937.json"
+_PLATFORM_PARITY = json.loads(_READINESS.read_text(encoding="utf-8"))["criteria"]["cross_platform_parity"]
+_PUBLISHED_PLATFORM_SUMMARY = next(
+    reference
+    for reference in _PLATFORM_PARITY["evidence"]
+    if reference.startswith("docs/platform-evidence-summary-")
+    and reference.endswith(".json")
+    and json.loads((_ROOT / reference).read_text(encoding="utf-8")).get("workflow_run", {}).get("source_sha")
+    == _PLATFORM_PARITY["source_sha"]
+)
 _PASS_MATURITY = _ROOT / "docs" / "pass-maturity.md"
 _RELEASE_BLOCKERS = _ROOT / "docs" / "release-blockers.md"
 _HOST_ADVERSARIAL_SHARD = "docs/protection-host-adversarial-shard-2026-11-12-2867d63b-shard-00.json"
@@ -246,7 +254,7 @@ def test_readiness_keeps_resistance_results_informational_and_out_of_scope() -> 
 def test_stable_release_gate_ignores_resistance_evidence_marked_as_a_non_goal(tmp_path: Path) -> None:
     readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
     scale_report = _complete_scale_criterion(readiness, tmp_path, repository_evidence=True)
-    source_sha = "a" * 40
+    source_sha = "b" * 40
     summary, reference = _write_repo_platform_smoke(tmp_path, source_sha)
     readiness["criteria"]["cross_platform_parity"]["status"] = "complete"
     readiness["criteria"]["cross_platform_parity"]["source_sha"] = source_sha
@@ -845,6 +853,20 @@ def test_scale_gate_requires_each_representative_pass_to_apply_across_the_corpus
     expect(rejected)
 
 
+def test_scale_gate_rejects_a_measurement_from_another_candidate(tmp_path: Path) -> None:
+    report_path = tmp_path / "scale-report.json"
+    _write_complete_scale_report(report_path)
+    _validate_scale_evidence([report_path.name], tmp_path, candidate_source_sha="b" * 40)
+
+    rejected = False
+    try:
+        _validate_scale_evidence([report_path.name], tmp_path, candidate_source_sha="a" * 40)
+    except ValueError as error:
+        rejected = "source commit does not match the release candidate" in str(error)
+
+    expect(rejected)
+
+
 def test_one_zero_gate_rejects_platform_summary_from_a_different_source_sha(tmp_path: Path) -> None:
     readiness = json.loads(_READINESS.read_text(encoding="utf-8"))
     scale_report = _complete_scale_criterion(readiness, tmp_path, repository_evidence=True)
@@ -927,12 +949,23 @@ def test_platform_evidence_allows_only_post_run_evidence_commits(tmp_path: Path)
 
     expect(_platform_source_matches_candidate(source_sha, evidence_sha, repo))
 
-    source_file.write_text("source = False\n", encoding="utf-8")
+    scale_summary = repo / "docs" / "scale-results.json"
+    scale_summary.write_text("{}\n", encoding="utf-8")
     git("add", ".")
-    git("commit", "-qm", "change measured source")
-    changed_source_sha = git("rev-parse", "HEAD")
+    git("commit", "-qm", "publish scale evidence")
+    scale_evidence_sha = git("rev-parse", "HEAD")
 
-    expect(not _platform_source_matches_candidate(source_sha, changed_source_sha, repo))
+    expect(_platform_source_matches_candidate(source_sha, scale_evidence_sha, repo))
+
+    for relative_path in ("r2morph/gate.py", "tests/test_gate.py", ".github/workflows/ci.yml", "fixtures/input.bin"):
+        changed_file = repo / relative_path
+        changed_file.parent.mkdir(parents=True, exist_ok=True)
+        changed_file.write_text("changed input\n", encoding="utf-8")
+        git("add", ".")
+        git("commit", "-qm", "change measured input")
+        changed_source_sha = git("rev-parse", "HEAD")
+        expect(not _platform_source_matches_candidate(source_sha, changed_source_sha, repo), relative_path)
+        git("reset", "--hard", scale_evidence_sha)
 
 
 def test_one_zero_gate_rejects_completed_platform_summary_with_a_skip(tmp_path: Path) -> None:
