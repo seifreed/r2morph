@@ -4409,3 +4409,28 @@ differential job and platform evidence aggregator require this case. Exact-main
 CI run [`47635852806`](https://github.com/seifreed/r2morph/actions/runs/47635852806)
 passed the structural test; this remains object-only, with no executable-image
 or runtime claim. Cross-platform parity remains open.
+
+
+## Candidate package/runtime contract — 2027-01-02
+
+A clean Git archive of source `f7b7f1973c52874819f35050a632bae0d6904250`
+was built into an sdist and a wheel derived from that sdist. A fresh non-editable
+install on macOS ARM64 27.3.1 with Python 3.12.10 imported from `site-packages`
+and passed 58 selected runtime/API/state contracts without skips. The stable
+`basic_usage.py` and `validation_example.py` examples, the README Python block,
+both API-guide Python blocks, and CLI `mutate`, `validate`, and `report` completed.
+Real empty-engine runtime checks recorded `passed` and `not_run` consistently
+in returned and saved reports. Both original fixture aliases remained
+byte-identical. The benign native Mach-O ARM64 fixture and basic-example output
+both printed `22` and exited successfully.
+
+Wheel SHA-256: `9746db2bbe6ed46e4bc4346535ca9dd889d5ee14d908b58cfb1404d52c054546`.
+Sdist SHA-256: `c3ce50c3a787bb65d3a03d4bb92e8f57db2162b5acc3afbaf62ca982b1253dd0`.
+Local verification-manifest SHA-256: `9406b8bf02b688639eb9fa1eb0d021a8ac15ef985622d54a728fe1bb87f30062`.
+Runtime regression-test SHA-256: `4f3f41376ad173787fc61a0c4cdcedac9b1a67733b6c3dd6b1054db91ab8de29`.
+Fixture SHA-256: `98ac172ab1a3ded32988b1d30a355fcdae97b4bdb1118c3071fc60dd2c870d68`.
+
+This is installed-package evidence for the stated macOS/Python environment and
+benign fixtures. It does not establish Linux package execution, general native
+platform parity, representative scale, or 1.0 readiness. The beta is prepared
+locally but not published; the active scale blocker remains open.
