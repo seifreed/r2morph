@@ -86,7 +86,7 @@ shards recomputes these counts from deduplicated binary rows.
 
 `analysis_scope_counts` preserves the scope of measured runs. The existing
 protection harness limits mutation candidates in statically linked programs
-to the first 100 functions by address, while retaining full baseline static
+to the first 128 functions by address, while retaining full baseline static
 metrics. Such runs are labeled `bounded-static-address-scope`; they are not
 evidence of full-program mutation analysis or applicability.
 
