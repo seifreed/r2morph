@@ -664,12 +664,12 @@
         "tests/integration/test_short_jump_patching_elf_arm32_a32.py",
         "tests/integration/test_code_virtualization_elf_arm32_a32.py",
         "tests/integration/test_code_virtualization_macho_arm32_a32.py",
-        "docs/platform-evidence-summary-53319001847.json",
+        "docs/platform-evidence-summary-53322055062.json",
         "tests/unit/test_published_platform_smoke_47974564937.py",
-        "tests/unit/test_published_platform_smoke_53319001847.py"
+        "tests/unit/test_published_platform_smoke_53322055062.py"
       ],
       "scope": "bounded-eight-group-platform-smoke",
-      "source_sha": "247605a1fbb40acf5000ea2ab60cf9ced89cb183"
+      "source_sha": "faa2fbe9af849ea6e5f4bcca91e9760e0bdccefb"
     },
     "documented_resistance_scope": {
       "status": "complete",
