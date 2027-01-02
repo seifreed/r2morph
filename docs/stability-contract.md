@@ -42,6 +42,17 @@ report success without one. Engine results retain the serialized runtime
 observations under `validation.runtime`.
 An engine with no mutation passes still performs the requested runtime
 comparison and records its result, while mutation counters remain zero.
+Working-directory snapshots containing symbolic links are rejected before
+copying the executable or starting either process, including broken links and
+links with the executable's filename. This avoids following a copied link back
+to the input tree or another file. Runtime validation is for trusted programs:
+a temporary working directory is not an OS sandbox and does not prevent an
+executable from deliberately writing an absolute path outside that directory.
+File observations are compared only when both executions complete. For `error`
+and `not_run`, `similarity_score=0.0` is a non-comparable placeholder rather
+than a measurement of semantic equivalence; consumers must inspect `status`
+and `checks_performed`. Completed comparisons retain their measured score,
+including when their status is `failed`.
 
 ## CLI
 

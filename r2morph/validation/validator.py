@@ -189,7 +189,7 @@ class BinaryValidator:
                 errors.append(f"Test {i + 1}: stderr mismatch")
                 all_outputs_match = False
 
-            if self.comparison.compare_files:
+            if self.comparison.compare_files and not failed_runtimes:
                 expected_files = set(monitored_files)
                 if not expected_files:
                     errors.append(f"Test {i + 1}: file comparison enabled but no files are monitored")

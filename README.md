@@ -165,12 +165,17 @@ Consult the support matrix and pass maturity guide before using them.
 Runtime comparison runs the original and candidate in separate temporary
 directories initialized from the same working directory. It compares stdout
 and stderr as bytes by default, records monitored files by existence, size,
-and SHA-256, and leaves the input files and working directory unchanged. The
+and SHA-256, and stages copies without changing the input files or working
+directory. Working-directory snapshots containing symlinks are rejected before
+the executable is copied or run. Runtime execution requires trusted programs:
+a temporary working directory is not a security sandbox for arbitrary file access. The
 Python API requires an explicit runtime validator; a run with no checks is
 reported as `not_run`, never as a pass.
 Runtime JSON results, text summaries, and structured CLI logs distinguish
 `passed`, `failed`, `not_run`, and `error`. Only `passed` produces a successful
 validation exit status.
+For `error` and `not_run`, similarity is the non-comparable `0.0` placeholder;
+it is not a measurement of semantic equivalence.
 Requested runtime validation also runs with an empty mutation pipeline and
 records its outcome in the returned engine result and saved report.
 

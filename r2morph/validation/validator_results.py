@@ -93,7 +93,7 @@ def build_validation_result(
         original_exitcode=orig_exitcode,
         mutated_exitcode=mut_exitcode,
         errors=observations.errors,
-        similarity_score=similarity,
+        similarity_score=0.0 if status in {"error", "not_run"} else similarity,
         compared_signals=build_compared_signals(comparison),
         file_differences=observations.file_differences,
         output_hashes=build_output_hashes(original_outputs, mutated_outputs, comparison),

@@ -43,6 +43,8 @@ def run_binary(
             initial_dir = Path(test_case.working_dir).resolve()
             if initial_dir.is_dir():
                 shutil.copytree(initial_dir, run_dir, dirs_exist_ok=True, symlinks=True)
+                if any(path.is_symlink() for path in run_dir.rglob("*")):
+                    raise ValueError("Runtime working directory snapshots cannot contain symbolic links")
 
         local_binary = run_dir / binary_path.name
         shutil.copy2(source_binary, local_binary)

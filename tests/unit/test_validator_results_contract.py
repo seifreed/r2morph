@@ -91,3 +91,21 @@ def test_build_validation_result_serializes_runtime_details() -> None:
     expect(result.runtime_details[0]["description"] == "help")
     expect(result.test_cases[0]["description"] == "help")
     expect(not ("original_stdout_sha256" not in result.output_hashes))
+
+
+def test_completed_failure_retains_observed_similarity() -> None:
+    result = build_validation_result(
+        ValidationObservations(
+            all_outputs_match=False,
+            errors=["stdout mismatch"],
+            original_outputs=[{"stdout": "a", "stderr": "", "exitcode": 0}],
+            mutated_outputs=[{"stdout": "b", "stderr": "", "exitcode": 0}],
+            file_differences={},
+            runtime_details=[],
+            test_cases=[],
+        ),
+        comparison=RuntimeComparisonConfig(compare_stderr=False),
+    )
+
+    expect(result.status == "failed" and not result.passed)
+    expect(result.similarity_score == _EXPECTED_SIMILARITY_50_0)
