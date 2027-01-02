@@ -4413,7 +4413,7 @@ or runtime claim. Cross-platform parity remains open.
 
 ## Candidate package/runtime contract — 2027-01-02
 
-A clean Git archive of source `f7b7f1973c52874819f35050a632bae0d6904250`
+A clean Git archive of source `6f6cca3dcce24991663c466868f4759f249fb48d`
 was built into an sdist and a wheel derived from that sdist. A fresh non-editable
 install on macOS ARM64 27.3.1 with Python 3.12.10 imported from `site-packages`
 and passed 58 selected runtime/API/state contracts without skips. The stable
@@ -4424,9 +4424,9 @@ in returned and saved reports. Both original fixture aliases remained
 byte-identical. The benign native Mach-O ARM64 fixture and basic-example output
 both printed `22` and exited successfully.
 
-Wheel SHA-256: `9746db2bbe6ed46e4bc4346535ca9dd889d5ee14d908b58cfb1404d52c054546`.
-Sdist SHA-256: `c3ce50c3a787bb65d3a03d4bb92e8f57db2162b5acc3afbaf62ca982b1253dd0`.
-Local verification-manifest SHA-256: `9406b8bf02b688639eb9fa1eb0d021a8ac15ef985622d54a728fe1bb87f30062`.
+Wheel SHA-256: `8f30e00fb6f884e505359a26b0cb979797205ee12dcdd3760eb32d7a1ea242dd`.
+Sdist SHA-256: `438a2d143c3be5ca6582cc6b313492c8c3c4c9c48d19c9e856ee3b83ee6ed5e6`.
+Publication-safe verification-manifest SHA-256: `933e49488afd53bb4c2d13d23bb6b4a287d6e7bea3d26a20ecd121407cd5c66b`.
 Runtime regression-test SHA-256: `4f3f41376ad173787fc61a0c4cdcedac9b1a67733b6c3dd6b1054db91ab8de29`.
 Fixture SHA-256: `98ac172ab1a3ded32988b1d30a355fcdae97b4bdb1118c3071fc60dd2c870d68`.
 
