@@ -22,6 +22,25 @@ unless a later version explicitly promotes them here.
 plain dictionaries; run options and result fields are covered by the same
 installed-package contract and engine-run tests.
 
+### Runtime validation results
+
+Runtime observations use the same `status` in the SDK result, serialized JSON,
+human-readable result, and CLI structured log:
+
+| Status | Meaning |
+|---|---|
+| `passed` | The enabled checks completed and matched. |
+| `failed` | Completed observations differ or violate the configured expectations. |
+| `not_run` | No comparison checks were enabled. |
+| `error` | An execution did not complete, including launch failure or timeout. |
+
+Only `passed` sets `passed=True`. `checks_performed` records the comparison
+signals considered; it is zero for `not_run`. Runtime CLI validation exits with
+0 only for `passed`, and 1 for the other three states. Requesting runtime
+validation through `EngineRunOptions` requires a runtime validator; it cannot
+report success without one. Engine results retain the serialized runtime
+observations under `validation.runtime`.
+
 ## CLI
 
 The installed `r2morph` command is bound to `r2morph.cli:main`, sharing positional

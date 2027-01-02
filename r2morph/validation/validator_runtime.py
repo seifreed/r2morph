@@ -67,7 +67,7 @@ class ValidationResult:
             self.status = "passed" if self.passed else "failed"
 
     def __str__(self) -> str:
-        status = "✅ PASSED" if self.passed else "❌ FAILED"
+        status = f"{'✅' if self.passed else '❌'} {self.status.replace('_', ' ').upper()}"
         return (
             f"{status}\n"
             f"Exit codes: {self.original_exitcode} vs {self.mutated_exitcode}\n"

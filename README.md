@@ -155,6 +155,9 @@ and stderr as bytes by default, records monitored files by existence, size,
 and SHA-256, and leaves the input files and working directory unchanged. The
 Python API requires an explicit runtime validator; a run with no checks is
 reported as `not_run`, never as a pass.
+Runtime JSON results, text summaries, and structured CLI logs distinguish
+`passed`, `failed`, `not_run`, and `error`. Only `passed` produces a successful
+validation exit status.
 
 ---
 

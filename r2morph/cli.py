@@ -418,7 +418,7 @@ def _handle_validate(options: ValidateCommandOptions) -> None:
                 "event_name": "cli.validate.result",
                 "operation": "cli.validate",
                 "outcome": "success" if result.passed else "failure",
-                "status": "passed" if result.passed else "failed",
+                "status": result.status,
             },
         )
     console.print_json(json.dumps(result.to_dict()))
