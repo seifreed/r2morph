@@ -54,6 +54,8 @@ def test_merge_scale_reports_combines_passes_and_records_each_runner() -> None:
     expect([row["pass"] for row in result["measurements"]] == list(DEFAULT_PASSES))
     expect(merged["environment"]["processor"] is None)
     expect(len(merged["environment"]["shards"]) == _PASS_COUNT)
+    expect(merged["representativeness"]["binary_count"] == 1)
+    expect(merged["representativeness"]["unclassified_binary_count"] == 1)
 
 
 def test_merge_scale_reports_rejects_missing_passes() -> None:

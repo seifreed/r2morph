@@ -274,6 +274,18 @@ def summarize_runs(runs: Sequence[Mapping[str, Any]], input_size: int) -> dict[s
         "applied_percent": 100 * outcomes["applied"] / total_runs if total_runs else None,
         "omitted_percent": 100 * outcomes["omitted"] / total_runs if total_runs else None,
         "error_percent": 100 * outcomes["error"] / total_runs if total_runs else None,
+        "analysis_scope_counts": dict(
+            sorted(
+                Counter(
+                    (
+                        str(scope.get("mode", "unavailable"))
+                        if isinstance(scope := run.get("analysis_scope"), Mapping)
+                        else "unavailable"
+                    )
+                    for run in runs
+                ).items()
+            )
+        ),
         "comparable_runtime_runs": comparable_runtime_runs,
         "runtime_divergence_runs": divergences,
         "runtime_divergence_percent": 100 * divergences / comparable_runtime_runs if comparable_runtime_runs else None,
@@ -291,6 +303,40 @@ def summarize_runs(runs: Sequence[Mapping[str, Any]], input_size: int) -> dict[s
             "peak_rss_runs": len(memory),
             "output_size_runs": len(deltas),
         },
+    }
+
+
+def summarize_representativeness(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Count corpus provenance and profiles independently of seeds and pass shards."""
+    binaries = [result["binary"] for result in results]
+    classified = [
+        binary
+        for binary in binaries
+        if isinstance(binary.get("project"), str)
+        and binary["project"]
+        and isinstance(binary.get("source_url"), str)
+        and binary["source_url"].startswith("https://")
+        and isinstance(binary.get("language"), str)
+        and binary["language"] in SUPPORTED_LANGUAGES
+        and isinstance(binary.get("symbols"), bool)
+        and binary.get("size_class") in ("below-50-MiB", "at-or-above-50-MiB")
+    ]
+    sources = {binary["source_url"].rstrip("/") for binary in classified}
+    profiles = sorted({(binary["language"], binary["symbols"], binary["size_class"]) for binary in classified})
+    return {
+        "binary_count": len(binaries),
+        "unique_binary_sha256_count": len(
+            {binary["sha256"] for binary in binaries if isinstance(binary.get("sha256"), str)}
+        ),
+        "source_project_count": len(sources),
+        "source_projects": sorted(sources),
+        "languages": sorted({binary["language"] for binary in classified}),
+        "covered_profile_count": len(profiles),
+        "covered_profiles": [
+            {"language": language, "symbols": symbols, "size_class": size_class}
+            for language, symbols, size_class in profiles
+        ],
+        "unclassified_binary_count": len(binaries) - len(classified),
     }
 
 
@@ -503,6 +549,7 @@ def main() -> None:
         "threshold_bytes": SIZE_THRESHOLD_BYTES,
         "method": "one isolated baseline worker per pass and seed; p50/p95 use linear interpolation",
         "results": results,
+        "representativeness": summarize_representativeness(results),
     }
     if args.baseline:
         try:

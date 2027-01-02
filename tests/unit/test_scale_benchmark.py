@@ -19,6 +19,7 @@ from tests.utils.assertions import expect
 _ROOT = Path(__file__).resolve().parents[2]
 _EXPECTED_MEDIAN = 3.0
 _REUSABLE_CORPUS_CONSUMER_COUNT = 2
+_EXPECTED_SYMBOL_VARIANT_COUNT = 2
 _BENCHMARK_ENVIRONMENT = {
     "os": "Linux",
     "os_release": "6.8.0",
@@ -169,6 +170,31 @@ def test_reusable_corpus_rejects_expired_or_unrelated_artifacts() -> None:
             [{"name": "scale-corpus-123", "expired": True}, {"name": "scale-benchmark-456", "expired": False}],
             "123",
         )
+
+
+def test_representativeness_counts_projects_and_profiles_not_runs() -> None:
+    binary = {
+        "id": "symbols",
+        "sha256": "a" * 64,
+        "project": "Fixture",
+        "source_url": "https://example.org/fixture",
+        "language": "C",
+        "symbols": True,
+        "size_class": "below-50-MiB",
+    }
+    results = [
+        {"binary": binary, "measurements": [{"runs": [{}] * 5}]},
+        {"binary": {**binary, "id": "stripped", "symbols": False, "sha256": "b" * 64}, "measurements": []},
+        {"binary": {"id": "legacy"}, "measurements": []},
+    ]
+    summary = scale_benchmark.summarize_representativeness(results)
+    expect(summary["binary_count"] == len(results))
+    expect(summary["unique_binary_sha256_count"] == _EXPECTED_SYMBOL_VARIANT_COUNT)
+    expect(summary["source_project_count"] == 1)
+    expect(summary["source_projects"] == ["https://example.org/fixture"])
+    expect(summary["languages"] == ["C"])
+    expect(summary["covered_profile_count"] == _EXPECTED_SYMBOL_VARIANT_COUNT)
+    expect(summary["unclassified_binary_count"] == 1)
 
 
 def test_report_redacts_local_repository_and_binary_paths(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -396,6 +422,7 @@ def test_scale_summary_counts_outcomes_and_reports_missing_measurements() -> Non
             "output_size": 110,
             "transformation": {"status": "applied"},
             "runtime_observable_equal": True,
+            "analysis_scope": {"mode": "full"},
         },
         {
             "transform_duration_seconds": 3.0,
@@ -405,6 +432,7 @@ def test_scale_summary_counts_outcomes_and_reports_missing_measurements() -> Non
             "runtime_input_observable_equal": False,
             "baseline_runtime_inputs": [{"status": "completed"}],
             "runtime_inputs": [{"status": "completed"}],
+            "analysis_scope": {"mode": "bounded-static-address-scope"},
         },
         {
             "status": "error",
@@ -430,7 +458,20 @@ def test_scale_summary_counts_outcomes_and_reports_missing_measurements() -> Non
     expect(result["runtime_divergence_runs"] == 1)
     expect(result["comparable_runtime_runs"] == 1)
     expect(result["restored_after_error_runs"] == 1)
+    expect(result["analysis_scope_counts"] == {"full": 1, "bounded-static-address-scope": 1, "unavailable": 1})
     expect(result["evidence_coverage"] == {"duration_runs": 2, "peak_rss_runs": 1, "output_size_runs": 2})
+
+
+def test_legacy_or_failed_analysis_scopes_do_not_discard_partial_measurements() -> None:
+    runs = [
+        {"analysis_scope": None, "transform_duration_seconds": 1.0},
+        {"analysis_scope": "unavailable", "status": "error"},
+        {"status": "error"},
+    ]
+    summary = summarize_runs(runs, 100)
+    expect(summary["sample_count"] == len(runs))
+    expect(summary["analysis_scope_counts"] == {"unavailable": len(runs)})
+    expect(summary["duration_seconds"] == {"p50": 1.0, "p95": 1.0})
 
 
 def test_baseline_comparison_reports_deltas_for_the_same_hashed_inputs() -> None:

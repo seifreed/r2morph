@@ -72,6 +72,24 @@ restored-error count is reported only when a failed run's output hash matches
 its original hash; this does not assert that a particular rollback mechanism
 caused the equality.
 
+Correctness, applicability, and representativeness are separate indicators.
+Per-pass summaries report `comparable_runtime_runs` and `runtime_divergence_runs`
+for observed correctness, and `applied_runs`/`omitted_runs` and their percentages
+for applicability. Measurement errors remain separate from observed divergence.
+The report-level `representativeness` counts corpus binaries, distinct binary
+SHA-256 values, source repository URLs, languages, and covered language/symbol/
+size profiles. Its `source_project_count` is the number of distinct declared
+repository URLs, not a count of seeds, builds, or mutation passes; it does not
+prove that those projects share no code. Missing provenance/profile metadata
+in older reports contributes to `unclassified_binary_count`. Merging pass
+shards recomputes these counts from deduplicated binary rows.
+
+`analysis_scope_counts` preserves the scope of measured runs. The existing
+protection harness limits mutation candidates in statically linked programs
+to the first 100 functions by address, while retaining full baseline static
+metrics. Such runs are labeled `bounded-static-address-scope`; they are not
+evidence of full-program mutation analysis or applicability.
+
 The opt-in integration checks require a complete manifest covering all four
 languages, both symbol states, and both size classes for each language. Run
 them on Linux with:

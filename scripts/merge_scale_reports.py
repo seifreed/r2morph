@@ -9,10 +9,12 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from scripts.scale_benchmark import DEFAULT_PASSES, compare_reports
+from scripts.scale_benchmark import DEFAULT_PASSES, compare_reports, summarize_representativeness
 
 
-def merge_reports(reports: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR0912 - shard trust-boundary checks stay explicit.
+def merge_reports(  # noqa: PLR0912 - shard trust-boundary checks stay explicit.
+    reports: list[dict[str, Any]],
+) -> dict[str, Any]:
     if not reports:
         raise ValueError("at least one scale report is required")
     if any(not isinstance(report, dict) for report in reports):
@@ -42,10 +44,7 @@ def merge_reports(reports: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR
             for field in ("os", "os_release", "machine", "python")
         ):
             raise ValueError("each scale shard must have complete runner environment metadata")
-        if (
-            environment.get("processor") is not None
-            and not isinstance(environment.get("processor"), str)
-        ) or (
+        if (environment.get("processor") is not None and not isinstance(environment.get("processor"), str)) or (
             environment.get("logical_cpu_count") is not None
             and (type(environment["logical_cpu_count"]) is not int or environment["logical_cpu_count"] < 1)
         ):
@@ -96,6 +95,7 @@ def merge_reports(reports: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: PLR
         }
         for identifier in sorted(binaries)
     ]
+    merged["representativeness"] = summarize_representativeness(merged["results"])
     return merged
 
 

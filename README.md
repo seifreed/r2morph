@@ -93,6 +93,12 @@ The [scale benchmark](docs/scale-benchmark.md) can reuse a verified corpus from
 its original artifact or the retained scale-evidence bundle. New corpus
 artifacts are retained for 90 days; expired artifacts do not count as successful
 measurements, and manifest hashes are checked before reuse.
+Scale reports keep three indicators separate: observed runtime correctness,
+application/omission rates, and corpus representativeness. The
+`representativeness` summary counts binary hashes, declared source projects,
+languages, and symbol/size profiles independently of seeds and pass shards.
+Analysis scope is recorded separately; repeated runs do not establish coverage
+of additional independent programs.
 
 ## Mutation Passes
 
